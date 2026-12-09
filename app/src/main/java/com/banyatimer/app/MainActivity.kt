@@ -66,13 +66,18 @@ class MainActivity : Activity() {
     }
 
     private fun buildScreen() {
-        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(20, 18, 20, 18); setBackgroundColor(0xFFFFF8F0.toInt()) }
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(20, 18, 20, 18)
+            setBackgroundColor(0xFFFFF8F0.toInt())
+        }
         val scroll = ScrollView(this)
-        val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+        }
         scroll.addView(content)
-        root.addView(scroll, ViewGroup.LayoutParams(-1, 0).also { it.height = 0; })
-        // Use weighted layout params so the complete screen remains scrollable on compact devices.
-        (root.getChildAt(0).layoutParams as LinearLayout.LayoutParams).weight = 1f
+        root.addView(scroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         setContentView(root)
 
         content.addView(TextView(this).apply { text = tr("BanyaTimer", "БаняТаймер"); textSize = 30f; setTextColor(0xFF5D3024.toInt()); gravity = Gravity.CENTER; setPadding(0, 8, 0, 4) })
@@ -94,12 +99,16 @@ class MainActivity : Activity() {
         heatInput = numberInput(tr("Heat minutes", "Минуты в парной"), "10")
         restInput = numberInput(tr("Rest minutes", "Минуты отдыха"), "5")
         roundsInput = numberInput(tr("Rounds", "Заходы"), "3")
-        content.addView(heatInput); content.addView(restInput); content.addView(roundsInput)
+        content.addView(heatInput)
+        content.addView(restInput)
+        content.addView(roundsInput)
         content.addView(actionButton(tr("Apply settings", "Применить настройки")) { applySettings() })
         content.addView(sectionTitle(tr("Hydration", "Вода и восстановление")))
         content.addView(TextView(this).apply {
             text = tr("Use each rest interval to cool down and drink water. Avoid alcohol; leave the steam room if you feel unwell.", "Во время отдыха охладитесь и выпейте воды. Избегайте алкоголя; выйдите из парной, если почувствуете недомогание.")
-            textSize = 15f; setTextColor(0xFF604A41.toInt()); setPadding(4, 4, 4, 12)
+            textSize = 15f
+            setTextColor(0xFF604A41.toInt())
+            setPadding(4, 4, 4, 12)
         })
         content.addView(sectionTitle(tr("Recent sessions", "Последние сеансы")))
         historyLabel = TextView(this).apply { textSize = 14f; setTextColor(0xFF604A41.toInt()); setPadding(4, 4, 4, 20) }
@@ -108,23 +117,33 @@ class MainActivity : Activity() {
 
     private fun sectionTitle(text: String) = TextView(this).apply { this.text = text; textSize = 19f; setTextColor(0xFF5D3024.toInt()); setPadding(0, 22, 0, 8) }
     private fun numberInput(label: String, value: String) = EditText(this).apply {
-        hint = label; setText(value); inputType = android.text.InputType.TYPE_CLASS_NUMBER
-        textSize = 16f; setSingleLine(true); contentDescription = label
+        hint = label
+        setText(value)
+        inputType = android.text.InputType.TYPE_CLASS_NUMBER
+        textSize = 16f
+        setSingleLine(true)
+        contentDescription = label
     }
     private fun actionButton(text: String, action: () -> Unit) = Button(this).apply {
-        this.text = text; textSize = 13f; setOnClickListener { action() }
+        this.text = text
+        textSize = 13f
+        setOnClickListener { action() }
     }
 
     private fun applySettings() {
         val h = heatInput.text.toString().toIntOrNull()
         val r = restInput.text.toString().toIntOrNull()
         val n = roundsInput.text.toString().toIntOrNull()
-        if (h !in 1..60 || r !in 1..60 || n !in 1..12) {
+        if (h == null || h !in 1..60 || r == null || r !in 1..60 || n == null || n !in 1..12) {
             statusLabel.text = tr("Use 1–60 minutes and 1–12 rounds.", "Укажите 1–60 минут и 1–12 заходов.")
             return
         }
         pauseTimer()
-        heatMinutes = h!!; restMinutes = r!!; rounds = n!!; round = 1; inHeat = true
+        heatMinutes = h
+        restMinutes = r
+        rounds = n
+        round = 1
+        inHeat = true
         updateTimer(heatMinutes * 60_000L)
         statusLabel.text = tr("Settings applied.", "Настройки применены.")
     }
@@ -135,20 +154,27 @@ class MainActivity : Activity() {
         if (startedAt == 0L) startedAt = System.currentTimeMillis()
         running = true
         timer = object : CountDownTimer(remainingMs, 1000) {
-            override fun onTick(millisUntilFinished: Long) { remainingMs = millisUntilFinished; updateTimer(millisUntilFinished) }
+            override fun onTick(millisUntilFinished: Long) {
+                remainingMs = millisUntilFinished
+                updateTimer(millisUntilFinished)
+            }
             override fun onFinish() {
-                running = false; remainingMs = 0
+                running = false
+                remainingMs = 0
                 if (inHeat) {
                     inHeat = false
                     updateTimer(restMinutes * 60_000L)
                     statusLabel.text = tr("Rest time — hydrate and cool down.", "Время отдыха — выпейте воды и охладитесь.")
                 } else if (round < rounds) {
-                    round++; inHeat = true
+                    round++
+                    inHeat = true
                     updateTimer(heatMinutes * 60_000L)
                     statusLabel.text = tr("Next heat round is ready.", "Готов следующий заход.")
                 } else {
                     store.save(startedAt, heatMinutes, restMinutes, rounds, rounds)
-                    startedAt = 0L; round = 1; inHeat = true
+                    startedAt = 0L
+                    round = 1
+                    inHeat = true
                     updateTimer(heatMinutes * 60_000L)
                     statusLabel.text = tr("Session complete. Well done.", "Сеанс завершён. Отлично.")
                     refreshHistory()
@@ -158,9 +184,16 @@ class MainActivity : Activity() {
         statusLabel.text = tr("Round $round of $rounds", "Заход $round из $rounds")
     }
 
-    private fun pauseTimer() { timer?.cancel(); timer = null; running = false }
+    private fun pauseTimer() {
+        timer?.cancel()
+        timer = null
+        running = false
+    }
     private fun resetTimer() {
-        pauseTimer(); startedAt = 0L; round = 1; inHeat = true
+        pauseTimer()
+        startedAt = 0L
+        round = 1
+        inHeat = true
         updateTimer(heatMinutes * 60_000L)
         statusLabel.text = tr("Timer reset.", "Таймер сброшен.")
     }
@@ -173,5 +206,9 @@ class MainActivity : Activity() {
         val items = store.recent()
         historyLabel.text = if (items.isEmpty()) tr("Your completed sessions will appear here.", "Завершённые сеансы появятся здесь.") else items.joinToString("\n")
     }
-    override fun onDestroy() { pauseTimer(); store.close(); super.onDestroy() }
+    override fun onDestroy() {
+        pauseTimer()
+        store.close()
+        super.onDestroy()
+    }
 }
