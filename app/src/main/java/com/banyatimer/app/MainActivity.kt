@@ -60,6 +60,10 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         store = SessionStore(this)
+        val prefs = getSharedPreferences("banyatimer_settings", MODE_PRIVATE)
+        heatMinutes = prefs.getInt("heat_minutes", 10).coerceIn(1, 60)
+        restMinutes = prefs.getInt("rest_minutes", 5).coerceIn(1, 60)
+        rounds = prefs.getInt("rounds", 3).coerceIn(1, 12)
         buildScreen()
         updateTimer(heatMinutes * 60_000L)
         refreshHistory()
@@ -96,9 +100,9 @@ class MainActivity : Activity() {
         content.addView(controls)
 
         content.addView(sectionTitle(tr("Session setup", "Настройки сеанса")))
-        heatInput = numberInput(tr("Heat minutes", "Минуты в парной"), "10")
-        restInput = numberInput(tr("Rest minutes", "Минуты отдыха"), "5")
-        roundsInput = numberInput(tr("Rounds", "Заходы"), "3")
+        heatInput = numberInput(tr("Heat minutes", "Минуты в парной"), heatMinutes.toString())
+        restInput = numberInput(tr("Rest minutes", "Минуты отдыха"), restMinutes.toString())
+        roundsInput = numberInput(tr("Rounds", "Заходы"), rounds.toString())
         content.addView(heatInput)
         content.addView(restInput)
         content.addView(roundsInput)
@@ -142,6 +146,11 @@ class MainActivity : Activity() {
         heatMinutes = h
         restMinutes = r
         rounds = n
+        getSharedPreferences("banyatimer_settings", MODE_PRIVATE).edit()
+            .putInt("heat_minutes", heatMinutes)
+            .putInt("rest_minutes", restMinutes)
+            .putInt("rounds", rounds)
+            .apply()
         round = 1
         inHeat = true
         updateTimer(heatMinutes * 60_000L)
@@ -165,11 +174,13 @@ class MainActivity : Activity() {
                     inHeat = false
                     updateTimer(restMinutes * 60_000L)
                     statusLabel.text = tr("Rest time — hydrate and cool down.", "Время отдыха — выпейте воды и охладитесь.")
+                    startTimer()
                 } else if (round < rounds) {
                     round++
                     inHeat = true
                     updateTimer(heatMinutes * 60_000L)
                     statusLabel.text = tr("Next heat round is ready.", "Готов следующий заход.")
+                    startTimer()
                 } else {
                     store.save(startedAt, heatMinutes, restMinutes, rounds, rounds)
                     startedAt = 0L
