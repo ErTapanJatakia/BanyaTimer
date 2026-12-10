@@ -78,7 +78,7 @@
 | BT-055 | Privacy Controls / Clear Session History | Let users review and delete locally stored session data. | P1 | **60%** ▰▰▰▰▰▰▱▱▱▱ Explicitly confirmed local deletion of sessions, observations and round events transactionally; PR #11 CI passed
 | BT-056 | No Account Requirement | Keep the core app usable without registration or a cloud account. | P0 | **100%** ▰▰▰▰▰▰▰▰▰▰ Existing offline/local architecture; no account required |
 | BT-057 | Home Screen Widget | Provide a widget for at-a-glance timer status and supported quick actions. | P3 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
-| BT-058 | Quick Settings Tile | Provide an Android Quick Settings tile for supported timer actions. | P3 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
+| BT-058 | Quick Settings Tile | Provide an Android Quick Settings tile for supported timer actions. | P3 | **75%** ▰▰▰▰▰▰▰▱▱▱ Native Quick Settings tile with encrypted timer-state start/pause, deadline alarm scheduling and live phase/countdown subtitle; Android device/system-panel QA pending |
 | BT-059 | Wearable Notifications | Deliver compatible timer alerts to paired wearables through Android notification routing. | P3 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
 | BT-060 | Bluetooth Audio Support | Support appropriate Bluetooth audio routing for alerts and announcements. | P3 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
 | BT-061 | Multiple Preset Profiles | Maintain separate reusable profiles for different users or session preferences. | P2 | **85%** ▰▰▰▰▰▰▰▰▱▱ Up to 12 named profiles with create/load/replace/delete; profile payloads now AES-256-GCM encrypted via Android Keystore in PR #14; device QA pending |
