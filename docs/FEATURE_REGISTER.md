@@ -53,7 +53,7 @@
 | BT-030 | Session Statistics | Summarise session counts, durations and round totals. | P2 | **75%** ▰▰▰▰▰▰▰▱▱▱ Local session totals, completed rounds and planned minutes
 | BT-031 | Weekly Statistics | Show aggregated session activity by week. | P3 | **75%** ▰▰▰▰▰▰▰▱▱▱ Seven-day session aggregation implemented
 | BT-032 | Monthly Statistics | Show aggregated session activity by month. | P3 | **75%** ▰▰▰▰▰▰▰▱▱▱ Thirty-day session aggregation implemented
-| BT-033 | Round-by-Round History | Preserve and display the details of each round within a session. | P2 | **75%** ▰▰▰▰▰▰▰▱▱▱ Schema v5 phase-event journal, completed/skipped events, idempotent event keys and local history view implemented; CI pending
+| BT-033 | Round-by-Round History | Preserve and display the details of each round within a session. | P2 | **75%** ▰▰▰▰▰▰▰▱▱▱ Schema v5 phase-event journal, completed/skipped events, idempotent event keys, alarm/process-recovery catch-up and local history view implemented; CI pending
 | BT-034 | Session Calendar | Display session history in a calendar view. | P3 | **40%** ▰▰▰▰▱▱▱▱▱▱ Chronological local session dates grouped by day; month-grid calendar view remains
 | BT-035 | Session Search | Search and filter saved sessions. | P3 | **70%** ▰▰▰▰▰▰▰▱▱▱ Local search by timestamp fragment or round count
 | BT-036 | Session Export CSV/JSON | Export selected session data in portable CSV and JSON formats. | P2 | **80%** ▰▰▰▰▰▰▰▰▱▱ CSV/JSON export of sessions and observations via Android document picker
