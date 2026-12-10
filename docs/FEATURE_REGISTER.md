@@ -26,14 +26,14 @@
 | BT-003 | Multi-Round Sessions | Configure the number of heat/rest rounds in a session. | P0 | **100%** ▰▰▰▰▰▰▰▰▰▰ Implemented baseline |
 | BT-004 | Automatic Phase Switching | Automatically transition between configured heat and rest phases. | P0 | **100%** ▰▰▰▰▰▰▰▰▰▰ Implemented baseline |
 | BT-005 | Pause / Resume | Pause and resume a running session without losing timer state. | P1 | **100%** ▰▰▰▰▰▰▰▰▰▰ Start/pause/resume controls and durable remaining-time state implemented; automated coverage merged |
-| BT-006 | Skip Phase | Allow the user to skip the current heat/rest phase. | P2 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
-| BT-007 | Add Extra Round | Add another round to an active session where permitted. | P2 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
-| BT-008 | Session Presets | Save reusable combinations of heat duration, rest duration and rounds. | P1 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
-| BT-009 | Quick Start | Start a session quickly using a saved or default configuration. | P2 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
+| BT-006 | Skip Phase | Allow the user to skip the current heat/rest phase. | P2 | **90%** ▰▰▰▰▰▰▰▰▰▱ Implemented in PR #7; running/paused transitions and final-phase completion covered by unit tests; CI pending |
+| BT-007 | Add Extra Round | Add another round to an active session where permitted. | P2 | **90%** ▰▰▰▰▰▰▰▰▰▱ Implemented in PR #7 with 12-round cap and regression tests; CI pending |
+| BT-008 | Session Presets | Save reusable combinations of heat duration, rest duration and rounds. | P1 | **80%** ▰▰▰▰▰▰▰▰▱▱ Device-local custom preset save/load implemented in PR #7; CI pending |
+| BT-009 | Quick Start | Start a session quickly using a saved or default configuration. | P2 | **80%** ▰▰▰▰▰▰▰▰▱▱ One-tap quick-start action implemented in PR #7; CI pending |
 | BT-010 | Countdown Recovery | Restore accurate timer phase, elapsed time and remaining duration after backgrounding or process termination. | P0 | **100%** ▰▰▰▰▰▰▰▰▰▰ Durable deadline recovery and invalid-deadline fail-safe merged; CI passed; physical process-death QA pending |
-| BT-011 | Traditional Banya Mode | Provide a dedicated traditional banya session configuration. | P1 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
-| BT-012 | Gentle Session Mode | Offer shorter, configurable intervals for a gentler session format. | P2 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
-| BT-013 | Extended Session Mode | Offer longer, configurable intervals for users who choose them. | P3 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
+| BT-011 | Traditional Banya Mode | Provide a dedicated traditional banya session configuration. | P1 | **90%** ▰▰▰▰▰▰▰▰▰▱ Traditional 10/5/3 preset implemented in PR #7; CI pending |
+| BT-012 | Gentle Session Mode | Offer shorter, configurable intervals for a gentler session format. | P2 | **90%** ▰▰▰▰▰▰▰▰▰▱ Gentle 6/4/2 preset implemented in PR #7; CI pending |
+| BT-013 | Extended Session Mode | Offer longer, configurable intervals for users who choose them. | P3 | **90%** ▰▰▰▰▰▰▰▰▰▱ Extended 15/8/4 preset implemented in PR #7; CI pending |
 | BT-014 | Temperature Recording — Manual, Device Sensor & External Thermometer | Record banya temperature by manual user entry; optionally capture readings from a genuine built-in ambient-temperature sensor when the device has one and the user enables it; and keep the architecture open for compatible external Bluetooth thermometers. Store timestamp, value, session/round association and source label. Never substitute battery or processor temperature for ambient temperature. Show sensor-unavailable states clearly; manual entry remains available on every device. | P1 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed; feasibility assessed, implementation not started |
 | BT-015 | Humidity Log | Allow manual recording of banya humidity, with timestamp and session association. | P2 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
 | BT-016 | Session Notes | Let users attach observations or notes to a session or individual round. | P2 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
