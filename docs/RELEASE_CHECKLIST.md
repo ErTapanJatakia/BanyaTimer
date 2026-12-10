@@ -5,17 +5,21 @@
 - [x] Version fixed: `1.0.0`, version code `1`.
 - [x] Offline-first scope; no network permission or runtime service dependencies.
 - [x] Release signing workflow checks the expected certificate fingerprint.
-- [x] Latest recorded GitHub Actions build and unit-test job passed (Run #7).
-- [x] Signed APK artifact generated and verified (Run #7).
+- [x] Latest recorded main-branch GitHub Actions build and unit-test job passed (Run #11).
+- [x] Signed APK artifact generated, signature verified and uploaded as a CI artifact (Run #11).
 - [x] Timer state and absolute phase deadline persisted independently of Activity lifetime.
 - [x] Recovery logic catches up through elapsed heat/rest phases after process recreation.
-- [x] Unit tests cover start/pause, phase transitions, multi-phase catch-up, completion and resume.
-- [ ] Fresh CI run passes on the release-readiness branch.
+- [x] Unit tests cover start/pause, phase transitions, multi-phase catch-up, completion, resume and malformed persisted deadlines.
+- [x] Fresh CI build and timer unit tests pass on the merged timer-recovery change (PR #3 / Run #13).
 - [ ] Physical-device process-death and background recovery test on a phone.
 - [ ] Physical-device process-death and background recovery test on a tablet.
 - [ ] Device reboot / manual clock-change behaviour assessed.
 - [ ] English and Russian UI review on physical devices.
 - [ ] Accessibility and layout review on phone and tablet.
+
+## Known engineering limitations
+- [ ] Evaluate wall-clock changes and device reboot behaviour. Timer recovery currently persists an epoch deadline; changing the device clock can affect the reconstructed remaining time.
+- [ ] Validate process-death recovery on physical phone and tablet hardware; CI cannot establish Android OEM background behaviour.
 
 ## Store and ownership
 - [x] Proprietary ownership notice added: All Rights Reserved.
