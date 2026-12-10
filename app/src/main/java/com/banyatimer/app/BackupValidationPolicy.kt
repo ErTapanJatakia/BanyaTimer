@@ -4,7 +4,7 @@ package com.banyatimer.app
 internal object BackupValidationPolicy {
     fun validateEnvelope(schemaVersion: Int, appVersion: String) {
         require(schemaVersion == 1) { "Unsupported backup schema" }
-        require(appVersion.matches(Regex("""\\d+\\.\\d+\\.\\d+"""))) {
+        require(appVersion.matches(Regex("[0-9]+\\\\.[0-9]+\\\\.[0-9]+"))) {
             "Backup app version metadata is missing or malformed"
         }
         require(appVersion.substringBefore('.').toIntOrNull() == 1) {
