@@ -346,6 +346,9 @@ internal class SessionStore(context: android.content.Context) : SQLiteOpenHelper
             val sessionStartedAt = if (item.isNull("session_started_at")) null else item.getLong("session_started_at")
             val kind = item.getString("kind"); val value = item.getString("value"); val source = item.getString("source")
             require(recorded > 0L && kind.isNotBlank() && value.isNotBlank() && source.isNotBlank()) { "Invalid observation record at index $i" }
+            BackupValidationPolicy.validateFieldLength(kind, 32, "Observation kind")
+            BackupValidationPolicy.validateFieldLength(value, 2000, "Observation value")
+            BackupValidationPolicy.validateFieldLength(source, 64, "Observation source")
             BackupValidationPolicy.validateObservationSessionTimestamp(sessionStartedAt)
             observationRows += android.content.ContentValues().apply {
                 if (sessionStartedAt == null) putNull("session_started_at") else put("session_started_at", sessionStartedAt)
@@ -358,6 +361,7 @@ internal class SessionStore(context: android.content.Context) : SQLiteOpenHelper
             val phase = item.getString("phase"); val outcome = item.getString("outcome")
             val key = item.getString("event_key"); val occurred = item.getLong("occurred_at")
             require(outcome in setOf("completed", "skipped") && occurred > 0L) { "Invalid round event at index $i" }
+            BackupValidationPolicy.validateFieldLength(key, 128, "Round event key")
             BackupValidationPolicy.acceptRoundEvent(key, started, round, phase, eventKeys)
             eventRows += android.content.ContentValues().apply {
                 put("event_key", key); put("session_started_at", started); put("round_number", round)
@@ -709,7 +713,7 @@ class MainActivity : Activity() {
         content.addView(TextView(this).apply {
             text = tr("Use each rest interval to cool down and drink water. Avoid alcohol; leave the steam room if you feel unwell.", "Во время отдыха охладитесь и выпейте воды. Избегайте алкоголя; выйдите из парной, если почувствуете недомогание.")
             textSize = 15f
-            setTextColor(0xFF604A41.toInt())
+            setTextColor(secondaryTextColor)
             setPadding(4, 4, 4, 12)
         })
         content.addView(sectionTitle(tr("Alerts & reminders", "Сигналы и напоминания")))
