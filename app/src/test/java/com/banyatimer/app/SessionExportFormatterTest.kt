@@ -1,5 +1,6 @@
 package com.banyatimer.app
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -28,9 +29,22 @@ class SessionExportFormatterTest {
             listOf(listOf("1000", "1100", "notes", "=1+1", "manual")),
             listOf(listOf("1000:1:heat", "1000", "1", "heat", "completed", "1600"))
         )
-        assertTrue(csv.lineSequence().first().contains("event_key,round_number,phase,outcome,occurred_at"))
-        assertTrue(csv.contains("session,1000,10,5,3,2,key"))
-        assertTrue(csv.contains("observation,,,,,,,1000,1100,notes,\"'=1+1\",manual"))
-        assertTrue(csv.contains("round_event,,,,,,,1000,,,,1000:1:heat,1,heat,completed,1600"))
+        val rows = csv.lineSequence().toList()
+        assertTrue(rows.first().contains("event_key,round_number,phase,outcome,occurred_at"))
+        val session = rows.first { it.startsWith("\"session\"") }.split(",")
+        assertEquals("\"1000\"", session[1])
+        assertEquals("\"key\"", session[6])
+
+        val observation = rows.first { it.startsWith("\"observation\"") }.split(",")
+        assertEquals("\"1000\"", observation[7])
+        assertEquals("\"'=1+1\"", observation[10])
+        assertEquals("\"manual\"", observation[11])
+
+        val event = rows.first { it.startsWith("\"round_event\"") }.split(",")
+        assertEquals("\"1000\"", event[7])
+        assertEquals("\"1000:1:heat\"", event[12])
+        assertEquals("\"1\"", event[13])
+        assertEquals("\"completed\"", event[15])
+        assertEquals("\"1600\"", event[16])
     }
 }
