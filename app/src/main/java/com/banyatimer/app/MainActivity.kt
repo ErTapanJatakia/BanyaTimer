@@ -30,6 +30,8 @@ private class SessionStore(activity: Activity) : SQLiteOpenHelper(activity, "ban
         db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS idx_sessions_completion_key ON sessions(completion_key)")
         db.execSQL("CREATE TABLE IF NOT EXISTS session_observations (id INTEGER PRIMARY KEY AUTOINCREMENT, session_started_at INTEGER, recorded_at INTEGER NOT NULL, kind TEXT NOT NULL, value_text TEXT NOT NULL, source TEXT NOT NULL)")
         db.execSQL("CREATE INDEX IF NOT EXISTS idx_observations_session_time ON session_observations(session_started_at, recorded_at DESC)")
+        db.execSQL("CREATE TABLE IF NOT EXISTS session_round_events (id INTEGER PRIMARY KEY AUTOINCREMENT, event_key TEXT NOT NULL UNIQUE, session_started_at INTEGER NOT NULL, round_number INTEGER NOT NULL, phase TEXT NOT NULL, outcome TEXT NOT NULL, occurred_at INTEGER NOT NULL)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_round_events_session_time ON session_round_events(session_started_at, occurred_at)")
     }
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         // SQLiteOpenHelper wraps this sequence in a transaction; migrations are additive.
