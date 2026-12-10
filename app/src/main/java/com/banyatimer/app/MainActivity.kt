@@ -1105,7 +1105,6 @@ class MainActivity : Activity() {
         if (!sessionState.isRunning && sessionState.remainingMs == 0L && sessionState.startedAtEpochMs > 0L) {
             finishSession()
         } else {
-            if (sessionState.isRunning) TimerAlarmScheduler.schedule(this, sessionState.deadlineEpochMs)
             updateTimer(sessionState.remainingMs)
             statusLabel.text = if (settingsPrefs.getBoolean("guided_mode", false)) phaseStatus() else tr("Current phase skipped.", "Текущий этап пропущен.")
             if (wasRunning && sessionState.isRunning) startTicker()
@@ -1156,7 +1155,6 @@ class MainActivity : Activity() {
             sessionPrefs.edit().putString("completion_key", UUID.randomUUID().toString()).commit()
         }
         persistSessionState()
-        TimerAlarmScheduler.schedule(this, sessionState.deadlineEpochMs)
         BanyaTimerWidgetProvider.updateAll(this)
         startTicker()
     }
@@ -1170,7 +1168,7 @@ class MainActivity : Activity() {
             if (sessionState.isRunning) startTicker() else finishSession()
             return
         }
-        TimerAlarmScheduler.schedule(this, sessionState.deadlineEpochMs)
+        val alarmScheduled = TimerAlarmScheduler.schedule(this, sessionState.deadlineEpochMs)
         timer = object : CountDownTimer(remaining, 1000L) {
             override fun onTick(millisUntilFinished: Long) {
                 sessionState = sessionState.copy(remainingMs = millisUntilFinished)
@@ -1183,7 +1181,6 @@ class MainActivity : Activity() {
                 sessionState = SessionClock.reconcile(sessionState, reconcileAt)
                 persistSessionState()
                 if (sessionState.isRunning) {
-                    TimerAlarmScheduler.schedule(this@MainActivity, sessionState.deadlineEpochMs)
                     TimerAlerts.showPhase(this@MainActivity, sessionState.isHeat, sessionState.currentRound, sessionState.rounds)
                     statusLabel.text = phaseStatus()
                     startTicker()
@@ -1193,7 +1190,10 @@ class MainActivity : Activity() {
             }
         }.start()
         updateTimer(remaining)
-        statusLabel.text = phaseStatus()
+        statusLabel.text = if (alarmScheduled) phaseStatus() else tr(
+            "Timer is running, but Android could not schedule its background alert. Check device diagnostics.",
+            "Таймер работает, но Android не смог запланировать фоновое оповещение. Проверьте диагностику устройства."
+        )
     }
 
     private fun pauseTimer() {
