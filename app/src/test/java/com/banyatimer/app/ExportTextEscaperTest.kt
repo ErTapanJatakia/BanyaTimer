@@ -6,7 +6,7 @@ import org.junit.Test
 class ExportTextEscaperTest {
     @Test fun jsonEscapesQuotesBackslashesAndCommonControls() {
         assertEquals(
-            "\"quote: \\\" slash: \\\\\\ backspace: \\b formfeed: \\f newline: \\n return: \\r tab: \\t\"",
+            "\"quote: \\\" slash: \\\\ backspace: \\b formfeed: \\f newline: \\n return: \\r tab: \\t\"",
             ExportTextEscaper.jsonString("quote: \" slash: \\ backspace: \b formfeed: \u000C newline: \n return: \r tab: \t")
         )
     }
