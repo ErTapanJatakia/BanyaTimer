@@ -1,0 +1,1 @@
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android" android:minWidth="220dp" android:minHeight="116dp" android:minResizeWidth="180dp" android:minResizeHeight="100dp" android:updatePeriodMillis="0" android:initialLayout="@layout/banya_timer_widget" android:resizeMode="horizontal|vertical" android:widgetCategory="home_screen"/>

@@ -42,6 +42,7 @@ class TimerAlarmReceiver : BroadcastReceiver() {
         try { store.recordElapsedEvents(state, now) } finally { store.close() }
         val recovered = SessionClock.reconcile(state, now)
         TimerStatePersistence.save(context, recovered)
+        BanyaTimerWidgetProvider.updateAll(context)
         if (recovered.isRunning) {
             TimerAlarmScheduler.schedule(context, recovered.deadlineEpochMs)
             if (recovered.isHeat != state.isHeat || recovered.currentRound != state.currentRound) {

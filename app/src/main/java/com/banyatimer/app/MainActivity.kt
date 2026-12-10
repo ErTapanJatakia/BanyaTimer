@@ -894,6 +894,7 @@ class MainActivity : Activity() {
         sessionState = SessionClock.create(heat, rest, count)
         sessionPrefs.edit().remove("completion_key").remove("completion_pending").apply()
         persistSessionState()
+        BanyaTimerWidgetProvider.updateAll(this)
         updateTimer(sessionState.remainingMs)
         statusLabel.text = tr("Preset applied.", "Пресет применён.")
     }
@@ -982,6 +983,7 @@ class MainActivity : Activity() {
         }
         persistSessionState()
         TimerAlarmScheduler.schedule(this, sessionState.deadlineEpochMs)
+        BanyaTimerWidgetProvider.updateAll(this)
         startTicker()
     }
 
@@ -1026,6 +1028,7 @@ class MainActivity : Activity() {
         TimerAlarmScheduler.cancel(this)
         sessionState = SessionClock.pause(sessionState, System.currentTimeMillis())
         persistSessionState()
+        BanyaTimerWidgetProvider.updateAll(this)
         updateTimer(sessionState.remainingMs)
     }
 
@@ -1103,6 +1106,7 @@ class MainActivity : Activity() {
         updateTimer(sessionState.remainingMs)
         statusLabel.text = tr("Session complete · " + completed.rounds + " rounds · " + elapsedMinutes + " min elapsed.", "Сеанс завершён · заходов: " + completed.rounds + " · прошло " + elapsedMinutes + " мин.")
         TimerAlerts.showCompleted(this, completed.rounds)
+        BanyaTimerWidgetProvider.updateAll(this)
         refreshHistory()
     }
 
