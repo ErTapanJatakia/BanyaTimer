@@ -46,3 +46,19 @@ Do not change `versionName = "1.0.0"` or `versionCode = 1` until the owner expli
 - [x] Add one-tap quick start and Traditional, Gentle and Extended preset configurations.
 - [x] Add automated tests for running/paused phase skipping, final-phase completion and extra-round boundaries.
 - [ ] Verify UI interaction, accessibility, and phone/tablet layout on physical devices under BT-071.
+
+
+## Session environment and journal batch (PR #8)
+- [x] Add additive SQLite schema v4 for timestamped session observations without rewriting existing session rows.
+- [x] Add manual temperature entry with numeric validation and Celsius source labelling.
+- [x] Offer built-in temperature capture only when Android reports a genuine ambient-temperature sensor; no battery/CPU/GPU proxy readings.
+- [x] Keep manual temperature entry available when no ambient sensor exists; no sensor permission required.
+- [x] Add manual humidity entry with 0–100% validation.
+- [x] Add session notes with bounded text length and local persistence.
+- [x] Add venik-use event tracking.
+- [x] Show recent observations with timestamp, type, value and source.
+- [x] Add concise completion recap with configured rounds and elapsed minutes.
+- [x] Unregister ambient sensor listener when the app is backgrounded.
+- [ ] Validate migration and new journal workflows through CI.
+- [ ] Perform physical phone/tablet UI and sensor availability checks under BT-071.
+- [ ] External Bluetooth thermometer support remains a future BT-014 extension.
