@@ -572,6 +572,10 @@ class MainActivity : Activity() {
                 updateTimer(millisUntilFinished)
             }
             override fun onFinish() {
+                val finishedPhase = sessionState
+                if (finishedPhase.startedAtEpochMs > 0L) {
+                    store.recordRoundEvent(finishedPhase.startedAtEpochMs, finishedPhase.currentRound, if (finishedPhase.isHeat) "heat" else "rest", "completed")
+                }
                 sessionState = SessionClock.reconcile(sessionState, System.currentTimeMillis() + 1L)
                 persistSessionState()
                 if (sessionState.isRunning) {
