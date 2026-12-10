@@ -6,9 +6,9 @@ import org.junit.Test
 
 class SessionDatabaseMigrationsTest {
     @Test fun versionOneUpgradeAppliesBothAdditiveMigrationsInOrder() {
-        val statements = SessionDatabaseMigrations.statements(1, 3)
+        val statements = SessionDatabaseMigrations.statements(1, 4)
 
-        assertEquals(3, statements.size)
+        assertEquals(5, statements.size)
         assertEquals(
             "CREATE INDEX IF NOT EXISTS idx_sessions_started_at ON sessions(started_at DESC)",
             statements[0]
@@ -18,6 +18,8 @@ class SessionDatabaseMigrationsTest {
             "CREATE UNIQUE INDEX IF NOT EXISTS idx_sessions_completion_key ON sessions(completion_key)",
             statements[2]
         )
+        assertTrue(statements[3].startsWith("CREATE TABLE IF NOT EXISTS session_observations"))
+        assertTrue(statements[4].startsWith("CREATE INDEX IF NOT EXISTS idx_observations_session_time"))
         assertTrue(statements.none { it.contains("DROP", ignoreCase = true) })
         assertTrue(statements.none { it.contains("DELETE", ignoreCase = true) })
     }
@@ -33,16 +35,23 @@ class SessionDatabaseMigrationsTest {
     }
 
     @Test fun currentDatabaseRequiresNoMigration() {
-        assertTrue(SessionDatabaseMigrations.statements(3, 3).isEmpty())
+        assertTrue(SessionDatabaseMigrations.statements(4, 4).isEmpty())
+    }
+
+    @Test fun versionThreeUpgradeAddsObservationJournal() {
+        val statements = SessionDatabaseMigrations.statements(3, 4)
+        assertEquals(2, statements.size)
+        assertTrue(statements[0].contains("session_observations"))
+        assertTrue(statements[1].contains("idx_observations_session_time"))
     }
 
     @Test(expected = IllegalArgumentException::class)
     fun downgradeIsRejectedInsteadOfDiscardingData() {
-        SessionDatabaseMigrations.statements(3, 2)
+        SessionDatabaseMigrations.statements(4, 3)
     }
 
     @Test(expected = IllegalArgumentException::class)
     fun unknownFutureSchemaIsRejected() {
-        SessionDatabaseMigrations.statements(2, 4)
+        SessionDatabaseMigrations.statements(2, 5)
     }
 }
