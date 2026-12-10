@@ -191,7 +191,7 @@ internal class SessionStore(context: android.content.Context) : SQLiteOpenHelper
         val deltaMinutes = latest.third - previous.third
         val roundText = if (deltaRounds > 0) "+$deltaRounds" else deltaRounds.toString()
         val minuteText = if (deltaMinutes > 0) "+$deltaMinutes" else deltaMinutes.toString()
-        return "Latest vs previous session\\nCompleted rounds: $roundText\\nPlanned minutes: $minuteText"
+        return "Latest vs previous session\nCompleted rounds: $roundText\nPlanned minutes: $minuteText"
     }
     fun integrityReport(): String {
         val db = readableDatabase
@@ -579,7 +579,7 @@ class MainActivity : Activity() {
         content.addView(analyticsLabel)
         content.addView(actionButton(tr("Refresh statistics", "Обновить статистику")) { analyticsLabel.text = store.analytics() })
         content.addView(sectionTitle(tr("Recent sessions & calendar", "Последние сеансы и календарь")))
-        val calendarLabel = TextView(this).apply { textSize = 13f; setTextColor(0xFF604A41.toInt()); text = store.calendarDays().joinToString("\\n").ifBlank { tr("No calendar entries yet.", "Записей календаря пока нет.") } }
+        val calendarLabel = TextView(this).apply { textSize = 13f; setTextColor(0xFF604A41.toInt()); text = store.calendarDays().joinToString("\n").ifBlank { tr("No calendar entries yet.", "Записей календаря пока нет.") } }
         content.addView(calendarLabel)
         val selectedDayLabel = TextView(this).apply { textSize = 13f; setTextColor(secondaryTextColor); text = tr("Select a date to view sessions.", "Выберите дату, чтобы увидеть сеансы.") }
         val monthCalendar = android.widget.CalendarView(this)
@@ -588,7 +588,7 @@ class MainActivity : Activity() {
             val start = java.util.Calendar.getInstance().apply { set(year, month, day, 0, 0, 0); set(java.util.Calendar.MILLISECOND, 0) }
             val end = (start.clone() as java.util.Calendar).apply { add(java.util.Calendar.DAY_OF_MONTH, 1) }
             val entries = store.sessionsForDay(start.timeInMillis, end.timeInMillis)
-            selectedDayLabel.text = if (entries.isEmpty()) tr("No sessions on this date.", "В этот день сеансов нет.") else entries.joinToString("\\n")
+            selectedDayLabel.text = if (entries.isEmpty()) tr("No sessions on this date.", "В этот день сеансов нет.") else entries.joinToString("\n")
         }
         content.addView(monthCalendar)
         content.addView(selectedDayLabel)
@@ -602,7 +602,7 @@ class MainActivity : Activity() {
         content.addView(actionButton(tr("Session report", "Отчёт о сеансах")) { showInfo(tr("Session report", "Отчёт о сеансах"), store.sessionReport()) })
         content.addView(actionButton(tr("Personal records", "Личные рекорды")) { showInfo(tr("Personal records", "Личные рекорды"), store.personalRecords()) })
         content.addView(actionButton(tr("Compare last two sessions", "Сравнить два последних сеанса")) { showInfo(tr("Session comparison", "Сравнение сеансов"), store.compareRecentSessions()) })
-        content.addView(actionButton(tr("Round-by-round history", "История по заходам")) { showInfo(tr("Round-by-round history", "История по заходам"), store.roundHistory().joinToString("\\n").ifBlank { tr("No phase events recorded yet.", "События этапов пока не записаны.") }) })
+        content.addView(actionButton(tr("Round-by-round history", "История по заходам")) { showInfo(tr("Round-by-round history", "История по заходам"), store.roundHistory().joinToString("\n").ifBlank { tr("No phase events recorded yet.", "События этапов пока не записаны.") }) })
         content.addView(actionButton(tr("Check database integrity", "Проверить целостность базы")) { showInfo(tr("Database integrity", "Целостность базы"), store.integrityReport()) })
         content.addView(actionButton(tr("Local storage usage", "Использование памяти")) { showInfo(tr("Local storage", "Локальное хранилище"), store.storageUsage()) })
         content.addView(actionButton(tr("Clear all session data", "Удалить все данные сеансов")) {
