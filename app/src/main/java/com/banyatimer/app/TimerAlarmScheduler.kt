@@ -10,14 +10,45 @@ import android.content.Intent
 object TimerAlarmScheduler {
     private const val ACTION_PHASE_DEADLINE = "com.banyatimer.app.PHASE_DEADLINE"
     private const val REQUEST_CODE = 4107
-    fun schedule(context: Context, deadlineEpochMs: Long) {
-        if (deadlineEpochMs <= 0L) return
-        val manager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, deadlineEpochMs, pendingIntent(context))
+    private const val SESSION_PREFS = "banyatimer_session"
+
+    /** Returns false and records a local diagnostic instead of crashing timer callers. */
+    fun schedule(context: Context, deadlineEpochMs: Long): Boolean {
+        if (deadlineEpochMs <= 0L) {
+            recordFailure(context)
+            return false
+        }
+        return try {
+            val manager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, deadlineEpochMs, pendingIntent(context))
+            context.getSharedPreferences(SESSION_PREFS, Context.MODE_PRIVATE).edit()
+                .putBoolean("alarm_schedule_failed", false)
+                .remove("alarm_schedule_failure_at")
+                .apply()
+            true
+        } catch (_: Exception) {
+            recordFailure(context)
+            false
+        }
     }
+
     fun cancel(context: Context) {
-        (context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).cancel(pendingIntent(context))
+        try {
+            (context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).cancel(pendingIntent(context))
+        } catch (_: Exception) {
+            context.getSharedPreferences(SESSION_PREFS, Context.MODE_PRIVATE).edit()
+                .putBoolean("alarm_cancel_failed", true)
+                .apply()
+        }
     }
+
+    private fun recordFailure(context: Context) {
+        context.getSharedPreferences(SESSION_PREFS, Context.MODE_PRIVATE).edit()
+            .putBoolean("alarm_schedule_failed", true)
+            .putLong("alarm_schedule_failure_at", System.currentTimeMillis())
+            .apply()
+    }
+
     private fun pendingIntent(context: Context): PendingIntent {
         val intent = Intent(context, TimerAlarmReceiver::class.java).setAction(ACTION_PHASE_DEADLINE)
         return PendingIntent.getBroadcast(context, REQUEST_CODE, intent,
@@ -27,9 +58,10 @@ object TimerAlarmScheduler {
 
 class TimerAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
-        val state = try { TimerStatePersistence.load(context) } catch (_: Exception) {
-            context.getSharedPreferences("banyatimer_session", Context.MODE_PRIVATE).edit()
-                .putBoolean("recovery_warning_pending", true).apply()
+        val state = try {
+            TimerStatePersistence.load(context)
+        } catch (_: Exception) {
+            markRecoveryWarning(context)
             TimerAlarmScheduler.cancel(context)
             return
         }
@@ -37,28 +69,44 @@ class TimerAlarmReceiver : BroadcastReceiver() {
             TimerAlarmScheduler.cancel(context)
             return
         }
-        val now = System.currentTimeMillis()
-        val store = SessionStore(context)
-        try { store.recordElapsedEvents(state, now) } finally { store.close() }
-        val recovered = SessionClock.reconcile(state, now)
-        TimerStatePersistence.save(context, recovered)
-        BanyaTimerWidgetProvider.updateAll(context)
-        if (recovered.isRunning) {
-            TimerAlarmScheduler.schedule(context, recovered.deadlineEpochMs)
-            if (recovered.isHeat != state.isHeat || recovered.currentRound != state.currentRound) {
-                TimerAlerts.showPhase(context, recovered.isHeat, recovered.currentRound, recovered.rounds)
+
+        try {
+            val now = System.currentTimeMillis()
+            val store = SessionStore(context)
+            try {
+                store.recordElapsedEvents(state, now)
+            } finally {
+                store.close()
             }
-        } else if (recovered.remainingMs == 0L && recovered.startedAtEpochMs > 0L) {
-            context.getSharedPreferences("banyatimer_session", Context.MODE_PRIVATE).edit()
-                .putBoolean("completion_pending", true).commit()
-            TimerAlerts.showCompleted(context, recovered.rounds)
-            TimerAlarmScheduler.cancel(context)
-        } else {
-            if (recovered.startedAtEpochMs > 0L && recovered.remainingMs > 0L) {
+            val recovered = SessionClock.reconcile(state, now)
+            TimerStatePersistence.save(context, recovered)
+            BanyaTimerWidgetProvider.updateAll(context)
+            if (recovered.isRunning) {
+                TimerAlarmScheduler.schedule(context, recovered.deadlineEpochMs)
+                if (recovered.isHeat != state.isHeat || recovered.currentRound != state.currentRound) {
+                    TimerAlerts.showPhase(context, recovered.isHeat, recovered.currentRound, recovered.rounds)
+                }
+            } else if (recovered.remainingMs == 0L && recovered.startedAtEpochMs > 0L) {
                 context.getSharedPreferences("banyatimer_session", Context.MODE_PRIVATE).edit()
-                    .putBoolean("recovery_warning_pending", true).apply()
+                    .putBoolean("completion_pending", true).commit()
+                TimerAlerts.showCompleted(context, recovered.rounds)
+                TimerAlarmScheduler.cancel(context)
+            } else {
+                if (recovered.startedAtEpochMs > 0L && recovered.remainingMs > 0L) {
+                    markRecoveryWarning(context)
+                }
+                TimerAlarmScheduler.cancel(context)
             }
-            TimerAlarmScheduler.cancel(context)
+        } catch (_: Exception) {
+            // Preserve the persisted deadline and retry reconciliation once; never crash the receiver.
+            markRecoveryWarning(context)
+            TimerAlarmScheduler.schedule(context, System.currentTimeMillis() + 60_000L)
         }
+    }
+
+    private fun markRecoveryWarning(context: Context) {
+        context.getSharedPreferences("banyatimer_session", Context.MODE_PRIVATE).edit()
+            .putBoolean("recovery_warning_pending", true)
+            .apply()
     }
 }
