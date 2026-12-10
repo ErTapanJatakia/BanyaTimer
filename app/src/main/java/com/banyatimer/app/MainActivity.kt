@@ -249,11 +249,28 @@ internal class SessionStore(context: android.content.Context) : SQLiteOpenHelper
         val minuteText = if (deltaMinutes > 0) "+$deltaMinutes" else deltaMinutes.toString()
         return "Latest vs previous session\nCompleted rounds: $roundText\nPlanned minutes: $minuteText"
     }
-    fun integrityReport(): String {
+    fun integrityReport(russian: Boolean = false): String {
         val db = readableDatabase
-        val result = db.rawQuery("PRAGMA integrity_check", null).use { c -> if (c.moveToFirst()) c.getString(0) else "No result" }
-        val unmatched = db.rawQuery("SELECT COUNT(*) FROM session_round_events e WHERE NOT EXISTS (SELECT 1 FROM sessions s WHERE s.started_at=e.session_started_at)", null).use { c -> if (c.moveToFirst()) c.getLong(0) else 0L }
-        return "SQLite integrity: $result\nUnmatched round-event session keys: $unmatched"
+        fun count(sql: String): Long = db.rawQuery(sql, null).use { c -> if (c.moveToFirst()) c.getLong(0) else 0L }
+        val sqliteResult = db.rawQuery("PRAGMA integrity_check", null).use { c -> if (c.moveToFirst()) c.getString(0) else "No result" }
+        val invalidSessions = count("SELECT COUNT(*) FROM sessions WHERE started_at <= 0 OR heat_minutes NOT BETWEEN 1 AND 60 OR rest_minutes NOT BETWEEN 1 AND 60 OR rounds NOT BETWEEN 1 AND 12 OR completed_rounds NOT BETWEEN 0 AND rounds")
+        val invalidObservations = count("SELECT COUNT(*) FROM session_observations WHERE recorded_at <= 0 OR TRIM(kind) = '' OR TRIM(source) = '' OR TRIM(value_text) = '' OR (session_started_at IS NOT NULL AND session_started_at <= 0)")
+        val invalidEvents = count("SELECT COUNT(*) FROM session_round_events WHERE session_started_at <= 0 OR round_number NOT BETWEEN 1 AND 12 OR phase NOT IN ('heat','rest') OR outcome NOT IN ('completed','skipped') OR occurred_at <= 0 OR event_key != (CAST(session_started_at AS TEXT) || ':' || CAST(round_number AS TEXT) || ':' || phase)")
+        val orphanEvents = count("SELECT COUNT(*) FROM session_round_events e WHERE NOT EXISTS (SELECT 1 FROM sessions s WHERE s.started_at=e.session_started_at)")
+        var plaintextObservations = 0L
+        var unreadableEncryptedObservations = 0L
+        db.rawQuery("SELECT value_text FROM session_observations", null).use { c ->
+            while (c.moveToNext()) {
+                val stored = c.getString(0)
+                if (!observationCipher.isEncryptedValue(stored)) plaintextObservations++
+                else try { observationCipher.decryptValue(stored) } catch (_: Exception) { unreadableEncryptedObservations++ }
+            }
+        }
+        return DatabaseIntegrityPolicy.format(
+            DatabaseIntegritySnapshot(sqliteResult, invalidSessions, invalidObservations, invalidEvents,
+                orphanEvents, plaintextObservations, unreadableEncryptedObservations),
+            russian
+        )
     }
     fun storageUsage(): String {
         val db = readableDatabase
@@ -369,16 +386,12 @@ internal class SessionStore(context: android.content.Context) : SQLiteOpenHelper
         db.rawQuery("SELECT session_started_at,recorded_at,kind,value_text,source FROM session_observations ORDER BY recorded_at", null).use { c ->
             while (c.moveToNext()) observations += (0..4).map { if (c.isNull(it)) "" else if (it == 3) observationValue(c.getString(it)) else c.getString(it) }
         }
-        if (json) {
-            val a = sessions.joinToString(",") { r -> "{\"started_at\":${r[0]},\"heat_minutes\":${r[1]},\"rest_minutes\":${r[2]},\"rounds\":${r[3]},\"completed_rounds\":${r[4]},\"completion_key\":${ExportTextEscaper.jsonString(r[5])}}" }
-            val b = observations.joinToString(",") { r -> "{\"session_started_at\":${if(r[0].isBlank()) "null" else r[0]},\"recorded_at\":${r[1]},\"kind\":${ExportTextEscaper.jsonString(r[2])},\"value\":${ExportTextEscaper.jsonString(r[3])},\"source\":${ExportTextEscaper.jsonString(r[4])}}" }
-            return "{\"sessions\":[${a}],\"observations\":[${b}]}"
+        val roundEvents = mutableListOf<List<String>>()
+        db.rawQuery("SELECT event_key,session_started_at,round_number,phase,outcome,occurred_at FROM session_round_events ORDER BY occurred_at", null).use { c ->
+            while (c.moveToNext()) roundEvents += (0..5).map { c.getString(it) }
         }
-        return buildString {
-            appendLine("record_type,started_at,heat_minutes,rest_minutes,rounds,completed_rounds,completion_key,session_started_at,recorded_at,kind,value,source")
-            sessions.forEach { appendLine(ExportTextEscaper.csvRow(listOf("session") + it + listOf("", "", "", "", ""))) }
-            observations.forEach { appendLine(ExportTextEscaper.csvRow(listOf("observation", "", "", "", "", "", "") + it)) }
-        }
+        return if (json) SessionExportFormatter.json(sessions, observations, roundEvents)
+        else SessionExportFormatter.csv(sessions, observations, roundEvents)
     }
 }
 
