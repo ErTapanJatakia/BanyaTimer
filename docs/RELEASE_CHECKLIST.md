@@ -11,11 +11,11 @@
 - [x] Recovery logic catches up through elapsed heat/rest phases after process recreation.
 - [x] Best-effort Doze-compatible phase alarm re-arms from persisted deadlines.
 - [x] Active phase alarm is restored after Android boot.
-- [x] SQLite schema version 3 uses additive, transaction-backed migrations; downgrade and unknown future schema versions are rejected.
+- [x] SQLite schema version 4 uses additive, transaction-backed migrations; downgrade and unknown future schema versions are rejected.
 - [x] Completed-session history writes use a persisted completion key and unique SQLite index, so process death/retry cannot create duplicate history rows or lose a pending completion before the database commit.
 - [ ] Validate alarm delivery and reboot recovery across physical OEM devices; `setAndAllowWhileIdle` is intentionally inexact and may be deferred by Android.
 - [x] Unit tests cover start/pause, phase transitions, multi-phase catch-up, completion, resume, malformed persisted deadlines and invalid timer configuration.
-- [x] Migration tests cover v1→v3 additive migration order, v2→v3 completion-key migration, current-version no-op, downgrade rejection and unknown future-version rejection.
+- [x] Migration tests cover v1→v4 additive migration order, v2→v3 completion-key migration and v3→v4 observation-journal migration, current-version no-op, downgrade rejection and unknown future-version rejection.
 - [x] Fresh CI build and timer unit tests pass on the merged timer-recovery change (PR #3 / Run #13).
 - [ ] Physical-device process-death and background recovery test on a phone.
 - [ ] Physical-device process-death and background recovery test on a tablet.
@@ -59,6 +59,16 @@ Do not change `versionName = "1.0.0"` or `versionCode = 1` until the owner expli
 - [x] Show recent observations with timestamp, type, value and source.
 - [x] Add concise completion recap with configured rounds and elapsed minutes.
 - [x] Unregister ambient sensor listener when the app is backgrounded.
-- [ ] Validate migration and new journal workflows through CI.
+- [x] Validate migration and new journal workflows through CI (PR #8 / Run #28).
 - [ ] Perform physical phone/tablet UI and sensor availability checks under BT-071.
 - [ ] External Bluetooth thermometer support remains a future BT-014 extension.
+
+
+## Alerts, reminders and background notifications batch (PR #9)
+- [x] Add opt-out controls for background notifications, cooling/hydration prompts, sound and vibration.
+- [x] Add Android 13+ notification runtime-permission request flow.
+- [x] Deliver phase-transition and completion notifications from the timer alarm receiver when the app is backgrounded.
+- [x] Deliver corresponding alerts while the app is foregrounded.
+- [x] Use distinct Android notification channels for sound/vibration preferences; Android channel settings remain authoritative.
+- [ ] Verify permission denial, Do Not Disturb, channel overrides, background delivery and OEM battery restrictions on physical devices.
+- [ ] Verify alert audibility/vibration and cooling/hydration prompt timing on phone and tablet.
