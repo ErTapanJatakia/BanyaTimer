@@ -16,10 +16,8 @@ class TimerBootReceiver : BroadcastReceiver() {
                 .apply()
             null
         }
-        if (state?.isRunning == true && !TimerAlarmScheduler.schedule(context, state.deadlineEpochMs)) {
-            context.getSharedPreferences("banyatimer_session", Context.MODE_PRIVATE).edit()
-                .putBoolean("recovery_warning_pending", true)
-                .apply()
+        if (state?.isRunning == true) {
+            TimerAlarmScheduler.schedule(context, state.deadlineEpochMs)
         }
     }
 }
