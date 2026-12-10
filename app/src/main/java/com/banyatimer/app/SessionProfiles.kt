@@ -13,8 +13,20 @@ data class SessionProfile(
 
 /** Stores reusable session profiles in the app's private preferences. */
 class SessionProfileStore(private val preferences: SharedPreferences) {
+    private val secureStorage = SecureLocalStorage(preferences)
+
+    private fun storedProfilesJson(): String? {
+        val encrypted = secureStorage.readString(KEY)
+        if (encrypted != null) return encrypted
+        // One-time, non-destructive migration from the previous app-private preference.
+        val legacy = preferences.getString(LEGACY_KEY, null) ?: return null
+        secureStorage.writeString(KEY, legacy)
+        check(preferences.edit().remove(LEGACY_KEY).commit()) { "Encrypted profile migration succeeded, but the legacy copy could not be cleared." }
+        return legacy
+    }
+
     fun all(): List<SessionProfile> {
-        val raw = preferences.getString(KEY, null) ?: return emptyList()
+        val raw = storedProfilesJson() ?: return emptyList()
         return try {
             val array = JSONArray(raw)
             buildList {
@@ -29,8 +41,8 @@ class SessionProfileStore(private val preferences: SharedPreferences) {
                     if (isValid(profile)) add(profile)
                 }
             }.sortedBy { it.name.lowercase() }
-        } catch (_: Exception) {
-            emptyList()
+        } catch (error: Exception) {
+            throw IllegalStateException("Saved profiles could not be read. Existing data has been preserved.", error)
         }
     }
 
@@ -57,9 +69,7 @@ class SessionProfileStore(private val preferences: SharedPreferences) {
                 .put("rest", profile.restMinutes)
                 .put("rounds", profile.rounds))
         }
-        check(preferences.edit().putString(KEY, array.toString()).commit()) {
-            "Could not save profiles on this device."
-        }
+        secureStorage.writeString(KEY, array.toString())
     }
 
     private fun isValid(profile: SessionProfile): Boolean =
@@ -69,6 +79,7 @@ class SessionProfileStore(private val preferences: SharedPreferences) {
 
     companion object {
         const val MAX_PROFILES = 12
-        private const val KEY = "saved_session_profiles_v1"
+        private const val KEY = "saved_session_profiles_encrypted_v1"
+        private const val LEGACY_KEY = "saved_session_profiles_v1"
     }
 }
