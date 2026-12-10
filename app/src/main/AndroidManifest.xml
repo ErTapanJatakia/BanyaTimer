@@ -28,6 +28,10 @@
                 <action android:name="android.service.quicksettings.action.QS_TILE" />
             </intent-filter>
         </service>
+        <receiver android:name=".BanyaTimerWidgetProvider" android:exported="true" android:label="@string/widget_name">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /><action android:name="com.banyatimer.app.WIDGET_TOGGLE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/banya_timer_widget_info" />
+        </receiver>
         <activity
             android:name=".MainActivity"
             android:configChanges="orientation|screenSize|keyboardHidden"
