@@ -76,4 +76,38 @@ class SessionClockTest {
         assertEquals(5_000L, resumed.startedAtEpochMs)
         assertEquals(140_000L, resumed.deadlineEpochMs)
     }
+    @Test fun reconcileTransitionsAtTheExactHeatDeadline() {
+        val started = SessionClock.start(SessionClock.create(1, 1, 1), 10_000L)
+
+        val atBoundary = SessionClock.reconcile(started, 70_000L)
+
+        assertTrue(atBoundary.isRunning)
+        assertFalse(atBoundary.isHeat)
+        assertEquals(130_000L, atBoundary.deadlineEpochMs)
+        assertEquals(60_000L, atBoundary.remainingMs)
+    }
+
+    @Test fun reconcileCompletesWhenAllPhasesElapsedEvenAfterLongAbsence() {
+        val started = SessionClock.start(SessionClock.create(1, 1, 2), 0L)
+
+        val recovered = SessionClock.reconcile(started, 24 * 60 * 60 * 1000L)
+
+        assertFalse(recovered.isRunning)
+        assertEquals(0L, recovered.remainingMs)
+        assertEquals(0L, recovered.deadlineEpochMs)
+        assertEquals(2, recovered.currentRound)
+    }
+
+    @Test fun pausedStateDoesNotAdvanceWhenReconciled() {
+        val started = SessionClock.start(SessionClock.create(2, 1, 2), 1_000L)
+        val paused = SessionClock.pause(started, 31_000L)
+
+        val reconciled = SessionClock.reconcile(paused, 10_000_000L)
+
+        assertFalse(reconciled.isRunning)
+        assertEquals(paused.remainingMs, reconciled.remainingMs)
+        assertEquals(paused.currentRound, reconciled.currentRound)
+        assertEquals(paused.isHeat, reconciled.isHeat)
+    }
+
 }

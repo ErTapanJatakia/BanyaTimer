@@ -25,12 +25,12 @@
 | BT-002 | Custom Rest Duration | Let users configure cooling/rest duration between heat rounds. | P0 | **100%** ▰▰▰▰▰▰▰▰▰▰ Implemented baseline |
 | BT-003 | Multi-Round Sessions | Configure the number of heat/rest rounds in a session. | P0 | **100%** ▰▰▰▰▰▰▰▰▰▰ Implemented baseline |
 | BT-004 | Automatic Phase Switching | Automatically transition between configured heat and rest phases. | P0 | **100%** ▰▰▰▰▰▰▰▰▰▰ Implemented baseline |
-| BT-005 | Pause / Resume | Pause and resume a running session without losing timer state. | P1 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
+| BT-005 | Pause / Resume | Pause and resume a running session without losing timer state. | P1 | **100%** ▰▰▰▰▰▰▰▰▰▰ Start/pause/resume controls and durable remaining-time state implemented; automated coverage merged |
 | BT-006 | Skip Phase | Allow the user to skip the current heat/rest phase. | P2 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
 | BT-007 | Add Extra Round | Add another round to an active session where permitted. | P2 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
 | BT-008 | Session Presets | Save reusable combinations of heat duration, rest duration and rounds. | P1 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
 | BT-009 | Quick Start | Start a session quickly using a saved or default configuration. | P2 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
-| BT-010 | Countdown Recovery | Restore accurate timer phase, elapsed time and remaining duration after backgrounding or process termination. | P0 | **80%** ▰▰▰▰▰▰▰▰▱▱ Implemented on open PR #1; CI build/tests passed; not merged |
+| BT-010 | Countdown Recovery | Restore accurate timer phase, elapsed time and remaining duration after backgrounding or process termination. | P0 | **100%** ▰▰▰▰▰▰▰▰▰▰ Durable deadline recovery and invalid-deadline fail-safe merged; CI passed; physical process-death QA pending |
 | BT-011 | Traditional Banya Mode | Provide a dedicated traditional banya session configuration. | P1 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
 | BT-012 | Gentle Session Mode | Offer shorter, configurable intervals for a gentler session format. | P2 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
 | BT-013 | Extended Session Mode | Offer longer, configurable intervals for users who choose them. | P3 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
@@ -88,9 +88,9 @@
 | BT-065 | Device Compatibility Diagnostics | Report relevant device capabilities and app compatibility limitations. | P1 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
 | BT-066 | Secure Local Storage | Apply appropriate safeguards to locally stored user/session data. | P1 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
 | BT-067 | Database Migration Safety | Make schema upgrades safe, validated and recoverable. | P0 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
-| BT-068 | Crash Recovery | Recover safely from unexpected app termination and preserve valid session state. | P0 | **30%** ▰▰▰▱▱▱▱▱▱▱ Partial overlap with BT-010 work; broader recovery validation pending |
+| BT-068 | Crash Recovery | Recover safely from unexpected app termination and preserve valid session state. | P0 | **50%** ▰▰▰▰▰▱▱▱▱▱ Timer-state persistence and malformed-deadline fail-safe implemented; crash/process-death and reboot QA pending |
 | BT-069 | Battery Optimisation Compatibility | Handle Android background/battery restrictions without silently losing timer reliability. | P0 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
-| BT-070 | Automated Regression Tests | Add automated tests for timer logic, persistence, data handling and critical flows. | P0 | **30%** ▰▰▰▱▱▱▱▱▱▱ Initial timer-engine unit tests merged via PR #1; corrupted-deadline regression cases are in PR #3; broader suite pending |
+| BT-070 | Automated Regression Tests | Add automated tests for timer logic, persistence, data handling and critical flows. | P0 | **45%** ▰▰▰▰▱▱▱▱▱▱ Timer lifecycle, phase catch-up, completion and malformed-deadline tests merged and CI-passing; persistence/UI/database regression coverage pending |
 | BT-071 | Phone and Tablet QA | Validate supported workflows on physical phones and tablets. | P0 | **0%** ▱▱▱▱▱▱▱▱▱▱ Pending physical acceptance |
 | BT-072 | Accessibility QA | Validate accessibility behaviour with appropriate checks and assistive technology. | P1 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed / QA pending |
 | BT-073 | Privacy Documentation | Document local data handling, permissions, retention and privacy behaviour. | P1 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
