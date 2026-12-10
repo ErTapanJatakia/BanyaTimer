@@ -1,6 +1,7 @@
 package com.banyatimer.app
 
 import android.app.Activity
+import android.app.ActivityManager
 import android.app.AlarmManager
 import android.app.NotificationManager
 import android.content.pm.PackageManager
@@ -40,6 +41,9 @@ object DeviceDiagnostics {
         val batteryExempt = power.isIgnoringBatteryOptimizations(activity.packageName)
         val batterySaver = power.isPowerSaveMode
         val deviceIdle = if (Build.VERSION.SDK_INT >= 23) power.isDeviceIdleMode else false
+        val backgroundRestricted = if (Build.VERSION.SDK_INT >= 28) {
+            (activity.getSystemService(Activity.ACTIVITY_SERVICE) as ActivityManager).isBackgroundRestricted
+        } else null
         val alarmManager = activity.getSystemService(Activity.ALARM_SERVICE) as AlarmManager
         val exactAlarmAccess = if (Build.VERSION.SDK_INT >= 31) alarmManager.canScheduleExactAlarms() else true
         val model = listOf(Build.MANUFACTURER, Build.MODEL).filter { it.isNotBlank() }.distinct().joinToString(" ")
@@ -65,6 +69,7 @@ object DeviceDiagnostics {
             }
             appendLine("Vibration hardware: ${if (vibratorAvailable) "Available" else "Not detected"}")
             appendLine("Power restrictions: ${DeviceDiagnosticsPolicy.powerSummary(batterySaver, deviceIdle)}")
+            appendLine("Background execution: ${DeviceDiagnosticsPolicy.backgroundRestrictionSummary(backgroundRestricted)}")
             appendLine("Battery optimisation exemption: ${if (batteryExempt) "Granted" else "Not granted; Android may restrict background delivery"}")
             appendLine("Exact alarm access: ${if (exactAlarmAccess) "Available or not required" else "Not granted; BanyaTimer uses inexact-compatible alarms"}")
             appendLine()
