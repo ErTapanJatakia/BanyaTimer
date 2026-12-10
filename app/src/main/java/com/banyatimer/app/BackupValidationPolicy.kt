@@ -2,6 +2,21 @@ package com.banyatimer.app
 
 /** Pure validation rules shared by backup import and JVM regression tests. */
 internal object BackupValidationPolicy {
+    fun validateEnvelope(schemaVersion: Int, appVersion: String) {
+        require(schemaVersion == 1) { "Unsupported backup schema" }
+        require(appVersion.matches(Regex("[0-9]+\\.[0-9]+\\.[0-9]+"))) {
+            "Backup app version metadata is missing or malformed"
+        }
+        require(appVersion.substringBefore('.').toIntOrNull() == 1) {
+            "Backup was created by an unsupported major app version"
+        }
+    }
+
+    fun acceptSessionStart(startedAt: Long, seen: MutableSet<Long>) {
+        require(startedAt > 0L) { "Session start timestamp must be positive" }
+        require(seen.add(startedAt)) { "Duplicate session start timestamp in backup" }
+    }
+
     fun acceptCompletionKey(key: String?, seen: MutableSet<String>) {
         if (key == null) return
         require(key.isNotBlank()) { "Completion keys cannot be blank" }

@@ -4,6 +4,42 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class BackupValidationPolicyTest {
+    @Test fun acceptsCurrentBackupEnvelope() {
+        BackupValidationPolicy.validateEnvelope(1, "1.0.0")
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsUnknownBackupSchema() {
+        BackupValidationPolicy.validateEnvelope(2, "1.0.0")
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsMissingOrMalformedAppVersion() {
+        BackupValidationPolicy.validateEnvelope(1, "")
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsUnsupportedMajorAppVersion() {
+        BackupValidationPolicy.validateEnvelope(1, "2.0.0")
+    }
+
+    @Test fun acceptsUniquePositiveSessionStartTimes() {
+        val starts = mutableSetOf<Long>()
+        BackupValidationPolicy.acceptSessionStart(100L, starts)
+        BackupValidationPolicy.acceptSessionStart(200L, starts)
+        assertEquals(setOf(100L, 200L), starts)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsDuplicateSessionStartTimes() {
+        BackupValidationPolicy.acceptSessionStart(100L, mutableSetOf(100L))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsNonPositiveSessionStartTimes() {
+        BackupValidationPolicy.acceptSessionStart(0L, mutableSetOf())
+    }
+
     @Test fun acceptsUniqueNonBlankCompletionKeys() {
         val keys = mutableSetOf<String>()
         BackupValidationPolicy.acceptCompletionKey("completion-1", keys)
@@ -22,8 +58,7 @@ class BackupValidationPolicyTest {
 
     @Test(expected = IllegalArgumentException::class)
     fun rejectsDuplicateCompletionKey() {
-        val keys = mutableSetOf("duplicate")
-        BackupValidationPolicy.acceptCompletionKey("duplicate", keys)
+        BackupValidationPolicy.acceptCompletionKey("duplicate", mutableSetOf("duplicate"))
     }
 
     @Test fun acceptsNullOrPositiveObservationSessionTimestamp() {
