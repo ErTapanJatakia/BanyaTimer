@@ -83,6 +83,28 @@ object SessionClock {
         } else next
     }
 
+    fun skipPhase(state: SessionState, nowEpochMs: Long): SessionState {
+        val current = if (state.isRunning) reconcile(state, nowEpochMs) else state
+        if (!current.isRunning && current.remainingMs == 0L) return current
+        val next = when {
+            current.isHeat -> current.copy(isHeat = false, remainingMs = current.restMinutes * 60_000L)
+            current.currentRound < current.rounds -> current.copy(
+                currentRound = current.currentRound + 1,
+                isHeat = true,
+                remainingMs = current.heatMinutes * 60_000L
+            )
+            else -> current.copy(isRunning = false, deadlineEpochMs = 0L, remainingMs = 0L)
+        }
+        return if (current.isRunning && next.isRunning) {
+            next.copy(deadlineEpochMs = nowEpochMs + next.remainingMs)
+        } else next
+    }
+
+    fun addRound(state: SessionState): SessionState {
+        require(state.rounds < 12) { "Maximum of 12 rounds reached" }
+        return state.copy(rounds = state.rounds + 1)
+    }
+
     private fun phaseDuration(state: SessionState): Long =
         (if (state.isHeat) state.heatMinutes else state.restMinutes) * 60_000L
 }
