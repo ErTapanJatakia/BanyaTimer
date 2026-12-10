@@ -865,7 +865,7 @@ class MainActivity : Activity() {
     }
 
     private fun phaseStatus(): String {
-        val round = tr("Round", "Заход") + " ${sessionState.currentRound}/${sessionState.rounds}"
+        val round = (if (sessionState.customPhases.isNotEmpty()) tr("Phase", "Этап") else tr("Round", "Заход")) + " ${sessionState.currentRound}/${sessionState.rounds}"
         if (!settingsPrefs.getBoolean("guided_mode", false)) return round
         return if (sessionState.isHeat) {
             tr(
@@ -1136,7 +1136,8 @@ class MainActivity : Activity() {
     private fun updateTimer(ms: Long) {
         val custom = settingsPrefs.getString(if (sessionState.isHeat) "heat_label" else "rest_label", "").orEmpty()
         val phaseName = custom.ifBlank { if (sessionState.isHeat) tr("HEAT", "ПАРНАЯ") else tr("REST", "ОТДЫХ") }
-        phaseLabel.text = phaseName + " · " + tr("ROUND", "ЗАХОД") + " " + sessionState.currentRound + "/" + sessionState.rounds
+        val phaseCounter = if (sessionState.customPhases.isNotEmpty()) tr("PHASE", "ЭТАП") else tr("ROUND", "ЗАХОД")
+        phaseLabel.text = phaseName + " · " + phaseCounter + " " + sessionState.currentRound + "/" + sessionState.rounds
         phaseLabel.contentDescription = phaseLabel.text
         timerLabel.text = String.format(Locale.getDefault(), "%02d:%02d", ms / 60_000, (ms / 1000) % 60)
     }
