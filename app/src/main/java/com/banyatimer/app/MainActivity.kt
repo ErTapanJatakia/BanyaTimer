@@ -298,7 +298,13 @@ internal class SessionStore(context: android.content.Context) : SQLiteOpenHelper
 }
 
 class MainActivity : Activity() {
-    private val ru get() = Locale.getDefault().language == "ru"
+    private val settingsPrefs by lazy { getSharedPreferences("banyatimer_settings", MODE_PRIVATE) }
+    private val ru get() = settingsPrefs.getString("language", Locale.getDefault().language) == "ru"
+    private val darkTheme get() = settingsPrefs.getString("theme", "light") == "dark"
+    private val accentColor get() = if (darkTheme) 0xFFFFB36B.toInt() else 0xFF8A432D.toInt()
+    private val primaryTextColor get() = if (darkTheme) 0xFFF4E9E0.toInt() else 0xFF38251F.toInt()
+    private val secondaryTextColor get() = if (darkTheme) 0xFFD0BFB2.toInt() else 0xFF755B50.toInt()
+    private val backgroundColor get() = if (darkTheme) 0xFF211B18.toInt() else 0xFFFFF8F0.toInt()
     private fun tr(en: String, russian: String) = if (ru) russian else en
     private lateinit var timerLabel: TextView
     private lateinit var phaseLabel: TextView
@@ -318,6 +324,8 @@ class MainActivity : Activity() {
     private lateinit var notesInput: EditText
     private var ambientListener: SensorEventListener? = null
     private var pendingExport: String? = null
+    private lateinit var heatLabelInput: EditText
+    private lateinit var restLabelInput: EditText
     private val EXPORT_REQUEST = 6101
     private val RESTORE_REQUEST = 6102
 
@@ -326,7 +334,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         store = SessionStore(this)
-        val prefs = getSharedPreferences("banyatimer_settings", MODE_PRIVATE)
+        val prefs = settingsPrefs
         heatMinutes = prefs.getInt("heat_minutes", 10).coerceIn(1, 60)
         restMinutes = prefs.getInt("rest_minutes", 5).coerceIn(1, 60)
         rounds = prefs.getInt("rounds", 3).coerceIn(1, 12)
@@ -340,7 +348,7 @@ class MainActivity : Activity() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(20, 18, 20, 18)
-            setBackgroundColor(0xFFFFF8F0.toInt())
+            setBackgroundColor(backgroundColor)
         }
         val scroll = ScrollView(this)
         val content = LinearLayout(this).apply {
@@ -351,13 +359,19 @@ class MainActivity : Activity() {
         root.addView(scroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         setContentView(root)
 
-        content.addView(TextView(this).apply { text = tr("BanyaTimer", "БаняТаймер"); textSize = 30f; setTextColor(0xFF5D3024.toInt()); gravity = Gravity.CENTER; setPadding(0, 8, 0, 4) })
-        content.addView(TextView(this).apply { text = tr("A calmer, safer session rhythm", "Спокойный ритм банного сеанса"); textSize = 15f; gravity = Gravity.CENTER; setTextColor(0xFF755B50.toInt()) })
-        phaseLabel = TextView(this).apply { textSize = 20f; gravity = Gravity.CENTER; setPadding(0, 26, 0, 4); setTextColor(0xFF8A432D.toInt()) }
+        content.addView(TextView(this).apply { text = tr("BanyaTimer", "БаняТаймер"); textSize = 30f; setTextColor(accentColor); gravity = Gravity.CENTER; setPadding(0, 8, 0, 4) })
+        content.addView(TextView(this).apply { text = tr("A calmer, safer session rhythm", "Спокойный ритм банного сеанса"); textSize = 15f; gravity = Gravity.CENTER; setTextColor(secondaryTextColor) })
+        phaseLabel = TextView(this).apply { textSize = 20f; gravity = Gravity.CENTER; setPadding(0, 26, 0, 4); setTextColor(accentColor) }
         content.addView(phaseLabel)
-        timerLabel = TextView(this).apply { textSize = 54f; gravity = Gravity.CENTER; setPadding(0, 4, 0, 18); setTextColor(0xFF38251F.toInt()) }
+        timerLabel = TextView(this).apply {
+            textSize = if (settingsPrefs.getBoolean("large_countdown", false)) 76f else 54f
+            gravity = Gravity.CENTER; setPadding(0, 4, 0, 18); setTextColor(primaryTextColor)
+            contentDescription = tr("Session countdown", "Обратный отсчёт сеанса")
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+            if (Build.VERSION.SDK_INT >= 19) accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+        }
         content.addView(timerLabel)
-        statusLabel = TextView(this).apply { textSize = 16f; gravity = Gravity.CENTER; setPadding(0, 0, 0, 14); setTextColor(0xFF755B50.toInt()) }
+        statusLabel = TextView(this).apply { textSize = 16f; gravity = Gravity.CENTER; setPadding(0, 0, 0, 14); setTextColor(secondaryTextColor) }
         content.addView(statusLabel)
 
         val controls = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
@@ -427,10 +441,10 @@ class MainActivity : Activity() {
         content.addView(TextView(this).apply {
             text = tr("Android notification-channel settings may override sound or vibration choices. Timer timing continues even when notifications are disabled.", "Настройки каналов уведомлений Android могут переопределять звук и вибрацию. Работа таймера продолжается даже при отключённых уведомлениях.")
             textSize = 12f
-            setTextColor(0xFF755B50.toInt())
+            setTextColor(secondaryTextColor)
         })
         content.addView(sectionTitle(tr("Session environment & journal", "Условия и журнал сеанса")))
-        content.addView(TextView(this).apply { text = tr("Do not keep a phone or tablet in a hot steam room to obtain readings. Use a purpose-built external thermometer for sustained monitoring.", "Не оставляйте телефон или планшет в горячей парной ради измерений. Для постоянного контроля используйте специальный внешний термометр."); textSize = 13f; setTextColor(0xFF755B50.toInt()); setPadding(4, 2, 4, 8) })
+        content.addView(TextView(this).apply { text = tr("Do not keep a phone or tablet in a hot steam room to obtain readings. Use a purpose-built external thermometer for sustained monitoring.", "Не оставляйте телефон или планшет в горячей парной ради измерений. Для постоянного контроля используйте специальный внешний термометр."); textSize = 13f; setTextColor(secondaryTextColor); setPadding(4, 2, 4, 8) })
         temperatureInput = numberInput(tr("Temperature °C", "Температура °C"), "")
         temperatureInput.hint = tr("Temperature °C (manual)", "Температура °C (вручную)")
         content.addView(temperatureInput)
@@ -488,7 +502,7 @@ class MainActivity : Activity() {
             try { startActivity(Intent(android.provider.Settings.ACTION_SOUND_SETTINGS)) }
             catch (_: Exception) { statusLabel.text = tr("Open device Settings to adjust notification volume.", "Откройте настройки устройства, чтобы изменить громкость уведомлений.") }
         })
-        content.addView(TextView(this).apply { text = tr("Android controls notification volume globally. BanyaTimer does not change device volume automatically.", "Android управляет общей громкостью уведомлений. BanyaTimer не меняет громкость устройства автоматически."); textSize = 12f; setTextColor(0xFF755B50.toInt()) })
+        content.addView(TextView(this).apply { text = tr("Android controls notification volume globally. BanyaTimer does not change device volume automatically.", "Android управляет общей громкостью уведомлений. BanyaTimer не меняет громкость устройства автоматически."); textSize = 12f; setTextColor(secondaryTextColor) })
         content.addView(sectionTitle(tr("Session statistics", "Статистика сеансов")))
         val analyticsLabel = TextView(this).apply { textSize = 14f; setTextColor(0xFF604A41.toInt()) }
         content.addView(analyticsLabel)
@@ -514,7 +528,7 @@ class MainActivity : Activity() {
                 .setNegativeButton(tr("Cancel", "Отмена"), null)
                 .setPositiveButton(tr("Delete", "Удалить")) { _, _ -> store.clearHistory(); refreshHistory(); statusLabel.text = tr("Local session data cleared.", "Локальные данные сеансов удалены.") }.show()
         })
-        content.addView(TextView(this).apply { text = tr("Session dates are shown chronologically. Search accepts a date timestamp fragment or round count.", "Даты сеансов показаны в хронологическом порядке. Поиск поддерживает фрагмент временной метки или число заходов."); textSize = 12f; setTextColor(0xFF755B50.toInt()) })
+        content.addView(TextView(this).apply { text = tr("Session dates are shown chronologically. Search accepts a date timestamp fragment or round count.", "Даты сеансов показаны в хронологическом порядке. Поиск поддерживает фрагмент временной метки или число заходов."); textSize = 12f; setTextColor(secondaryTextColor) })
         historyLabel = TextView(this).apply { textSize = 14f; setTextColor(0xFF604A41.toInt()); setPadding(4, 4, 4, 20) }
         content.addView(historyLabel)
     }
@@ -522,7 +536,7 @@ class MainActivity : Activity() {
     private fun showInfo(title: String, message: String) {
         android.app.AlertDialog.Builder(this).setTitle(title).setMessage(message).setPositiveButton(tr("Close", "Закрыть"), null).show()
     }
-    private fun sectionTitle(text: String) = TextView(this).apply { this.text = text; textSize = 19f; setTextColor(0xFF5D3024.toInt()); setPadding(0, 22, 0, 8) }
+    private fun sectionTitle(text: String) = TextView(this).apply { this.text = text; textSize = 19f; setTextColor(accentColor); setPadding(0, 22, 0, 8) }
     private fun numberInput(label: String, value: String) = EditText(this).apply {
         hint = label
         setText(value)
