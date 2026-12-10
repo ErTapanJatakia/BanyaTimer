@@ -15,6 +15,10 @@ Offline-first Android companion for Russian banya sessions.
 
 The Android app targets API 35, supports Android 6.0 (API 23) and newer, and uses Java/Kotlin 17. The release workflow builds and verifies a signed APK using repository Actions secrets.
 
+## Privacy
+
+See [the BanyaTimer privacy and local-data notice](docs/PRIVACY.md) for the current V1 data, permission, backup, retention and deletion practices.
+
 ## Ownership and licence
 
 Copyright © 2026 Er. Tapan Jatakia. All Rights Reserved. No permission is granted to copy, modify, distribute, sublicense, or commercially exploit this application or its source code without prior written permission from the copyright owner. This is proprietary software, not an open-source project.
