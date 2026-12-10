@@ -8,7 +8,7 @@ class SessionDatabaseMigrationsTest {
     @Test fun versionOneUpgradeAppliesBothAdditiveMigrationsInOrder() {
         val statements = SessionDatabaseMigrations.statements(1, 5)
 
-        assertEquals(5, statements.size)
+        assertEquals(7, statements.size)
         assertEquals(
             "CREATE INDEX IF NOT EXISTS idx_sessions_started_at ON sessions(started_at DESC)",
             statements[0]
