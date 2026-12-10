@@ -21,4 +21,4 @@ Copyright © 2026 Er. Tapan Jatakia. All Rights Reserved. No permission is grant
 
 ## Version
 
-V1 — `1.0.0` (version code `1`). The version remains V1 until the owner confirms upload to RuStore.
+V1 — `1.0.0` (version code `1`). The version remains V1.0.0 until the owner confirms that the app has been uploaded to RuStore and published.
