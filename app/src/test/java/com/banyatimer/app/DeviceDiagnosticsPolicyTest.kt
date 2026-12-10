@@ -32,4 +32,16 @@ class DeviceDiagnosticsPolicyTest {
     @Test fun reportsNoPowerRestrictionAtSnapshotTime() {
         assertEquals("No power restriction detected at report time", DeviceDiagnosticsPolicy.powerSummary(false, false))
     }
+
+    @Test fun reportsAndroidBackgroundRestriction() {
+        assertEquals("Restricted by Android; background delivery may be delayed", DeviceDiagnosticsPolicy.backgroundRestrictionSummary(true))
+    }
+
+    @Test fun reportsNoAndroidBackgroundRestriction() {
+        assertEquals("No Android background restriction detected", DeviceDiagnosticsPolicy.backgroundRestrictionSummary(false))
+    }
+
+    @Test fun handlesBackgroundRestrictionUnavailableOnOlderAndroid() {
+        assertEquals("Not reported on this Android version", DeviceDiagnosticsPolicy.backgroundRestrictionSummary(null))
+    }
 }
