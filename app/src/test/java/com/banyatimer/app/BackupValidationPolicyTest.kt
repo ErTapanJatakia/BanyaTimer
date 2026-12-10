@@ -40,6 +40,15 @@ class BackupValidationPolicyTest {
         BackupValidationPolicy.acceptSessionStart(0L, mutableSetOf())
     }
 
+    @Test fun acceptsTextAtSupportedLength() {
+        BackupValidationPolicy.validateFieldLength("x".repeat(2000), 2000, "Observation value")
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsTextBeyondSupportedLength() {
+        BackupValidationPolicy.validateFieldLength("x".repeat(2001), 2000, "Observation value")
+    }
+
     @Test fun acceptsUniqueNonBlankCompletionKeys() {
         val keys = mutableSetOf<String>()
         BackupValidationPolicy.acceptCompletionKey("completion-1", keys)
