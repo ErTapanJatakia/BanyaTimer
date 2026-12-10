@@ -1096,6 +1096,16 @@ class MainActivity : Activity() {
         else window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     }
 
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (::statusLabel.isInitialized && ::sessionState.isInitialized) {
+            buildScreen()
+            refreshHistory()
+            updateTimer(sessionState.remainingMs)
+            updateKeepScreenOn()
+        }
+    }
+
     override fun onPause() {
         ambientListener?.let { (getSystemService(SENSOR_SERVICE) as SensorManager).unregisterListener(it) }
         ambientListener = null
