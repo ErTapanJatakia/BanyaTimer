@@ -82,7 +82,9 @@ class TimerAlarmReceiver : BroadcastReceiver() {
             TimerStatePersistence.save(context, recovered)
             BanyaTimerWidgetProvider.updateAll(context)
             if (recovered.isRunning) {
-                TimerAlarmScheduler.schedule(context, recovered.deadlineEpochMs)
+                if (!TimerAlarmScheduler.schedule(context, recovered.deadlineEpochMs)) {
+                    markRecoveryWarning(context)
+                }
                 if (recovered.isHeat != state.isHeat || recovered.currentRound != state.currentRound) {
                     TimerAlerts.showPhase(context, recovered.isHeat, recovered.currentRound, recovered.rounds)
                 }
