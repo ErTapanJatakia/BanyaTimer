@@ -868,11 +868,11 @@ class MainActivity : Activity() {
         content.addView(TextView(this).apply { text = tr("Android controls notification volume globally. BanyaTimer does not change device volume automatically.", "Android управляет общей громкостью уведомлений. BanyaTimer не меняет громкость устройства автоматически."); textSize = 12f; setTextColor(secondaryTextColor) })
         content.addView(actionButton(tr("Device compatibility report", "Отчёт о совместимости устройства")) { showInfo(tr("Device compatibility", "Совместимость устройства"), DeviceDiagnostics.buildReport(this)) })
         content.addView(sectionTitle(tr("Session statistics", "Статистика сеансов")))
-        val analyticsLabel = TextView(this).apply { textSize = 14f; setTextColor(0xFF604A41.toInt()) }
+        val analyticsLabel = TextView(this).apply { textSize = 14f; setTextColor(secondaryTextColor) }
         content.addView(analyticsLabel)
         content.addView(actionButton(tr("Refresh statistics", "Обновить статистику")) { analyticsLabel.text = store.analytics() })
         content.addView(sectionTitle(tr("Recent sessions & calendar", "Последние сеансы и календарь")))
-        val calendarLabel = TextView(this).apply { textSize = 13f; setTextColor(0xFF604A41.toInt()); text = store.calendarDays().joinToString("\n").ifBlank { tr("No calendar entries yet.", "Записей календаря пока нет.") } }
+        val calendarLabel = TextView(this).apply { textSize = 13f; setTextColor(secondaryTextColor); text = store.calendarDays().joinToString("\n").ifBlank { tr("No calendar entries yet.", "Записей календаря пока нет.") } }
         content.addView(calendarLabel)
         val selectedDayLabel = TextView(this).apply { textSize = 13f; setTextColor(secondaryTextColor); text = tr("Select a date to view sessions.", "Выберите дату, чтобы увидеть сеансы.") }
         val monthCalendar = android.widget.CalendarView(this)
@@ -905,7 +905,7 @@ class MainActivity : Activity() {
                 .setPositiveButton(tr("Delete", "Удалить")) { _, _ -> store.clearHistory(); refreshHistory(); statusLabel.text = tr("Local session data cleared.", "Локальные данные сеансов удалены.") }.show()
         })
         content.addView(TextView(this).apply { text = tr("Session dates are shown chronologically. Search accepts a date timestamp fragment or round count.", "Даты сеансов показаны в хронологическом порядке. Поиск поддерживает фрагмент временной метки или число заходов."); textSize = 12f; setTextColor(secondaryTextColor) })
-        historyLabel = TextView(this).apply { textSize = 14f; setTextColor(0xFF604A41.toInt()); setPadding(4, 4, 4, 20) }
+        historyLabel = TextView(this).apply { textSize = 14f; setTextColor(secondaryTextColor); setPadding(4, 4, 4, 20) }
         content.addView(historyLabel)
     }
 
