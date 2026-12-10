@@ -249,14 +249,16 @@ internal class SessionStore(context: android.content.Context) : SQLiteOpenHelper
         val minuteText = if (deltaMinutes > 0) "+$deltaMinutes" else deltaMinutes.toString()
         return "Latest vs previous session\nCompleted rounds: $roundText\nPlanned minutes: $minuteText"
     }
-    fun integrityReport(russian: Boolean = false): String {
+    fun integrityReport(russian: Boolean = false, activeSessionStartedAt: Long? = null): String {
         val db = readableDatabase
-        fun count(sql: String): Long = db.rawQuery(sql, null).use { c -> if (c.moveToFirst()) c.getLong(0) else 0L }
+        fun count(sql: String, args: Array<String>? = null): Long = db.rawQuery(sql, args).use { c -> if (c.moveToFirst()) c.getLong(0) else 0L }
         val sqliteResult = db.rawQuery("PRAGMA integrity_check", null).use { c -> if (c.moveToFirst()) c.getString(0) else "No result" }
         val invalidSessions = count("SELECT COUNT(*) FROM sessions WHERE started_at <= 0 OR heat_minutes NOT BETWEEN 1 AND 60 OR rest_minutes NOT BETWEEN 1 AND 60 OR rounds NOT BETWEEN 1 AND 12 OR completed_rounds NOT BETWEEN 0 AND rounds")
         val invalidObservations = count("SELECT COUNT(*) FROM session_observations WHERE recorded_at <= 0 OR TRIM(kind) = '' OR TRIM(source) = '' OR TRIM(value_text) = '' OR (session_started_at IS NOT NULL AND session_started_at <= 0)")
         val invalidEvents = count("SELECT COUNT(*) FROM session_round_events WHERE session_started_at <= 0 OR round_number NOT BETWEEN 1 AND 12 OR phase NOT IN ('heat','rest') OR outcome NOT IN ('completed','skipped') OR occurred_at <= 0 OR event_key != (CAST(session_started_at AS TEXT) || ':' || CAST(round_number AS TEXT) || ':' || phase)")
-        val orphanEvents = count("SELECT COUNT(*) FROM session_round_events e WHERE NOT EXISTS (SELECT 1 FROM sessions s WHERE s.started_at=e.session_started_at)")
+        val orphanEvents = if (activeSessionStartedAt != null && activeSessionStartedAt > 0L) {
+            count("SELECT COUNT(*) FROM session_round_events e WHERE e.session_started_at != ? AND NOT EXISTS (SELECT 1 FROM sessions s WHERE s.started_at=e.session_started_at)", arrayOf(activeSessionStartedAt.toString()))
+        } else count("SELECT COUNT(*) FROM session_round_events e WHERE NOT EXISTS (SELECT 1 FROM sessions s WHERE s.started_at=e.session_started_at)")
         var plaintextObservations = 0L
         var unreadableEncryptedObservations = 0L
         db.rawQuery("SELECT value_text FROM session_observations", null).use { c ->
@@ -885,7 +887,7 @@ class MainActivity : Activity() {
         content.addView(actionButton(tr("Personal records", "Личные рекорды")) { showInfo(tr("Personal records", "Личные рекорды"), store.personalRecords()) })
         content.addView(actionButton(tr("Compare last two sessions", "Сравнить два последних сеанса")) { showInfo(tr("Session comparison", "Сравнение сеансов"), store.compareRecentSessions()) })
         content.addView(actionButton(tr("Round-by-round history", "История по заходам")) { showInfo(tr("Round-by-round history", "История по заходам"), store.roundHistory().joinToString("\n").ifBlank { tr("No phase events recorded yet.", "События этапов пока не записаны.") }) })
-        content.addView(actionButton(tr("Check database integrity", "Проверить целостность базы")) { showInfo(tr("Database integrity", "Целостность базы"), store.integrityReport(ru)) })
+        content.addView(actionButton(tr("Check database integrity", "Проверить целостность базы")) { showInfo(tr("Database integrity", "Целостность базы"), store.integrityReport(ru, sessionState.startedAtEpochMs.takeIf { it > 0L })) })
         content.addView(actionButton(tr("Local storage usage", "Использование памяти")) { showInfo(tr("Local storage", "Локальное хранилище"), store.storageUsage()) })
         content.addView(actionButton(tr("Clear all session data", "Удалить все данные сеансов")) {
             android.app.AlertDialog.Builder(this).setTitle(tr("Clear session data?", "Удалить данные сеансов?"))
