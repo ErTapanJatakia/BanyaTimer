@@ -51,11 +51,25 @@ class TimerAlarmReceiver : BroadcastReceiver() {
             return
         }
 
+        val heatMinutes = prefs.getInt("heat_minutes", 10)
+        val restMinutes = prefs.getInt("rest_minutes", 5)
+        val rounds = prefs.getInt("rounds", 3)
+        val currentRound = prefs.getInt("current_round", 1)
+        if (heatMinutes !in 1..60 || restMinutes !in 1..60 || rounds !in 1..12 || currentRound !in 1..rounds) {
+            prefs.edit()
+                .putBoolean("is_running", false)
+                .putLong("deadline", 0L)
+                .putLong("remaining_ms", (heatMinutes.coerceIn(1, 60) * 60_000L))
+                .putBoolean("recovery_warning_pending", true)
+                .apply()
+            TimerAlarmScheduler.cancel(context)
+            return
+        }
         val state = SessionState(
-            heatMinutes = prefs.getInt("heat_minutes", 10),
-            restMinutes = prefs.getInt("rest_minutes", 5),
-            rounds = prefs.getInt("rounds", 3),
-            currentRound = prefs.getInt("current_round", 1),
+            heatMinutes = heatMinutes,
+            restMinutes = restMinutes,
+            rounds = rounds,
+            currentRound = currentRound,
             isHeat = prefs.getBoolean("is_heat", true),
             isRunning = true,
             startedAtEpochMs = prefs.getLong("started_at", 0L),
@@ -82,6 +96,9 @@ class TimerAlarmReceiver : BroadcastReceiver() {
             prefs.edit().putBoolean("completion_pending", true).apply()
             TimerAlarmScheduler.cancel(context)
         } else {
+            if (recovered.startedAtEpochMs > 0L && recovered.remainingMs > 0L) {
+                prefs.edit().putBoolean("recovery_warning_pending", true).apply()
+            }
             TimerAlarmScheduler.cancel(context)
         }
     }
