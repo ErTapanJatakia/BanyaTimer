@@ -1109,8 +1109,7 @@ class MainActivity : Activity() {
     }
 
     private fun writeEncryptedSessionState(state: SessionState) {
-        val json = org.json.JSONObject().put("heat_minutes", state.heatMinutes).put("rest_minutes", state.restMinutes).put("rounds", state.rounds).put("current_round", state.currentRound).put("is_heat", state.isHeat).put("is_running", state.isRunning).put("started_at", state.startedAtEpochMs).put("deadline", state.deadlineEpochMs).put("remaining_ms", state.remainingMs)
-        secureSessionStorage.writeString("state_v1", json.toString())
+        TimerStatePersistence.save(this, state)
     }
 
     private fun persistSessionState() { writeEncryptedSessionState(sessionState) }
