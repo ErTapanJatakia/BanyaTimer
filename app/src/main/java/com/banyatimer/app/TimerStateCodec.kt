@@ -3,19 +3,19 @@ package com.banyatimer.app
 /** Stable JSON representation shared by the Activity, alarm receiver and boot receiver. */
 internal object TimerStateCodec {
     fun encode(state: SessionState): String {
-        val phases = state.customPhases.joinToString(",") { "\${it.type.name}:\${it.minutes}" }
-        return """{"heat_minutes":\${state.heatMinutes},"rest_minutes":\${state.restMinutes},"rounds":\${state.rounds},"current_round":\${state.currentRound},"is_heat":\${state.isHeat},"is_running":\${state.isRunning},"started_at":\${state.startedAtEpochMs},"deadline":\${state.deadlineEpochMs},"remaining_ms":\${state.remainingMs},"custom_phases":"$phases"}"""
+        val phases = state.customPhases.joinToString(",") { "${it.type.name}:${it.minutes}" }
+        return """{"heat_minutes":${state.heatMinutes},"rest_minutes":${state.restMinutes},"rounds":${state.rounds},"current_round":${state.currentRound},"is_heat":${state.isHeat},"is_running":${state.isRunning},"started_at":${state.startedAtEpochMs},"deadline":${state.deadlineEpochMs},"remaining_ms":${state.remainingMs},"custom_phases":"$phases"}"""
     }
 
     fun decode(payload: String): SessionState {
-        fun number(key: String): Long = Regex("\\\"\$key\\\"\\s*:\\s*(-?\\d+)").find(payload)
+        fun number(key: String): Long = Regex("\\\"$key\\\"\\s*:\\s*(-?\\d+)").find(payload)
             ?.groupValues?.get(1)?.toLongOrNull()
-            ?: throw IllegalArgumentException("Missing or invalid timer field: \$key")
+            ?: throw IllegalArgumentException("Missing or invalid timer field: $key")
         fun int(key: String): Int = number(key)
             .also { require(it in Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong()) }.toInt()
-        fun boolean(key: String): Boolean = Regex("\\\"\$key\\\"\\s*:\\s*(true|false)", RegexOption.IGNORE_CASE)
+        fun boolean(key: String): Boolean = Regex("\\\"$key\\\"\\s*:\\s*(true|false)", RegexOption.IGNORE_CASE)
             .find(payload)?.groupValues?.get(1)?.toBooleanStrictOrNull()
-            ?: throw IllegalArgumentException("Missing or invalid timer field: \$key")
+            ?: throw IllegalArgumentException("Missing or invalid timer field: $key")
 
         val phasesText = Regex("\\\"custom_phases\\\"\\s*:\\s*\\\"([^\\\"]*)\\\"")
             .find(payload)?.groupValues?.get(1).orEmpty()
