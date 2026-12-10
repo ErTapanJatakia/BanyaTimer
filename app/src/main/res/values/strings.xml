@@ -9,4 +9,5 @@
     <string name="quick_settings_tile_phase">Phase %1$d/%2$d</string>
     <string name="heat_phase_short">Heat</string>
     <string name="rest_phase_short">Rest</string>
+    <string name="widget_name">BanyaTimer</string><string name="widget_heat">Heat</string><string name="widget_rest">Rest</string><string name="widget_ready">Ready to start</string><string name="widget_paused">Paused</string><string name="widget_complete">Session complete</string><string name="widget_round">Round %1$d of %2$d</string><string name="widget_phase">Phase %1$d of %2$d</string><string name="widget_start">Start / Resume</string><string name="widget_pause">Pause</string><string name="widget_open">Open app</string>
 </resources>
