@@ -102,3 +102,14 @@ Do not change `versionName = "1.0.0"` or `versionCode = 1` until the owner expli
 - [x] Add validated JSON restore with schema version, record-count and field-range checks.
 - [x] Replace local records transactionally only after explicit confirmation.
 - [ ] Validate backup/restore on physical phone/tablet, including malformed files, cancellation and large histories.
+
+## Appearance, calendar and accessibility implementation batch
+- [x] Persist explicit English/Russian language selection locally.
+- [x] Add persistent light, dark and forest colour palettes.
+- [x] Add optional user-defined heat/rest phase labels.
+- [x] Add optional large countdown typography.
+- [x] Add optional control haptics using Android view feedback (no extra permission).
+- [x] Add countdown accessibility description/live-region metadata and control descriptions.
+- [x] Add interactive calendar date selection with daily session lookup.
+- [x] Add a simple comparison of the two latest completed sessions.
+- [ ] Complete TalkBack, contrast, font scaling, phone/tablet and physical-device QA.
