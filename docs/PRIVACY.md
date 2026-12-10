@@ -40,6 +40,8 @@ BanyaTimer does not treat battery, CPU, GPU, charging, or other internal device 
 
 Users can explicitly export session data as CSV or JSON, create a versioned local JSON backup, and restore a compatible backup through Android's document picker. The selected destination and any subsequent sharing are controlled by the user and Android's document provider.
 
+CSV exports quote user-controlled fields and prefix spreadsheet formula-like values so opening a session export in common spreadsheet software does not directly evaluate notes or other text as formulas. JSON exports escape quotation marks, backslashes and control characters before writing user-entered values.
+
 Restore replaces current session records, observations, and round events after an explicit confirmation. Users should export a backup first if they need to retain existing data.
 
 The in-app clear-history action deletes session records, observations, and round events from the local database after confirmation. It does not represent deletion of files that the user previously exported or shared. Android's app-info screen can be used to clear all app data or uninstall the app.
