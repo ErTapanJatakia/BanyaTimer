@@ -416,7 +416,7 @@ class MainActivity : Activity() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(20, 18, 20, 18)
+            setPadding(if (largeScreen) 28 else 16, if (largeScreen) 24 else 12, if (largeScreen) 28 else 16, if (largeScreen) 24 else 12)
             setBackgroundColor(backgroundColor)
         }
         val scroll = ScrollView(this)
@@ -425,7 +425,8 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_HORIZONTAL
         }
         scroll.addView(content)
-        val scrollWidth = if (largeScreen) (resources.configuration.screenWidthDp - 40).coerceAtMost(760) else ViewGroup.LayoutParams.MATCH_PARENT
+        val availableWidthDp = AdaptiveLayoutPolicy.contentWidthDp(resources.configuration.screenWidthDp, largeScreen)
+        val scrollWidth = if (largeScreen || resources.configuration.screenWidthDp >= 480) availableWidthDp else ViewGroup.LayoutParams.MATCH_PARENT
         val scrollParams = LinearLayout.LayoutParams(
             if (scrollWidth == ViewGroup.LayoutParams.MATCH_PARENT) scrollWidth else (scrollWidth * resources.displayMetrics.density).toInt(),
             0, 1f
@@ -459,10 +460,12 @@ class MainActivity : Activity() {
         controls.addView(actionButton(tr("Start", "Старт")) { startTimer() })
         controls.addView(actionButton(tr("Pause", "Пауза")) { pauseTimer() })
         controls.addView(actionButton(tr("Reset", "Сброс")) { resetTimer() })
+        distributeRow(controls)
         content.addView(controls)
         val sessionActions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
         sessionActions.addView(actionButton(tr("Skip phase", "Пропустить этап")) { skipCurrentPhase() })
         sessionActions.addView(actionButton(tr("Add round", "Добавить заход")) { addExtraRound() })
+        distributeRow(sessionActions)
         content.addView(sessionActions)
         content.addView(actionButton(tr("Quick start", "Быстрый старт")) { startTimer() })
 
@@ -471,10 +474,12 @@ class MainActivity : Activity() {
         presetActions.addView(actionButton(tr("Traditional", "Традиционный")) { applyPreset("traditional", 10, 5, 3) })
         presetActions.addView(actionButton(tr("Gentle", "Мягкий")) { applyPreset("gentle", 6, 4, 2) })
         presetActions.addView(actionButton(tr("Extended", "Расширенный")) { applyPreset("extended", 15, 8, 4) })
+        distributeRow(presetActions)
         content.addView(presetActions)
         val savedPresetActions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
         savedPresetActions.addView(actionButton(tr("Save custom", "Сохранить")) { saveCustomPreset() })
         savedPresetActions.addView(actionButton(tr("Load custom", "Загрузить")) { loadCustomPreset() })
+        distributeRow(savedPresetActions)
         content.addView(savedPresetActions)
 
         content.addView(sectionTitle(tr("Session setup", "Настройки сеанса")))
@@ -862,20 +867,45 @@ class MainActivity : Activity() {
     private fun showInfo(title: String, message: String) {
         android.app.AlertDialog.Builder(this).setTitle(title).setMessage(message).setPositiveButton(tr("Close", "Закрыть"), null).show()
     }
-    private fun sectionTitle(text: String) = TextView(this).apply { this.text = text; textSize = 19f; setTextColor(accentColor); setPadding(0, 22, 0, 8) }
+    private fun distributeRow(row: LinearLayout) {
+        row.gravity = Gravity.CENTER
+        row.weightSum = row.childCount.toFloat().coerceAtLeast(1f)
+        for (index in 0 until row.childCount) {
+            val child = row.getChildAt(index)
+            child.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                val margin = (3 * resources.displayMetrics.density).toInt()
+                setMargins(margin, margin, margin, margin)
+            }
+        }
+    }
+
+    private fun sectionTitle(text: String) = TextView(this).apply {
+        this.text = text
+        textSize = 19f
+        setTextColor(accentColor)
+        setPadding(0, 22, 0, 8)
+        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+        if (Build.VERSION.SDK_INT >= 28) isAccessibilityHeading = true
+    }
     private fun numberInput(label: String, value: String) = EditText(this).apply {
         hint = label
         setText(value)
         inputType = android.text.InputType.TYPE_CLASS_NUMBER
         textSize = 16f
         setSingleLine(true)
+        minHeight = (AdaptiveLayoutPolicy.actionTargetMinHeightDp() * resources.displayMetrics.density).toInt()
         contentDescription = label
+        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
     }
     private fun actionButton(text: String, action: () -> Unit) = Button(this).apply {
         this.text = text
         textSize = 13f
-        minHeight = (48 * resources.displayMetrics.density).toInt()
+        minHeight = (52 * resources.displayMetrics.density).toInt()
+        minWidth = 0
+        maxLines = 2
+        isAllCaps = false
         contentDescription = text
+        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
         setOnClickListener {
             if (settingsPrefs.getBoolean("haptics_enabled", true)) performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
             action()
