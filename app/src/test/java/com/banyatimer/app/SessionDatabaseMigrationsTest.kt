@@ -38,11 +38,13 @@ class SessionDatabaseMigrationsTest {
         assertTrue(SessionDatabaseMigrations.statements(5, 5).isEmpty())
     }
 
-    @Test fun versionThreeUpgradeAddsObservationJournal() {
+    @Test fun versionThreeUpgradeAddsObservationJournalAndRoundEvents() {
         val statements = SessionDatabaseMigrations.statements(3, 5)
-        assertEquals(2, statements.size)
+        assertEquals(4, statements.size)
         assertTrue(statements[0].contains("session_observations"))
         assertTrue(statements[1].contains("idx_observations_session_time"))
+        assertTrue(statements[2].contains("session_round_events"))
+        assertTrue(statements[3].contains("idx_round_events_session_time"))
     }
 
     @Test(expected = IllegalArgumentException::class)
