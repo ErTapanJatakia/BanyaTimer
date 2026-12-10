@@ -10,6 +10,7 @@ import java.util.Locale
 class BanyaTimerTileService : TileService() {
     override fun onStartListening() {
         super.onStartListening()
+        BanyaTimerWidgetProvider.updateAll(this)
         refreshTile()
     }
 
