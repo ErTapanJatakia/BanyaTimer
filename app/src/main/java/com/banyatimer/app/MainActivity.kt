@@ -15,10 +15,12 @@ import android.widget.TextView
 import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.UUID
 
 private class SessionStore(activity: Activity) : SQLiteOpenHelper(activity, "banyatimer.db", null, SessionDatabaseMigrations.VERSION) {
     override fun onCreate(db: SQLiteDatabase) {
-        db.execSQL("CREATE TABLE sessions(id INTEGER PRIMARY KEY AUTOINCREMENT, started_at INTEGER NOT NULL, heat_minutes INTEGER NOT NULL, rest_minutes INTEGER NOT NULL, rounds INTEGER NOT NULL, completed_rounds INTEGER NOT NULL)")
+        db.execSQL("CREATE TABLE sessions(id INTEGER PRIMARY KEY AUTOINCREMENT, started_at INTEGER NOT NULL, heat_minutes INTEGER NOT NULL, rest_minutes INTEGER NOT NULL, rounds INTEGER NOT NULL, completed_rounds INTEGER NOT NULL, completion_key TEXT)")
+        db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS idx_sessions_completion_key ON sessions(completion_key)")
     }
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         // SQLiteOpenHelper wraps this sequence in a transaction; migrations are additive.
@@ -29,8 +31,19 @@ private class SessionStore(activity: Activity) : SQLiteOpenHelper(activity, "ban
         // Refuse destructive downgrade behaviour rather than silently deleting user history.
         throw IllegalStateException("Database downgrade from $oldVersion to $newVersion is not supported")
     }
-    fun save(started: Long, heat: Int, rest: Int, rounds: Int, completed: Int) {
-        writableDatabase.execSQL("INSERT INTO sessions(started_at,heat_minutes,rest_minutes,rounds,completed_rounds) VALUES(?,?,?,?,?)", arrayOf(started, heat, rest, rounds, completed))
+    fun save(started: Long, heat: Int, rest: Int, rounds: Int, completed: Int, completionKey: String): Boolean {
+        require(completionKey.isNotBlank()) { "A stable completion key is required" }
+        val values = android.content.ContentValues().apply {
+            put("started_at", started)
+            put("heat_minutes", heat)
+            put("rest_minutes", rest)
+            put("rounds", rounds)
+            put("completed_rounds", completed)
+            put("completion_key", completionKey)
+        }
+        return writableDatabase.insertWithOnConflict(
+            "sessions", null, values, SQLiteDatabase.CONFLICT_IGNORE
+        ) != -1L
     }
     fun recent(): List<String> {
         val rows = mutableListOf<String>()
@@ -167,6 +180,9 @@ class MainActivity : Activity() {
     private fun startTimer() {
         if (sessionState.isRunning) return
         sessionState = SessionClock.start(sessionState, System.currentTimeMillis())
+        if (sessionPrefs.getString("completion_key", null).isNullOrBlank()) {
+            sessionPrefs.edit().putString("completion_key", UUID.randomUUID().toString()).apply()
+        }
         persistSessionState()
         TimerAlarmScheduler.schedule(this, sessionState.deadlineEpochMs)
         startTicker()
@@ -218,6 +234,7 @@ class MainActivity : Activity() {
         timer = null
         TimerAlarmScheduler.cancel(this)
         sessionState = SessionClock.create(heatMinutes, restMinutes, rounds)
+        sessionPrefs.edit().remove("completion_key").remove("completion_pending").apply()
         persistSessionState()
         updateTimer(sessionState.remainingMs)
         statusLabel.text = tr("Timer reset.", "Таймер сброшен.")
@@ -225,7 +242,6 @@ class MainActivity : Activity() {
 
     private fun restoreTimer() {
         if (sessionPrefs.getBoolean("completion_pending", false)) {
-            sessionPrefs.edit().remove("completion_pending").apply()
             finishSession()
             return
         }
@@ -266,7 +282,19 @@ class MainActivity : Activity() {
         TimerAlarmScheduler.cancel(this)
         val completed = sessionState
         if (completed.startedAtEpochMs > 0L) {
-            store.save(completed.startedAtEpochMs, completed.heatMinutes, completed.restMinutes, completed.rounds, completed.rounds)
+            // Persist intent before SQLite. The unique key makes retries safe after process death.
+            sessionPrefs.edit().putBoolean("completion_pending", true).apply()
+            val completionKey = sessionPrefs.getString("completion_key", null)
+                ?: "legacy-" + completed.startedAtEpochMs
+            store.save(
+                completed.startedAtEpochMs,
+                completed.heatMinutes,
+                completed.restMinutes,
+                completed.rounds,
+                completed.rounds,
+                completionKey
+            )
+            sessionPrefs.edit().remove("completion_pending").remove("completion_key").apply()
         }
         sessionState = SessionClock.create(heatMinutes, restMinutes, rounds)
         persistSessionState()
