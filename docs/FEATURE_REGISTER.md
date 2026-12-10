@@ -1,0 +1,116 @@
+# BanyaTimer — Comprehensive Proposed Feature Register
+
+**Register scope:** BT-001–BT-076  
+**Product version guard:** V1.0.0 / versionCode 1 remains unchanged until the owner explicitly confirms both RuStore upload and publication.  
+**Product ownership:** Proprietary software — All Rights Reserved.  
+**Status rule:** Percentages represent verified implementation progress, not priority or approval. A feature on an open PR is not treated as merged/released. “Proposed / unapproved” means it is not part of the authorised BT-001–BT-075 implementation scope.
+
+## Priority scale
+- **P0 — Critical:** release readiness, core reliability, privacy/security or essential usability.
+- **P1 — High:** core product capability or strong user value.
+- **P2 — Medium:** meaningful enhancement, suitable after core stability.
+- **P3 — Low:** optional integration or convenience enhancement.
+
+## Implementation status legend
+- **100% — Implemented:** known baseline capability is present.
+- **In progress:** work exists but is not yet merged/verified as complete.
+- **0% — Proposed:** no implementation verified.
+- Percent bars use 10 segments; partial bars are approximate engineering progress.
+
+## Comprehensive register
+
+| ID | Proposed Feature | What it will do? | Priority | Implementation Status |
+|---|---|---|---|---|
+| BT-001 | Custom Heat Duration | Let users configure the duration of each heating phase. | P0 | **100%** ▰▰▰▰▰▰▰▰▰▰ Implemented baseline |
+| BT-002 | Custom Rest Duration | Let users configure cooling/rest duration between heat rounds. | P0 | **100%** ▰▰▰▰▰▰▰▰▰▰ Implemented baseline |
+| BT-003 | Multi-Round Sessions | Configure the number of heat/rest rounds in a session. | P0 | **100%** ▰▰▰▰▰▰▰▰▰▰ Implemented baseline |
+| BT-004 | Automatic Phase Switching | Automatically transition between configured heat and rest phases. | P0 | **100%** ▰▰▰▰▰▰▰▰▰▰ Implemented baseline |
+| BT-005 | Pause / Resume | Pause and resume a running session without losing timer state. | P1 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
+| BT-006 | Skip Phase | Allow the user to skip the current heat/rest phase. | P2 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
+| BT-007 | Add Extra Round | Add another round to an active session where permitted. | P2 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
+| BT-008 | Session Presets | Save reusable combinations of heat duration, rest duration and rounds. | P1 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
+| BT-009 | Quick Start | Start a session quickly using a saved or default configuration. | P2 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
+| BT-010 | Countdown Recovery | Restore accurate timer phase, elapsed time and remaining duration after backgrounding or process termination. | P0 | **80%** ▰▰▰▰▰▰▰▰▱▱ Implemented on open PR #1; CI build/tests passed; not merged |
+| BT-011 | Traditional Banya Mode | Provide a dedicated traditional banya session configuration. | P1 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
+| BT-012 | Gentle Session Mode | Offer shorter, configurable intervals for a gentler session format. | P2 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
+| BT-013 | Extended Session Mode | Offer longer, configurable intervals for users who choose them. | P3 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
+| BT-014 | Temperature Recording — Manual, Device Sensor & External Thermometer | Record banya temperature by manual user entry; optionally capture readings from a genuine built-in ambient-temperature sensor when the device has one and the user enables it; and keep the architecture open for compatible external Bluetooth thermometers. Store timestamp, value, session/round association and source label. Never substitute battery or processor temperature for ambient temperature. Show sensor-unavailable states clearly; manual entry remains available on every device. | P1 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed; feasibility assessed, implementation not started |
+| BT-015 | Humidity Log | Allow manual recording of banya humidity, with timestamp and session association. | P2 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
+| BT-016 | Session Notes | Let users attach observations or notes to a session or individual round. | P2 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
+| BT-017 | Venik Session Tracking | Record venik use/activity within a session. | P2 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
+| BT-018 | Cooling Break Reminders | Provide configurable prompts to take cooling breaks between heat rounds. | P1 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
+| BT-019 | Hydration Guidance & Reminders | Provide hydration guidance and optional reminders during/around sessions. | P1 | **100%** ▰▰▰▰▰▰▰▰▰▰ Existing baseline guidance; reminder enhancements may be scoped separately |
+| BT-020 | Session Completion Summary | Present a concise recap when a session is completed. | P2 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
+| BT-021 | Audio Alerts | Play sound alerts at phase transitions and timer completion. | P1 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
+| BT-022 | Vibration Alerts | Use device vibration for phase transitions and timer completion, where supported. | P2 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
+| BT-023 | Custom Alert Sounds | Let users choose among available alert sounds. | P3 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
+| BT-024 | Voice Announcements | Announce phase changes and remaining time using on-device text-to-speech. | P3 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
+| BT-025 | Background Notifications | Deliver timer alerts when the app is not in the foreground. | P1 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
+| BT-026 | Screen Wake Control | Let users choose whether the display stays awake during an active session. | P2 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
+| BT-027 | Notification Controls | Provide user controls for notification categories and alert behaviour. | P2 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
+| BT-028 | Alert Volume Control | Provide in-app control or clear system-volume guidance for timer alerts. | P3 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
+| BT-029 | Session History | Persist completed session history locally for later review. | P0 | **100%** ▰▰▰▰▰▰▰▰▰▰ Implemented baseline (local SQLite) |
+| BT-030 | Session Statistics | Summarise session counts, durations and round totals. | P2 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
+| BT-031 | Weekly Statistics | Show aggregated session activity by week. | P3 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
+| BT-032 | Monthly Statistics | Show aggregated session activity by month. | P3 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
+| BT-033 | Round-by-Round History | Preserve and display the details of each round within a session. | P2 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
+| BT-034 | Session Calendar | Display session history in a calendar view. | P3 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
+| BT-035 | Session Search | Search and filter saved sessions. | P3 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
+| BT-036 | Session Export CSV/JSON | Export selected session data in portable CSV and JSON formats. | P2 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
+| BT-037 | Session Reports | Generate readable summaries of historical session activity. | P3 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
+| BT-038 | Personal Records | Highlight user-defined or automatically calculated personal session records. | P3 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
+| BT-039 | Light Theme | Provide a light appearance option. | P2 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
+| BT-040 | Dark Theme | Provide a dark appearance option suitable for low-light environments. | P1 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
+| BT-041 | Multiple Colour Themes | Offer additional user-selectable colour schemes. | P3 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
+| BT-042 | English/Russian Localisation | Provide English and Russian user-interface strings. | P0 | **100%** ▰▰▰▰▰▰▰▰▰▰ Implemented baseline |
+| BT-043 | Language Persistence | Remember the user's selected language across app restarts. | P1 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed; persistence not yet independently verified |
+| BT-044 | Custom Timer Labels | Allow users to customise labels for phases or rounds. | P3 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
+| BT-045 | Haptic Interaction | Add optional tactile feedback to important interactions. | P3 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
+| BT-046 | Accessibility Improvements | Improve screen-reader support, contrast, scalable text and accessible controls. | P1 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
+| BT-047 | Tablet Optimisation | Adapt layouts and controls for tablet-sized screens and orientations. | P1 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed; physical QA pending |
+| BT-048 | Large Countdown Display | Provide a highly legible countdown display for at-a-glance viewing. | P1 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
+| BT-049 | Offline Operation | Keep core timer and local-history functionality usable without an internet connection. | P0 | **100%** ▰▰▰▰▰▰▰▰▰▰ Implemented baseline |
+| BT-050 | Local Database Management / SQLite | Store session history in a local SQLite database. | P0 | **100%** ▰▰▰▰▰▰▰▰▰▰ Implemented baseline |
+| BT-051 | Local Data Backup | Allow users to create a local backup of app data. | P1 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
+| BT-052 | Data Restore | Restore app data from a compatible user-created backup. | P1 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
+| BT-053 | Data Integrity Checks | Detect malformed, incomplete or inconsistent local session data. | P1 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
+| BT-054 | Storage Management | Show local storage usage and provide safe data-management controls. | P3 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
+| BT-055 | Privacy Controls / Clear Session History | Let users review and delete locally stored session data. | P1 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
+| BT-056 | No Account Requirement | Keep the core app usable without registration or a cloud account. | P0 | **100%** ▰▰▰▰▰▰▰▰▰▰ Existing offline/local architecture; no account required |
+| BT-057 | Home Screen Widget | Provide a widget for at-a-glance timer status and supported quick actions. | P3 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
+| BT-058 | Quick Settings Tile | Provide an Android Quick Settings tile for supported timer actions. | P3 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
+| BT-059 | Wearable Notifications | Deliver compatible timer alerts to paired wearables through Android notification routing. | P3 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
+| BT-060 | Bluetooth Audio Support | Support appropriate Bluetooth audio routing for alerts and announcements. | P3 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
+| BT-061 | Multiple Preset Profiles | Maintain separate reusable profiles for different users or session preferences. | P2 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
+| BT-062 | Guided Session Mode | Guide users through configured phases with contextual prompts. | P2 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
+| BT-063 | Custom Session Builder | Build, name and save custom multi-phase session sequences. | P2 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
+| BT-064 | Session Comparison | Compare selected historical sessions using recorded metrics. | P3 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
+| BT-065 | Device Compatibility Diagnostics | Report relevant device capabilities and app compatibility limitations. | P1 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
+| BT-066 | Secure Local Storage | Apply appropriate safeguards to locally stored user/session data. | P1 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
+| BT-067 | Database Migration Safety | Make schema upgrades safe, validated and recoverable. | P0 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
+| BT-068 | Crash Recovery | Recover safely from unexpected app termination and preserve valid session state. | P0 | **30%** ▰▰▰▱▱▱▱▱▱▱ Partial overlap with BT-010 work; broader recovery validation pending |
+| BT-069 | Battery Optimisation Compatibility | Handle Android background/battery restrictions without silently losing timer reliability. | P0 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
+| BT-070 | Automated Regression Tests | Add automated tests for timer logic, persistence, data handling and critical flows. | P0 | **30%** ▰▰▰▱▱▱▱▱▱▱ Initial timer-engine unit tests added on open PR #1; broader suite pending |
+| BT-071 | Phone and Tablet QA | Validate supported workflows on physical phones and tablets. | P0 | **0%** ▱▱▱▱▱▱▱▱▱▱ Pending physical acceptance |
+| BT-072 | Accessibility QA | Validate accessibility behaviour with appropriate checks and assistive technology. | P1 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed / QA pending |
+| BT-073 | Privacy Documentation | Document local data handling, permissions, retention and privacy behaviour. | P1 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
+| BT-074 | Proprietary Licensing Notice | Clearly declare ownership and All Rights Reserved terms; avoid open-source licensing claims. | P0 | **80%** ▰▰▰▰▰▰▰▰▱▱ LICENSE and README notice added on open PR #1; not merged |
+| BT-075 | RuStore Compatibility | Validate package, signing, release artefact and store submission requirements. | P0 | **60%** ▰▰▰▰▰▰▱▱▱▱ Signed APK/certificate CI evidence exists; physical validation and RuStore submission/publication remain pending |
+| BT-076 | Temperature Intelligence & Guidance *(new proposal; not authorised)* | Build on BT-014's temperature capture with clearly qualified banya-specific context, user-configurable temperature awareness/alerts, and optional trend insights. Any guidance must distinguish traditional banya conditions from dry-sauna assumptions, avoid universal safety claims, and never imply that a phone without an ambient sensor can measure room temperature. | P2 | **0%** ▱▱▱▱▱▱▱▱▱▱ Discoverability/feasibility proposal only; not approved for implementation |
+
+## Temperature feature design notes (BT-014)
+1. **Manual entry is the guaranteed path** and must work on every supported phone/tablet without sensor permissions.
+2. **Built-in automatic sensing is conditional:** query Android for a genuine ambient-temperature sensor (for example, `Sensor.TYPE_AMBIENT_TEMPERATURE`) and expose the option only when the hardware reports it.
+3. Do not use battery, CPU, GPU, charging or other device-internal thermal readings as room-temperature measurements.
+4. **External Bluetooth thermometer support remains an architectural extension**, subject to compatible device/protocol discovery and the relevant Android Bluetooth permissions.
+5. Store the reading value/unit, timestamp, source type, and optional session/round association. Label the source visibly and identify stale readings.
+6. Do not require location permission for the built-in ambient sensor path. Request only permissions required for a user-selected external accessory.
+7. Warn users not to leave phones/tablets in hot banya environments to obtain readings; a purpose-built external thermometer is the preferred instrument for sustained monitoring.
+
+## Governance and reporting rules
+- This register is the single source of truth for proposed feature IDs BT-001–BT-076. Preserve IDs and update this table rather than creating duplicate IDs.
+- In every BanyaTimer progress response, reproduce the complete single-table register with the five columns: **ID, Proposed Feature, What it will do?, Priority, Implementation Status**. Update progress bars only when supported by repository, CI or user-provided physical-test evidence.
+- Keep **BT-076** marked as a proposal and unapproved unless the owner explicitly authorises it. The user's authorisation currently covers BT-001–BT-075, sequenced after release-readiness closure.
+- Do not change app version name **1.0.0** or versionCode **1** until the owner explicitly confirms both RuStore upload and publication.
+- Physical phone/tablet acceptance and RuStore publication are not inferred from successful CI.
+- Proprietary licence category: **All Rights Reserved**.
