@@ -310,11 +310,12 @@ internal class SessionStore(context: android.content.Context) : SQLiteOpenHelper
 class MainActivity : Activity() {
     private val settingsPrefs by lazy { getSharedPreferences("banyatimer_settings", MODE_PRIVATE) }
     private val ru get() = settingsPrefs.getString("language", Locale.getDefault().language) == "ru"
-    private val darkTheme get() = settingsPrefs.getString("theme", "light") == "dark"
-    private val accentColor get() = if (darkTheme) 0xFFFFB36B.toInt() else 0xFF8A432D.toInt()
-    private val primaryTextColor get() = if (darkTheme) 0xFFF4E9E0.toInt() else 0xFF38251F.toInt()
-    private val secondaryTextColor get() = if (darkTheme) 0xFFD0BFB2.toInt() else 0xFF755B50.toInt()
-    private val backgroundColor get() = if (darkTheme) 0xFF211B18.toInt() else 0xFFFFF8F0.toInt()
+    private val themeName get() = settingsPrefs.getString("theme", "light") ?: "light"
+    private val darkTheme get() = themeName == "dark"
+    private val accentColor get() = when (themeName) { "dark" -> 0xFFFFB36B.toInt(); "forest" -> 0xFF9CCB8F.toInt(); else -> 0xFF8A432D.toInt() }
+    private val primaryTextColor get() = if (darkTheme) 0xFFF4E9E0.toInt() else if (themeName == "forest") 0xFF20372A.toInt() else 0xFF38251F.toInt()
+    private val secondaryTextColor get() = if (darkTheme) 0xFFD0BFB2.toInt() else if (themeName == "forest") 0xFF476451.toInt() else 0xFF755B50.toInt()
+    private val backgroundColor get() = if (darkTheme) 0xFF211B18.toInt() else if (themeName == "forest") 0xFFF0F6EC.toInt() else 0xFFFFF8F0.toInt()
     private fun tr(en: String, russian: String) = if (ru) russian else en
     private lateinit var timerLabel: TextView
     private lateinit var phaseLabel: TextView
@@ -520,13 +521,13 @@ class MainActivity : Activity() {
             }
         })
         val themeSpinner = android.widget.Spinner(this)
-        themeSpinner.adapter = android.widget.ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, listOf(tr("Light", "Светлая"), tr("Dark", "Тёмная")))
-        themeSpinner.setSelection(if (darkTheme) 1 else 0)
+        themeSpinner.adapter = android.widget.ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, listOf(tr("Light", "Светлая"), tr("Dark", "Тёмная"), tr("Forest", "Лесная")))
+        themeSpinner.setSelection(when (themeName) { "dark" -> 1; "forest" -> 2; else -> 0 })
         themeSpinner.contentDescription = tr("Colour theme", "Цветовая тема")
         themeSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
             override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
             override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
-                val next = if (position == 1) "dark" else "light"
+                val next = when (position) { 1 -> "dark"; 2 -> "forest"; else -> "light" }
                 if (settingsPrefs.getString("theme", "light") != next) {
                     settingsPrefs.edit().putString("theme", next).apply()
                     buildScreen(); refreshHistory(); updateTimer(sessionState.remainingMs)
