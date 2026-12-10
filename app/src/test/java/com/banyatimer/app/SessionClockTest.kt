@@ -33,7 +33,7 @@ class SessionClockTest {
         val started = SessionClock.start(SessionClock.create(1, 1, 2), 0L)
         val recovered = SessionClock.reconcile(started, 125_000L)
         assertTrue(recovered.isRunning)
-        assertFalse(recovered.isHeat)
+        assertTrue(recovered.isHeat)
         assertEquals(2, recovered.currentRound)
         assertEquals(180_000L, recovered.deadlineEpochMs)
         assertEquals(55_000L, recovered.remainingMs)
