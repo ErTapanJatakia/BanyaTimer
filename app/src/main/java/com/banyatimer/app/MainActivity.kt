@@ -1105,7 +1105,6 @@ class MainActivity : Activity() {
         if (!sessionState.isRunning && sessionState.remainingMs == 0L && sessionState.startedAtEpochMs > 0L) {
             finishSession()
         } else {
-            if (sessionState.isRunning) TimerAlarmScheduler.schedule(this, sessionState.deadlineEpochMs)
             updateTimer(sessionState.remainingMs)
             statusLabel.text = if (settingsPrefs.getBoolean("guided_mode", false)) phaseStatus() else tr("Current phase skipped.", "Текущий этап пропущен.")
             if (wasRunning && sessionState.isRunning) startTicker()
@@ -1156,7 +1155,6 @@ class MainActivity : Activity() {
             sessionPrefs.edit().putString("completion_key", UUID.randomUUID().toString()).commit()
         }
         persistSessionState()
-        TimerAlarmScheduler.schedule(this, sessionState.deadlineEpochMs)
         BanyaTimerWidgetProvider.updateAll(this)
         startTicker()
     }
@@ -1170,7 +1168,7 @@ class MainActivity : Activity() {
             if (sessionState.isRunning) startTicker() else finishSession()
             return
         }
-        TimerAlarmScheduler.schedule(this, sessionState.deadlineEpochMs)
+        val alarmScheduled = TimerAlarmScheduler.schedule(this, sessionState.deadlineEpochMs)
         timer = object : CountDownTimer(remaining, 1000L) {
             override fun onTick(millisUntilFinished: Long) {
                 sessionState = sessionState.copy(remainingMs = millisUntilFinished)
@@ -1183,7 +1181,6 @@ class MainActivity : Activity() {
                 sessionState = SessionClock.reconcile(sessionState, reconcileAt)
                 persistSessionState()
                 if (sessionState.isRunning) {
-                    TimerAlarmScheduler.schedule(this@MainActivity, sessionState.deadlineEpochMs)
                     TimerAlerts.showPhase(this@MainActivity, sessionState.isHeat, sessionState.currentRound, sessionState.rounds)
                     statusLabel.text = phaseStatus()
                     startTicker()
@@ -1193,7 +1190,10 @@ class MainActivity : Activity() {
             }
         }.start()
         updateTimer(remaining)
-        statusLabel.text = phaseStatus()
+        statusLabel.text = if (alarmScheduled) phaseStatus() else tr(
+            "Timer is running, but Android could not schedule its background alert. Check device diagnostics.",
+            "Таймер работает, но Android не смог запланировать фоновое оповещение. Проверьте диагностику устройства."
+        )
     }
 
     private fun pauseTimer() {
@@ -1231,6 +1231,8 @@ class MainActivity : Activity() {
             )
             return
         }
+        val alarmRecoveryWarning = sessionPrefs.getBoolean("alarm_recovery_warning_pending", false)
+        if (alarmRecoveryWarning) sessionPrefs.edit().remove("alarm_recovery_warning_pending").apply()
         if (sessionState.isRunning) {
             val before = sessionState
             store.recordElapsedEvents(sessionState, System.currentTimeMillis())
@@ -1239,6 +1241,10 @@ class MainActivity : Activity() {
             if (sessionState.isRunning) {
                 statusLabel.text = tr("Timer restored after leaving the app.", "Таймер восстановлен после выхода из приложения.")
                 startTicker()
+                if (alarmRecoveryWarning) statusLabel.text = tr(
+                    "A background timer recovery attempt encountered an issue. The saved countdown is still active; check device diagnostics.",
+                    "При восстановлении фонового таймера возникла ошибка. Сохранённый отсчёт активен; проверьте диагностику устройства."
+                )
             } else if (before.isRunning && sessionState.remainingMs == 0L) {
                 finishSession()
             } else if (before.isRunning) {
@@ -1250,7 +1256,10 @@ class MainActivity : Activity() {
             }
         } else {
             updateTimer(sessionState.remainingMs)
-            statusLabel.text = tr("Ready when you are.", "Готов к началу.")
+            statusLabel.text = if (alarmRecoveryWarning) tr(
+                "A background timer recovery attempt encountered an issue. Check device diagnostics.",
+                "При восстановлении фонового таймера возникла ошибка. Проверьте диагностику устройства."
+            ) else tr("Ready when you are.", "Готов к началу.")
         }
     }
 
