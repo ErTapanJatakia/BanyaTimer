@@ -24,7 +24,7 @@ import java.util.Date
 import java.util.Locale
 import java.util.UUID
 
-private class SessionStore(activity: Activity) : SQLiteOpenHelper(activity, "banyatimer.db", null, SessionDatabaseMigrations.VERSION) {
+internal class SessionStore(context: android.content.Context) : SQLiteOpenHelper(context.applicationContext, "banyatimer.db", null, SessionDatabaseMigrations.VERSION) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE sessions(id INTEGER PRIMARY KEY AUTOINCREMENT, started_at INTEGER NOT NULL, heat_minutes INTEGER NOT NULL, rest_minutes INTEGER NOT NULL, rounds INTEGER NOT NULL, completed_rounds INTEGER NOT NULL, completion_key TEXT)")
         db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS idx_sessions_completion_key ON sessions(completion_key)")
@@ -121,6 +121,23 @@ private class SessionStore(activity: Activity) : SQLiteOpenHelper(activity, "ban
             put("phase", phase); put("outcome", outcome); put("occurred_at", occurredAt)
         }
         writableDatabase.insertWithOnConflict("session_round_events", null, values, SQLiteDatabase.CONFLICT_IGNORE)
+    }
+    fun recordElapsedEvents(state: SessionState, nowEpochMs: Long) {
+        if (!state.isRunning || state.startedAtEpochMs <= 0L || state.deadlineEpochMs <= 0L) return
+        var round = state.currentRound
+        var heat = state.isHeat
+        var deadline = state.deadlineEpochMs
+        while (deadline <= nowEpochMs) {
+            recordRoundEvent(state.startedAtEpochMs, round, if (heat) "heat" else "rest", "completed", deadline)
+            if (heat) {
+                heat = false
+                deadline += state.restMinutes * 60_000L
+            } else if (round < state.rounds) {
+                round += 1
+                heat = true
+                deadline += state.heatMinutes * 60_000L
+            } else break
+        }
     }
     fun roundHistory(): List<String> {
         val rows = mutableListOf<String>()
@@ -656,11 +673,9 @@ class MainActivity : Activity() {
                 updateTimer(millisUntilFinished)
             }
             override fun onFinish() {
-                val finishedPhase = sessionState
-                if (finishedPhase.startedAtEpochMs > 0L) {
-                    store.recordRoundEvent(finishedPhase.startedAtEpochMs, finishedPhase.currentRound, if (finishedPhase.isHeat) "heat" else "rest", "completed")
-                }
-                sessionState = SessionClock.reconcile(sessionState, System.currentTimeMillis() + 1L)
+                val reconcileAt = System.currentTimeMillis() + 1L
+                store.recordElapsedEvents(sessionState, reconcileAt)
+                sessionState = SessionClock.reconcile(sessionState, reconcileAt)
                 persistSessionState()
                 if (sessionState.isRunning) {
                     TimerAlarmScheduler.schedule(this@MainActivity, sessionState.deadlineEpochMs)
@@ -712,6 +727,7 @@ class MainActivity : Activity() {
         }
         if (sessionState.isRunning) {
             val before = sessionState
+            store.recordElapsedEvents(sessionState, System.currentTimeMillis())
             sessionState = SessionClock.reconcile(sessionState, System.currentTimeMillis())
             persistSessionState()
             if (sessionState.isRunning) {
