@@ -44,4 +44,15 @@ class DeviceDiagnosticsPolicyTest {
     @Test fun handlesBackgroundRestrictionUnavailableOnOlderAndroid() {
         assertEquals("Not reported on this Android version", DeviceDiagnosticsPolicy.backgroundRestrictionSummary(null))
     }
+
+    @Test fun reportsNoRecordedAlarmSchedulingFailure() {
+        assertEquals("No alarm scheduling failure recorded", DeviceDiagnosticsPolicy.alarmSchedulingSummary(false))
+    }
+
+    @Test fun reportsMostRecentAlarmSchedulingFailure() {
+        assertEquals(
+            "Last alarm scheduling attempt failed; background timer delivery may be delayed",
+            DeviceDiagnosticsPolicy.alarmSchedulingSummary(true)
+        )
+    }
 }
