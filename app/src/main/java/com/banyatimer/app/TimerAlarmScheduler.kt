@@ -76,7 +76,10 @@ class TimerAlarmReceiver : BroadcastReceiver() {
             deadlineEpochMs = deadline,
             remainingMs = prefs.getLong("remaining_ms", 0L)
         )
-        val recovered = SessionClock.reconcile(state, System.currentTimeMillis())
+        val now = System.currentTimeMillis()
+        val store = SessionStore(context)
+        try { store.recordElapsedEvents(state, now) } finally { store.close() }
+        val recovered = SessionClock.reconcile(state, now)
         prefs.edit()
             .putInt("heat_minutes", recovered.heatMinutes)
             .putInt("rest_minutes", recovered.restMinutes)

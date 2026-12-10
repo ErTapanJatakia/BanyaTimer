@@ -13,6 +13,7 @@ import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.view.Gravity
+import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.EditText
@@ -24,12 +25,14 @@ import java.util.Date
 import java.util.Locale
 import java.util.UUID
 
-private class SessionStore(activity: Activity) : SQLiteOpenHelper(activity, "banyatimer.db", null, SessionDatabaseMigrations.VERSION) {
+internal class SessionStore(context: android.content.Context) : SQLiteOpenHelper(context.applicationContext, "banyatimer.db", null, SessionDatabaseMigrations.VERSION) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE sessions(id INTEGER PRIMARY KEY AUTOINCREMENT, started_at INTEGER NOT NULL, heat_minutes INTEGER NOT NULL, rest_minutes INTEGER NOT NULL, rounds INTEGER NOT NULL, completed_rounds INTEGER NOT NULL, completion_key TEXT)")
         db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS idx_sessions_completion_key ON sessions(completion_key)")
         db.execSQL("CREATE TABLE IF NOT EXISTS session_observations (id INTEGER PRIMARY KEY AUTOINCREMENT, session_started_at INTEGER, recorded_at INTEGER NOT NULL, kind TEXT NOT NULL, value_text TEXT NOT NULL, source TEXT NOT NULL)")
         db.execSQL("CREATE INDEX IF NOT EXISTS idx_observations_session_time ON session_observations(session_started_at, recorded_at DESC)")
+        db.execSQL("CREATE TABLE IF NOT EXISTS session_round_events (id INTEGER PRIMARY KEY AUTOINCREMENT, event_key TEXT NOT NULL UNIQUE, session_started_at INTEGER NOT NULL, round_number INTEGER NOT NULL, phase TEXT NOT NULL, outcome TEXT NOT NULL, occurred_at INTEGER NOT NULL)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_round_events_session_time ON session_round_events(session_started_at, occurred_at)")
     }
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         // SQLiteOpenHelper wraps this sequence in a transaction; migrations are additive.
@@ -89,6 +92,16 @@ private class SessionStore(activity: Activity) : SQLiteOpenHelper(activity, "ban
         }
         return rows
     }
+    fun sessionsForDay(startEpochMs: Long, endEpochMs: Long): List<String> {
+        val rows = mutableListOf<String>()
+        readableDatabase.rawQuery("SELECT started_at, completed_rounds, rounds FROM sessions WHERE started_at >= ? AND started_at < ? ORDER BY started_at", arrayOf(startEpochMs.toString(), endEpochMs.toString())).use { cur ->
+            while (cur.moveToNext()) {
+                val time = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(cur.getLong(0)))
+                rows += time + " · " + cur.getInt(1) + "/" + cur.getInt(2) + " rounds"
+            }
+        }
+        return rows
+    }
     fun calendarDays(): List<String> {
         val rows = mutableListOf<String>()
         readableDatabase.rawQuery(
@@ -110,6 +123,178 @@ private class SessionStore(activity: Activity) : SQLiteOpenHelper(activity, "ban
         val monthly = scalar("SELECT COUNT(*) FROM sessions WHERE started_at >= ?", arrayOf(month.toString()))
         val planned = scalar("SELECT COALESCE(SUM((heat_minutes + rest_minutes) * completed_rounds),0) FROM sessions")
         return "Sessions: $total · Rounds: $rounds · Planned minutes: $planned · Last 7 days: $weekly · Last 30 days: $monthly"
+    }
+    fun recordRoundEvent(sessionStartedAt: Long, round: Int, phase: String, outcome: String, occurredAt: Long = System.currentTimeMillis()) {
+        require(sessionStartedAt > 0L && round in 1..12 && phase in setOf("heat", "rest") && outcome in setOf("completed", "skipped"))
+        val values = android.content.ContentValues().apply {
+            put("event_key", "$sessionStartedAt:$round:$phase")
+            put("session_started_at", sessionStartedAt); put("round_number", round)
+            put("phase", phase); put("outcome", outcome); put("occurred_at", occurredAt)
+        }
+        writableDatabase.insertWithOnConflict("session_round_events", null, values, SQLiteDatabase.CONFLICT_IGNORE)
+    }
+    fun recordElapsedEvents(state: SessionState, nowEpochMs: Long) {
+        if (!state.isRunning || state.startedAtEpochMs <= 0L || state.deadlineEpochMs <= 0L) return
+        var round = state.currentRound
+        var heat = state.isHeat
+        var deadline = state.deadlineEpochMs
+        while (deadline <= nowEpochMs) {
+            recordRoundEvent(state.startedAtEpochMs, round, if (heat) "heat" else "rest", "completed", deadline)
+            if (heat) {
+                heat = false
+                deadline += state.restMinutes * 60_000L
+            } else if (round < state.rounds) {
+                round += 1
+                heat = true
+                deadline += state.heatMinutes * 60_000L
+            } else break
+        }
+    }
+    fun roundHistory(): List<String> {
+        val rows = mutableListOf<String>()
+        readableDatabase.rawQuery("SELECT occurred_at,round_number,phase,outcome FROM session_round_events ORDER BY occurred_at DESC LIMIT 60", null).use { c ->
+            while (c.moveToNext()) {
+                val date = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(c.getLong(0)))
+                rows += date + " · Round " + c.getInt(1) + " · " + c.getString(2) + " · " + c.getString(3)
+            }
+        }
+        return rows
+    }
+    fun sessionReport(): String {
+        val db = readableDatabase
+        fun scalar(sql: String): Long = db.rawQuery(sql, null).use { c -> if (c.moveToFirst()) c.getLong(0) else 0L }
+        val total = scalar("SELECT COUNT(*) FROM sessions")
+        val completedRounds = scalar("SELECT COALESCE(SUM(completed_rounds),0) FROM sessions")
+        val events = scalar("SELECT COUNT(*) FROM session_round_events")
+        val observations = scalar("SELECT COUNT(*) FROM session_observations")
+        val latest = db.rawQuery("SELECT started_at,completed_rounds,rounds FROM sessions ORDER BY started_at DESC LIMIT 1", null).use { c ->
+            if (c.moveToFirst()) DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(c.getLong(0))) + " · " + c.getInt(1) + "/" + c.getInt(2) + " rounds" else "—"
+        }
+        return "Session report\nSessions: $total\nCompleted rounds: $completedRounds\nRecorded phase events: $events\nJournal entries: $observations\nLatest session: $latest"
+    }
+    fun personalRecords(): String {
+        val db = readableDatabase
+        fun scalar(sql: String): Long = db.rawQuery(sql, null).use { c -> if (c.moveToFirst()) c.getLong(0) else 0L }
+        return "Personal records\nMost completed rounds: " + scalar("SELECT COALESCE(MAX(completed_rounds),0) FROM sessions") +
+            "\nLongest configured heat phase: " + scalar("SELECT COALESCE(MAX(heat_minutes),0) FROM sessions") +
+            " min\nLongest configured rest phase: " + scalar("SELECT COALESCE(MAX(rest_minutes),0) FROM sessions") +
+            " min\nMost planned session time: " + scalar("SELECT COALESCE(MAX((heat_minutes + rest_minutes) * completed_rounds),0) FROM sessions") + " min"
+    }
+    fun compareRecentSessions(): String {
+        val rows = mutableListOf<Triple<Long, Int, Int>>()
+        readableDatabase.rawQuery("SELECT started_at, completed_rounds, (heat_minutes + rest_minutes) * completed_rounds FROM sessions ORDER BY started_at DESC LIMIT 2", null).use { cur ->
+            while (cur.moveToNext()) rows += Triple(cur.getLong(0), cur.getInt(1), cur.getInt(2))
+        }
+        if (rows.size < 2) return "Record at least two completed sessions to compare them."
+        val latest = rows[0]; val previous = rows[1]
+        val deltaRounds = latest.second - previous.second
+        val deltaMinutes = latest.third - previous.third
+        val roundText = if (deltaRounds > 0) "+$deltaRounds" else deltaRounds.toString()
+        val minuteText = if (deltaMinutes > 0) "+$deltaMinutes" else deltaMinutes.toString()
+        return "Latest vs previous session\nCompleted rounds: $roundText\nPlanned minutes: $minuteText"
+    }
+    fun integrityReport(): String {
+        val db = readableDatabase
+        val result = db.rawQuery("PRAGMA integrity_check", null).use { c -> if (c.moveToFirst()) c.getString(0) else "No result" }
+        val unmatched = db.rawQuery("SELECT COUNT(*) FROM session_round_events e WHERE NOT EXISTS (SELECT 1 FROM sessions s WHERE s.started_at=e.session_started_at)", null).use { c -> if (c.moveToFirst()) c.getLong(0) else 0L }
+        return "SQLite integrity: $result\nUnmatched round-event session keys: $unmatched"
+    }
+    fun storageUsage(): String {
+        val db = readableDatabase
+        val pages = db.rawQuery("PRAGMA page_count", null).use { c -> if (c.moveToFirst()) c.getLong(0) else 0L }
+        val size = db.rawQuery("PRAGMA page_size", null).use { c -> if (c.moveToFirst()) c.getLong(0) else 0L }
+        val kb = pages * size / 1024L
+        return if (kb >= 1024L) (kb / 1024L).toString() + " MB (" + kb + " KB)" else kb.toString() + " KB"
+    }
+    fun backupData(): String {
+        val db = readableDatabase
+        val root = org.json.JSONObject().put("schema_version", 1).put("app_version", "1.0.0")
+        val sessions = org.json.JSONArray()
+        db.rawQuery("SELECT started_at,heat_minutes,rest_minutes,rounds,completed_rounds,completion_key FROM sessions ORDER BY started_at", null).use { cur ->
+            while (cur.moveToNext()) sessions.put(org.json.JSONObject()
+                .put("started_at", cur.getLong(0)).put("heat_minutes", cur.getInt(1))
+                .put("rest_minutes", cur.getInt(2)).put("rounds", cur.getInt(3))
+                .put("completed_rounds", cur.getInt(4)).put("completion_key", if (cur.isNull(5)) org.json.JSONObject.NULL else cur.getString(5)))
+        }
+        val observations = org.json.JSONArray()
+        db.rawQuery("SELECT session_started_at,recorded_at,kind,value_text,source FROM session_observations ORDER BY recorded_at", null).use { cur ->
+            while (cur.moveToNext()) observations.put(org.json.JSONObject()
+                .put("session_started_at", if (cur.isNull(0)) org.json.JSONObject.NULL else cur.getLong(0))
+                .put("recorded_at", cur.getLong(1)).put("kind", cur.getString(2))
+                .put("value", cur.getString(3)).put("source", cur.getString(4)))
+        }
+        val events = org.json.JSONArray()
+        db.rawQuery("SELECT event_key,session_started_at,round_number,phase,outcome,occurred_at FROM session_round_events ORDER BY occurred_at", null).use { cur ->
+            while (cur.moveToNext()) events.put(org.json.JSONObject()
+                .put("event_key", cur.getString(0)).put("session_started_at", cur.getLong(1))
+                .put("round_number", cur.getInt(2)).put("phase", cur.getString(3))
+                .put("outcome", cur.getString(4)).put("occurred_at", cur.getLong(5)))
+        }
+        root.put("sessions", sessions).put("observations", observations).put("round_events", events)
+        return root.toString(2)
+    }
+    fun restoreBackup(payload: String): String {
+        require(payload.length <= 5 * 1024 * 1024) { "Backup exceeds the 5 MB safety limit" }
+        val root = org.json.JSONObject(payload)
+        require(root.optInt("schema_version", -1) == 1) { "Unsupported backup schema" }
+        val sessions = root.getJSONArray("sessions")
+        val observations = root.getJSONArray("observations")
+        val events = root.getJSONArray("round_events")
+        require(sessions.length() <= 100000 && observations.length() <= 100000 && events.length() <= 200000) { "Backup contains too many records" }
+        val sessionRows = ArrayList<android.content.ContentValues>()
+        val observationRows = ArrayList<android.content.ContentValues>()
+        val eventRows = ArrayList<android.content.ContentValues>()
+        for (i in 0 until sessions.length()) {
+            val item = sessions.getJSONObject(i)
+            val started = item.getLong("started_at")
+            val heat = item.getInt("heat_minutes"); val rest = item.getInt("rest_minutes")
+            val rounds = item.getInt("rounds"); val completed = item.getInt("completed_rounds")
+            require(started > 0L && heat in 1..60 && rest in 1..60 && rounds in 1..12 && completed in 0..rounds) { "Invalid session record at index $i" }
+            sessionRows += android.content.ContentValues().apply {
+                put("started_at", started); put("heat_minutes", heat); put("rest_minutes", rest)
+                put("rounds", rounds); put("completed_rounds", completed)
+                if (item.isNull("completion_key")) putNull("completion_key") else put("completion_key", item.optString("completion_key"))
+            }
+        }
+        for (i in 0 until observations.length()) {
+            val item = observations.getJSONObject(i)
+            val recorded = item.getLong("recorded_at")
+            val kind = item.getString("kind"); val value = item.getString("value"); val source = item.getString("source")
+            require(recorded > 0L && kind.isNotBlank() && value.isNotBlank() && source.isNotBlank()) { "Invalid observation record at index $i" }
+            observationRows += android.content.ContentValues().apply {
+                if (item.isNull("session_started_at")) putNull("session_started_at") else put("session_started_at", item.getLong("session_started_at"))
+                put("recorded_at", recorded); put("kind", kind); put("value_text", value); put("source", source)
+            }
+        }
+        for (i in 0 until events.length()) {
+            val item = events.getJSONObject(i)
+            val started = item.getLong("session_started_at"); val round = item.getInt("round_number")
+            val phase = item.getString("phase"); val outcome = item.getString("outcome")
+            val key = item.getString("event_key"); val occurred = item.getLong("occurred_at")
+            require(started > 0L && round in 1..12 && phase in setOf("heat", "rest") && outcome in setOf("completed", "skipped") && key.isNotBlank() && occurred > 0L) { "Invalid round event at index $i" }
+            eventRows += android.content.ContentValues().apply {
+                put("event_key", key); put("session_started_at", started); put("round_number", round)
+                put("phase", phase); put("outcome", outcome); put("occurred_at", occurred)
+            }
+        }
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            db.delete("session_round_events", null, null); db.delete("session_observations", null, null); db.delete("sessions", null, null)
+            sessionRows.forEach { db.insertOrThrow("sessions", null, it) }
+            observationRows.forEach { db.insertOrThrow("session_observations", null, it) }
+            eventRows.forEach { db.insertOrThrow("session_round_events", null, it) }
+            db.setTransactionSuccessful()
+        } finally { db.endTransaction() }
+        return "Restored ${sessionRows.size} sessions, ${observationRows.size} journal entries and ${eventRows.size} phase events."
+    }
+    fun clearHistory() {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            db.delete("session_round_events", null, null); db.delete("session_observations", null, null); db.delete("sessions", null, null)
+            db.setTransactionSuccessful()
+        } finally { db.endTransaction() }
     }
     fun exportData(json: Boolean): String {
         val db = readableDatabase
@@ -137,7 +322,14 @@ private class SessionStore(activity: Activity) : SQLiteOpenHelper(activity, "ban
 }
 
 class MainActivity : Activity() {
-    private val ru get() = Locale.getDefault().language == "ru"
+    private val settingsPrefs by lazy { getSharedPreferences("banyatimer_settings", MODE_PRIVATE) }
+    private val ru get() = settingsPrefs.getString("language", Locale.getDefault().language) == "ru"
+    private val themeName get() = settingsPrefs.getString("theme", "light") ?: "light"
+    private val darkTheme get() = themeName == "dark"
+    private val accentColor get() = when (themeName) { "dark" -> 0xFFFFB36B.toInt(); "forest" -> 0xFF9CCB8F.toInt(); else -> 0xFF8A432D.toInt() }
+    private val primaryTextColor get() = if (darkTheme) 0xFFF4E9E0.toInt() else if (themeName == "forest") 0xFF20372A.toInt() else 0xFF38251F.toInt()
+    private val secondaryTextColor get() = if (darkTheme) 0xFFD0BFB2.toInt() else if (themeName == "forest") 0xFF476451.toInt() else 0xFF755B50.toInt()
+    private val backgroundColor get() = if (darkTheme) 0xFF211B18.toInt() else if (themeName == "forest") 0xFFF0F6EC.toInt() else 0xFFFFF8F0.toInt()
     private fun tr(en: String, russian: String) = if (ru) russian else en
     private lateinit var timerLabel: TextView
     private lateinit var phaseLabel: TextView
@@ -157,14 +349,17 @@ class MainActivity : Activity() {
     private lateinit var notesInput: EditText
     private var ambientListener: SensorEventListener? = null
     private var pendingExport: String? = null
+    private lateinit var heatLabelInput: EditText
+    private lateinit var restLabelInput: EditText
     private val EXPORT_REQUEST = 6101
+    private val RESTORE_REQUEST = 6102
 
     private val sessionPrefs by lazy { getSharedPreferences("banyatimer_session", MODE_PRIVATE) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         store = SessionStore(this)
-        val prefs = getSharedPreferences("banyatimer_settings", MODE_PRIVATE)
+        val prefs = settingsPrefs
         heatMinutes = prefs.getInt("heat_minutes", 10).coerceIn(1, 60)
         restMinutes = prefs.getInt("rest_minutes", 5).coerceIn(1, 60)
         rounds = prefs.getInt("rounds", 3).coerceIn(1, 12)
@@ -178,7 +373,7 @@ class MainActivity : Activity() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(20, 18, 20, 18)
-            setBackgroundColor(0xFFFFF8F0.toInt())
+            setBackgroundColor(backgroundColor)
         }
         val scroll = ScrollView(this)
         val content = LinearLayout(this).apply {
@@ -189,13 +384,19 @@ class MainActivity : Activity() {
         root.addView(scroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         setContentView(root)
 
-        content.addView(TextView(this).apply { text = tr("BanyaTimer", "БаняТаймер"); textSize = 30f; setTextColor(0xFF5D3024.toInt()); gravity = Gravity.CENTER; setPadding(0, 8, 0, 4) })
-        content.addView(TextView(this).apply { text = tr("A calmer, safer session rhythm", "Спокойный ритм банного сеанса"); textSize = 15f; gravity = Gravity.CENTER; setTextColor(0xFF755B50.toInt()) })
-        phaseLabel = TextView(this).apply { textSize = 20f; gravity = Gravity.CENTER; setPadding(0, 26, 0, 4); setTextColor(0xFF8A432D.toInt()) }
+        content.addView(TextView(this).apply { text = tr("BanyaTimer", "БаняТаймер"); textSize = 30f; setTextColor(accentColor); gravity = Gravity.CENTER; setPadding(0, 8, 0, 4) })
+        content.addView(TextView(this).apply { text = tr("A calmer, safer session rhythm", "Спокойный ритм банного сеанса"); textSize = 15f; gravity = Gravity.CENTER; setTextColor(secondaryTextColor) })
+        phaseLabel = TextView(this).apply { textSize = 20f; gravity = Gravity.CENTER; setPadding(0, 26, 0, 4); setTextColor(accentColor) }
         content.addView(phaseLabel)
-        timerLabel = TextView(this).apply { textSize = 54f; gravity = Gravity.CENTER; setPadding(0, 4, 0, 18); setTextColor(0xFF38251F.toInt()) }
+        timerLabel = TextView(this).apply {
+            textSize = if (settingsPrefs.getBoolean("large_countdown", false)) 76f else 54f
+            gravity = Gravity.CENTER; setPadding(0, 4, 0, 18); setTextColor(primaryTextColor)
+            contentDescription = tr("Session countdown", "Обратный отсчёт сеанса")
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+            if (Build.VERSION.SDK_INT >= 19) accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+        }
         content.addView(timerLabel)
-        statusLabel = TextView(this).apply { textSize = 16f; gravity = Gravity.CENTER; setPadding(0, 0, 0, 14); setTextColor(0xFF755B50.toInt()) }
+        statusLabel = TextView(this).apply { textSize = 16f; gravity = Gravity.CENTER; setPadding(0, 0, 0, 14); setTextColor(secondaryTextColor) }
         content.addView(statusLabel)
 
         val controls = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
@@ -221,6 +422,15 @@ class MainActivity : Activity() {
         content.addView(savedPresetActions)
 
         content.addView(sectionTitle(tr("Session setup", "Настройки сеанса")))
+        heatLabelInput = EditText(this).apply { hint = tr("Heat phase label (optional)", "Название парной (необязательно)"); setText(settingsPrefs.getString("heat_label", "")); setSingleLine(true) }
+        restLabelInput = EditText(this).apply { hint = tr("Rest phase label (optional)", "Название отдыха (необязательно)"); setText(settingsPrefs.getString("rest_label", "")); setSingleLine(true) }
+        content.addView(heatLabelInput); content.addView(restLabelInput)
+        content.addView(actionButton(tr("Save phase labels", "Сохранить названия этапов")) {
+            settingsPrefs.edit().putString("heat_label", heatLabelInput.text.toString().trim().take(32))
+                .putString("rest_label", restLabelInput.text.toString().trim().take(32)).apply()
+            updateTimer(sessionState.remainingMs)
+            statusLabel.text = tr("Phase labels saved.", "Названия этапов сохранены.")
+        })
         heatInput = numberInput(tr("Heat minutes", "Минуты в парной"), heatMinutes.toString())
         restInput = numberInput(tr("Rest minutes", "Минуты отдыха"), restMinutes.toString())
         roundsInput = numberInput(tr("Rounds", "Заходы"), rounds.toString())
@@ -265,10 +475,10 @@ class MainActivity : Activity() {
         content.addView(TextView(this).apply {
             text = tr("Android notification-channel settings may override sound or vibration choices. Timer timing continues even when notifications are disabled.", "Настройки каналов уведомлений Android могут переопределять звук и вибрацию. Работа таймера продолжается даже при отключённых уведомлениях.")
             textSize = 12f
-            setTextColor(0xFF755B50.toInt())
+            setTextColor(secondaryTextColor)
         })
         content.addView(sectionTitle(tr("Session environment & journal", "Условия и журнал сеанса")))
-        content.addView(TextView(this).apply { text = tr("Do not keep a phone or tablet in a hot steam room to obtain readings. Use a purpose-built external thermometer for sustained monitoring.", "Не оставляйте телефон или планшет в горячей парной ради измерений. Для постоянного контроля используйте специальный внешний термометр."); textSize = 13f; setTextColor(0xFF755B50.toInt()); setPadding(4, 2, 4, 8) })
+        content.addView(TextView(this).apply { text = tr("Do not keep a phone or tablet in a hot steam room to obtain readings. Use a purpose-built external thermometer for sustained monitoring.", "Не оставляйте телефон или планшет в горячей парной ради измерений. Для постоянного контроля используйте специальный внешний термометр."); textSize = 13f; setTextColor(secondaryTextColor); setPadding(4, 2, 4, 8) })
         temperatureInput = numberInput(tr("Temperature °C", "Температура °C"), "")
         temperatureInput.hint = tr("Temperature °C (manual)", "Температура °C (вручную)")
         content.addView(temperatureInput)
@@ -315,6 +525,43 @@ class MainActivity : Activity() {
             statusLabel.text = tr("Venik activity recorded.", "Использование веника записано.")
             refreshHistory()
         })
+        content.addView(sectionTitle(tr("Appearance, language & accessibility", "Внешний вид, язык и доступность")))
+        content.addView(Switch(this).apply {
+            text = tr("Use Russian language", "Использовать русский язык")
+            isChecked = ru
+            setOnCheckedChangeListener { _, checked ->
+                settingsPrefs.edit().putString("language", if (checked) "ru" else "en").apply()
+                buildScreen(); refreshHistory(); updateTimer(sessionState.remainingMs)
+            }
+        })
+        val themeSpinner = android.widget.Spinner(this)
+        themeSpinner.adapter = android.widget.ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, listOf(tr("Light", "Светлая"), tr("Dark", "Тёмная"), tr("Forest", "Лесная")))
+        themeSpinner.setSelection(when (themeName) { "dark" -> 1; "forest" -> 2; else -> 0 })
+        themeSpinner.contentDescription = tr("Colour theme", "Цветовая тема")
+        themeSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
+            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
+                val next = when (position) { 1 -> "dark"; 2 -> "forest"; else -> "light" }
+                if (settingsPrefs.getString("theme", "light") != next) {
+                    settingsPrefs.edit().putString("theme", next).apply()
+                    buildScreen(); refreshHistory(); updateTimer(sessionState.remainingMs)
+                }
+            }
+        }
+        content.addView(themeSpinner)
+        content.addView(Switch(this).apply {
+            text = tr("Large countdown display", "Крупный таймер")
+            isChecked = settingsPrefs.getBoolean("large_countdown", false)
+            setOnCheckedChangeListener { _, checked ->
+                settingsPrefs.edit().putBoolean("large_countdown", checked).apply()
+                timerLabel.textSize = if (checked) 76f else 54f
+            }
+        })
+        content.addView(Switch(this).apply {
+            text = tr("Haptic feedback for controls", "Тактильный отклик кнопок")
+            isChecked = settingsPrefs.getBoolean("haptics_enabled", true)
+            setOnCheckedChangeListener { _, checked -> settingsPrefs.edit().putBoolean("haptics_enabled", checked).apply() }
+        })
         content.addView(sectionTitle(tr("Display & alert controls", "Экран и громкость сигналов")))
         val displayPrefs = getSharedPreferences("banyatimer_display", MODE_PRIVATE)
         content.addView(Switch(this).apply {
@@ -326,25 +573,53 @@ class MainActivity : Activity() {
             try { startActivity(Intent(android.provider.Settings.ACTION_SOUND_SETTINGS)) }
             catch (_: Exception) { statusLabel.text = tr("Open device Settings to adjust notification volume.", "Откройте настройки устройства, чтобы изменить громкость уведомлений.") }
         })
-        content.addView(TextView(this).apply { text = tr("Android controls notification volume globally. BanyaTimer does not change device volume automatically.", "Android управляет общей громкостью уведомлений. BanyaTimer не меняет громкость устройства автоматически."); textSize = 12f; setTextColor(0xFF755B50.toInt()) })
+        content.addView(TextView(this).apply { text = tr("Android controls notification volume globally. BanyaTimer does not change device volume automatically.", "Android управляет общей громкостью уведомлений. BanyaTimer не меняет громкость устройства автоматически."); textSize = 12f; setTextColor(secondaryTextColor) })
         content.addView(sectionTitle(tr("Session statistics", "Статистика сеансов")))
         val analyticsLabel = TextView(this).apply { textSize = 14f; setTextColor(0xFF604A41.toInt()) }
         content.addView(analyticsLabel)
         content.addView(actionButton(tr("Refresh statistics", "Обновить статистику")) { analyticsLabel.text = store.analytics() })
         content.addView(sectionTitle(tr("Recent sessions & calendar", "Последние сеансы и календарь")))
-        val calendarLabel = TextView(this).apply { textSize = 13f; setTextColor(0xFF604A41.toInt()); text = store.calendarDays().joinToString("\\n").ifBlank { tr("No calendar entries yet.", "Записей календаря пока нет.") } }
+        val calendarLabel = TextView(this).apply { textSize = 13f; setTextColor(0xFF604A41.toInt()); text = store.calendarDays().joinToString("\n").ifBlank { tr("No calendar entries yet.", "Записей календаря пока нет.") } }
         content.addView(calendarLabel)
+        val selectedDayLabel = TextView(this).apply { textSize = 13f; setTextColor(secondaryTextColor); text = tr("Select a date to view sessions.", "Выберите дату, чтобы увидеть сеансы.") }
+        val monthCalendar = android.widget.CalendarView(this)
+        monthCalendar.contentDescription = tr("Session calendar", "Календарь сеансов")
+        monthCalendar.setOnDateChangeListener { _, year, month, day ->
+            val start = java.util.Calendar.getInstance().apply { set(year, month, day, 0, 0, 0); set(java.util.Calendar.MILLISECOND, 0) }
+            val end = (start.clone() as java.util.Calendar).apply { add(java.util.Calendar.DAY_OF_MONTH, 1) }
+            val entries = store.sessionsForDay(start.timeInMillis, end.timeInMillis)
+            selectedDayLabel.text = if (entries.isEmpty()) tr("No sessions on this date.", "В этот день сеансов нет.") else entries.joinToString("\n")
+        }
+        content.addView(monthCalendar)
+        content.addView(selectedDayLabel)
         val searchInput = EditText(this).apply { hint = tr("Search by date timestamp or round count", "Поиск по дате или числу заходов"); setSingleLine(true); textSize = 14f }
         content.addView(searchInput)
         content.addView(actionButton(tr("Search sessions", "Найти сеансы")) { refreshHistory(searchInput.text.toString()) })
         content.addView(actionButton(tr("Export CSV", "Экспорт CSV")) { requestExport("text/csv", "banyatimer-sessions.csv") })
         content.addView(actionButton(tr("Export JSON", "Экспорт JSON")) { requestExport("application/json", "banyatimer-sessions.json") })
-        content.addView(TextView(this).apply { text = tr("Session dates are shown chronologically. Search accepts a date timestamp fragment or round count.", "Даты сеансов показаны в хронологическом порядке. Поиск поддерживает фрагмент временной метки или число заходов."); textSize = 12f; setTextColor(0xFF755B50.toInt()) })
+        content.addView(actionButton(tr("Create local backup", "Создать локальную резервную копию")) { requestExport("application/json", "banyatimer-backup.json", true) })
+        content.addView(actionButton(tr("Restore local backup", "Восстановить резервную копию")) { requestRestore() })
+        content.addView(actionButton(tr("Session report", "Отчёт о сеансах")) { showInfo(tr("Session report", "Отчёт о сеансах"), store.sessionReport()) })
+        content.addView(actionButton(tr("Personal records", "Личные рекорды")) { showInfo(tr("Personal records", "Личные рекорды"), store.personalRecords()) })
+        content.addView(actionButton(tr("Compare last two sessions", "Сравнить два последних сеанса")) { showInfo(tr("Session comparison", "Сравнение сеансов"), store.compareRecentSessions()) })
+        content.addView(actionButton(tr("Round-by-round history", "История по заходам")) { showInfo(tr("Round-by-round history", "История по заходам"), store.roundHistory().joinToString("\n").ifBlank { tr("No phase events recorded yet.", "События этапов пока не записаны.") }) })
+        content.addView(actionButton(tr("Check database integrity", "Проверить целостность базы")) { showInfo(tr("Database integrity", "Целостность базы"), store.integrityReport()) })
+        content.addView(actionButton(tr("Local storage usage", "Использование памяти")) { showInfo(tr("Local storage", "Локальное хранилище"), store.storageUsage()) })
+        content.addView(actionButton(tr("Clear all session data", "Удалить все данные сеансов")) {
+            android.app.AlertDialog.Builder(this).setTitle(tr("Clear session data?", "Удалить данные сеансов?"))
+                .setMessage(tr("This permanently deletes session history, round events and journal entries on this device. Export a backup first if you need to keep them.", "Это навсегда удалит историю сеансов, события заходов и записи журнала на этом устройстве. Сначала экспортируйте данные, если хотите их сохранить."))
+                .setNegativeButton(tr("Cancel", "Отмена"), null)
+                .setPositiveButton(tr("Delete", "Удалить")) { _, _ -> store.clearHistory(); refreshHistory(); statusLabel.text = tr("Local session data cleared.", "Локальные данные сеансов удалены.") }.show()
+        })
+        content.addView(TextView(this).apply { text = tr("Session dates are shown chronologically. Search accepts a date timestamp fragment or round count.", "Даты сеансов показаны в хронологическом порядке. Поиск поддерживает фрагмент временной метки или число заходов."); textSize = 12f; setTextColor(secondaryTextColor) })
         historyLabel = TextView(this).apply { textSize = 14f; setTextColor(0xFF604A41.toInt()); setPadding(4, 4, 4, 20) }
         content.addView(historyLabel)
     }
 
-    private fun sectionTitle(text: String) = TextView(this).apply { this.text = text; textSize = 19f; setTextColor(0xFF5D3024.toInt()); setPadding(0, 22, 0, 8) }
+    private fun showInfo(title: String, message: String) {
+        android.app.AlertDialog.Builder(this).setTitle(title).setMessage(message).setPositiveButton(tr("Close", "Закрыть"), null).show()
+    }
+    private fun sectionTitle(text: String) = TextView(this).apply { this.text = text; textSize = 19f; setTextColor(accentColor); setPadding(0, 22, 0, 8) }
     private fun numberInput(label: String, value: String) = EditText(this).apply {
         hint = label
         setText(value)
@@ -356,7 +631,11 @@ class MainActivity : Activity() {
     private fun actionButton(text: String, action: () -> Unit) = Button(this).apply {
         this.text = text
         textSize = 13f
-        setOnClickListener { action() }
+        contentDescription = text
+        setOnClickListener {
+            if (settingsPrefs.getBoolean("haptics_enabled", true)) performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
+            action()
+        }
     }
 
     private fun saveManualObservation(kind: String, input: EditText, source: String) {
@@ -496,7 +775,9 @@ class MainActivity : Activity() {
                 updateTimer(millisUntilFinished)
             }
             override fun onFinish() {
-                sessionState = SessionClock.reconcile(sessionState, System.currentTimeMillis() + 1L)
+                val reconcileAt = System.currentTimeMillis() + 1L
+                store.recordElapsedEvents(sessionState, reconcileAt)
+                sessionState = SessionClock.reconcile(sessionState, reconcileAt)
                 persistSessionState()
                 if (sessionState.isRunning) {
                     TimerAlarmScheduler.schedule(this@MainActivity, sessionState.deadlineEpochMs)
@@ -548,6 +829,7 @@ class MainActivity : Activity() {
         }
         if (sessionState.isRunning) {
             val before = sessionState
+            store.recordElapsedEvents(sessionState, System.currentTimeMillis())
             sessionState = SessionClock.reconcile(sessionState, System.currentTimeMillis())
             persistSessionState()
             if (sessionState.isRunning) {
@@ -632,10 +914,10 @@ class MainActivity : Activity() {
     }
 
     private fun updateTimer(ms: Long) {
-        phaseLabel.text = tr(
-            if (sessionState.isHeat) "HEAT · ROUND ${sessionState.currentRound}/${sessionState.rounds}" else "REST · ROUND ${sessionState.currentRound}/${sessionState.rounds}",
-            if (sessionState.isHeat) "ПАРНАЯ · ЗАХОД ${sessionState.currentRound}/${sessionState.rounds}" else "ОТДЫХ · ЗАХОД ${sessionState.currentRound}/${sessionState.rounds}"
-        )
+        val custom = settingsPrefs.getString(if (sessionState.isHeat) "heat_label" else "rest_label", "").orEmpty()
+        val phaseName = custom.ifBlank { if (sessionState.isHeat) tr("HEAT", "ПАРНАЯ") else tr("REST", "ОТДЫХ") }
+        phaseLabel.text = phaseName + " · " + tr("ROUND", "ЗАХОД") + " " + sessionState.currentRound + "/" + sessionState.rounds
+        phaseLabel.contentDescription = phaseLabel.text
         timerLabel.text = String.format(Locale.getDefault(), "%02d:%02d", ms / 60_000, (ms / 1000) % 60)
     }
 
@@ -645,14 +927,38 @@ class MainActivity : Activity() {
         val sessionsText = if (items.isEmpty()) tr("No matching sessions found.", "Подходящие сеансы не найдены.") else items.joinToString("\n")
         historyLabel.text = sessionsText + if (observations.isEmpty()) "" else "\n\n" + tr("Recent observations", "Последние записи") + "\n" + observations.joinToString("\n")
     }
-    private fun requestExport(mimeType: String, filename: String) {
-        pendingExport = store.exportData(mimeType == "application/json")
+    private fun requestExport(mimeType: String, filename: String, fullBackup: Boolean = false) {
+        pendingExport = if (fullBackup) store.backupData() else store.exportData(mimeType == "application/json")
         val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply { addCategory(Intent.CATEGORY_OPENABLE); type = mimeType; putExtra(Intent.EXTRA_TITLE, filename) }
         try { startActivityForResult(intent, EXPORT_REQUEST) } catch (_: Exception) { pendingExport = null; statusLabel.text = tr("No compatible document provider is available.", "Нет доступного приложения для сохранения файла.") }
     }
+    private fun requestRestore() {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE); type = "application/json"
+        }
+        try { startActivityForResult(intent, RESTORE_REQUEST) }
+        catch (_: Exception) { statusLabel.text = tr("No compatible document provider is available.", "Нет доступного приложения для выбора файла.") }
+    }
+
     @Deprecated("Legacy activity result API retained for broad Android compatibility")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == RESTORE_REQUEST) {
+            if (resultCode == RESULT_OK && data?.data != null) {
+                try {
+                    val payload = contentResolver.openInputStream(data.data!!)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+                        ?: throw IllegalArgumentException("Could not read selected backup")
+                    android.app.AlertDialog.Builder(this)
+                        .setTitle(tr("Replace local data?", "Заменить локальные данные?"))
+                        .setMessage(tr("Restoring replaces all current sessions, observations and round events. Continue only if you have exported anything you need to keep.", "Восстановление заменит все текущие сеансы, записи и события. Продолжайте, только если сохранили нужные данные."))
+                        .setNegativeButton(tr("Cancel", "Отмена"), null)
+                        .setPositiveButton(tr("Restore", "Восстановить")) { _, _ ->
+                            try { statusLabel.text = store.restoreBackup(payload); refreshHistory() }
+                            catch (e: Exception) { statusLabel.text = tr("Backup rejected: ", "Резервная копия отклонена: ") + (e.message ?: "invalid data") }
+                        }.show()
+                } catch (e: Exception) { statusLabel.text = tr("Could not read backup: ", "Не удалось прочитать копию: ") + (e.message ?: "file error") }
+            } else statusLabel.text = tr("Restore cancelled.", "Восстановление отменено.")
+        }
         if (requestCode == EXPORT_REQUEST) {
             val payload = pendingExport; pendingExport = null
             if (resultCode == RESULT_OK && data?.data != null && payload != null) {

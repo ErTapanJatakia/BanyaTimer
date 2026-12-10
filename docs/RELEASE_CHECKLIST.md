@@ -85,3 +85,31 @@ Do not change `versionName = "1.0.0"` or `versionCode = 1` until the owner expli
 - [ ] Validate keep-awake behaviour, exports, search and statistics on physical phone/tablet devices.
 - [ ] Implement round-by-round event history (BT-033) and a full month-grid calendar (BT-034 follow-up).
 - [ ] Validate export cancellation, storage-provider failures and large-history performance.
+
+
+## Round history, reporting and local data management batch (PR #11)
+- [x] Add additive SQLite schema v5 for individual heat/rest phase events with unique event keys.
+- [x] Record completed phase events and explicitly skipped phase events without duplicate inserts.
+- [x] Add a local round-by-round history view.
+- [x] Add session reports and automatically calculated personal-record summaries.
+- [x] Add SQLite integrity and unmatched round-event checks.
+- [x] Add local SQLite storage-size estimate.
+- [x] Add a confirmation-protected clear-history action that removes sessions, observations and round events transactionally.
+- [ ] CI validation and physical-device interaction QA.
+- [ ] Local backup/restore remains a separate follow-up batch; CSV/JSON export remains available.
+
+- [x] Add local JSON backup for sessions, observations and round events.
+- [x] Add validated JSON restore with schema version, record-count and field-range checks.
+- [x] Replace local records transactionally only after explicit confirmation.
+- [ ] Validate backup/restore on physical phone/tablet, including malformed files, cancellation and large histories.
+
+## Appearance, calendar and accessibility implementation batch
+- [x] Persist explicit English/Russian language selection locally.
+- [x] Add persistent light, dark and forest colour palettes.
+- [x] Add optional user-defined heat/rest phase labels.
+- [x] Add optional large countdown typography.
+- [x] Add optional control haptics using Android view feedback (no extra permission).
+- [x] Add countdown accessibility description/live-region metadata and control descriptions.
+- [x] Add interactive calendar date selection with daily session lookup.
+- [x] Add a simple comparison of the two latest completed sessions.
+- [ ] Complete TalkBack, contrast, font scaling, phone/tablet and physical-device QA.
