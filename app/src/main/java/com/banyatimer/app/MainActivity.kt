@@ -541,6 +541,27 @@ class MainActivity : Activity() {
             isChecked = alertPrefs.getBoolean("vibration_enabled", true)
             setOnCheckedChangeListener { _, checked -> alertPrefs.edit().putBoolean("vibration_enabled", checked).apply() }
         })
+        content.addView(Switch(this).apply {
+            text = tr("Voice announcements", "Голосовые объявления")
+            isChecked = alertPrefs.getBoolean("voice_enabled", false)
+            setOnCheckedChangeListener { _, checked -> alertPrefs.edit().putBoolean("voice_enabled", checked).apply() }
+        })
+        content.addView(actionButton(tr("Choose notification sound", "Выбрать звук уведомления")) {
+            val picker = Intent(android.media.RingtoneManager.ACTION_RINGTONE_PICKER).apply {
+                putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_TYPE, android.media.RingtoneManager.TYPE_NOTIFICATION)
+                putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_TITLE, tr("Choose BanyaTimer alert sound", "Выберите звук BanyaTimer"))
+                putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
+                putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
+                val existing = alertPrefs.getString("custom_sound_uri", null)
+                if (existing != null) putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, android.net.Uri.parse(existing))
+            }
+            try { startActivityForResult(picker, RINGTONE_REQUEST) }
+            catch (_: Exception) { statusLabel.text = tr("The system sound picker is unavailable.", "Системный выбор звука недоступен.") }
+        })
+        content.addView(actionButton(tr("Use default notification sound", "Использовать стандартный звук")) {
+            alertPrefs.edit().remove("custom_sound_uri").apply()
+            statusLabel.text = tr("Default notification sound selected.", "Выбран стандартный звук уведомлений.")
+        })
         content.addView(actionButton(tr("Enable notification permission", "Разрешить уведомления")) {
             if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED) {
                 requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS"), 5101)
@@ -1035,6 +1056,16 @@ class MainActivity : Activity() {
     @Deprecated("Legacy activity result API retained for broad Android compatibility")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == RINGTONE_REQUEST) {
+            if (resultCode == RESULT_OK) {
+                @Suppress("DEPRECATION")
+                val selected = data?.getParcelableExtra<android.net.Uri>(android.media.RingtoneManager.EXTRA_RINGTONE_PICKED_URI)
+                val prefs = getSharedPreferences("banyatimer_alerts", MODE_PRIVATE)
+                if (selected == null) prefs.edit().remove("custom_sound_uri").apply()
+                else prefs.edit().putString("custom_sound_uri", selected.toString()).apply()
+                statusLabel.text = tr("Alert sound selection saved. Android may require reopening notification settings for an existing channel.", "Выбор звука сохранён. Для существующего канала может потребоваться повторно открыть настройки уведомлений Android.")
+            } else statusLabel.text = tr("Sound selection cancelled.", "Выбор звука отменён.")
+        }
         if (requestCode == RESTORE_REQUEST) {
             if (resultCode == RESULT_OK && data?.data != null) {
                 try {
