@@ -93,7 +93,7 @@ class TimerAlarmReceiver : BroadcastReceiver() {
             TimerAlarmScheduler.schedule(context, recovered.deadlineEpochMs)
         } else if (recovered.remainingMs == 0L && recovered.startedAtEpochMs > 0L) {
             // MainActivity commits the completed session to SQLite when next opened.
-            prefs.edit().putBoolean("completion_pending", true).apply()
+            prefs.edit().putBoolean("completion_pending", true).commit()
             TimerAlarmScheduler.cancel(context)
         } else {
             if (recovered.startedAtEpochMs > 0L && recovered.remainingMs > 0L) {
