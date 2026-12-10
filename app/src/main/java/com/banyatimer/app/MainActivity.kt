@@ -809,8 +809,8 @@ class MainActivity : Activity() {
         val sessionsText = if (items.isEmpty()) tr("No matching sessions found.", "Подходящие сеансы не найдены.") else items.joinToString("\n")
         historyLabel.text = sessionsText + if (observations.isEmpty()) "" else "\n\n" + tr("Recent observations", "Последние записи") + "\n" + observations.joinToString("\n")
     }
-    private fun requestExport(mimeType: String, filename: String) {
-        pendingExport = store.exportData(mimeType == "application/json")
+    private fun requestExport(mimeType: String, filename: String, fullBackup: Boolean = false) {
+        pendingExport = if (fullBackup) store.backupData() else store.exportData(mimeType == "application/json")
         val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply { addCategory(Intent.CATEGORY_OPENABLE); type = mimeType; putExtra(Intent.EXTRA_TITLE, filename) }
         try { startActivityForResult(intent, EXPORT_REQUEST) } catch (_: Exception) { pendingExport = null; statusLabel.text = tr("No compatible document provider is available.", "Нет доступного приложения для сохранения файла.") }
     }
