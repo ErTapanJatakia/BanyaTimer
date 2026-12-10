@@ -1189,7 +1189,7 @@ class MainActivity : Activity() {
         persistSessionState()
         updateTimer(sessionState.remainingMs)
         val completionHeadline = tr("Session complete · " + completed.rounds + " rounds · " + elapsedMinutes + " min elapsed.", "Сеанс завершён · заходов: " + completed.rounds + " · прошло " + elapsedMinutes + " мин.")
-        statusLabel.text = if (completionDetails.isBlank()) completionHeadline else "$completionHeadline\\n$completionDetails"
+        statusLabel.text = if (completionDetails.isBlank()) completionHeadline else "$completionHeadline\n$completionDetails"
         TimerAlerts.showCompleted(this, completed.rounds)
         BanyaTimerWidgetProvider.updateAll(this)
         refreshHistory()
