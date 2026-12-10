@@ -90,12 +90,12 @@
 | BT-067 | Database Migration Safety | Make schema upgrades safe, validated and recoverable. | P0 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
 | BT-068 | Crash Recovery | Recover safely from unexpected app termination and preserve valid session state. | P0 | **30%** ▰▰▰▱▱▱▱▱▱▱ Partial overlap with BT-010 work; broader recovery validation pending |
 | BT-069 | Battery Optimisation Compatibility | Handle Android background/battery restrictions without silently losing timer reliability. | P0 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
-| BT-070 | Automated Regression Tests | Add automated tests for timer logic, persistence, data handling and critical flows. | P0 | **30%** ▰▰▰▱▱▱▱▱▱▱ Initial timer-engine unit tests added on open PR #1; broader suite pending |
+| BT-070 | Automated Regression Tests | Add automated tests for timer logic, persistence, data handling and critical flows. | P0 | **30%** ▰▰▰▱▱▱▱▱▱▱ Initial timer-engine unit tests merged via PR #1; corrupted-deadline regression cases are in PR #3; broader suite pending |
 | BT-071 | Phone and Tablet QA | Validate supported workflows on physical phones and tablets. | P0 | **0%** ▱▱▱▱▱▱▱▱▱▱ Pending physical acceptance |
 | BT-072 | Accessibility QA | Validate accessibility behaviour with appropriate checks and assistive technology. | P1 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed / QA pending |
 | BT-073 | Privacy Documentation | Document local data handling, permissions, retention and privacy behaviour. | P1 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
-| BT-074 | Proprietary Licensing Notice | Clearly declare ownership and All Rights Reserved terms; avoid open-source licensing claims. | P0 | **80%** ▰▰▰▰▰▰▰▰▱▱ LICENSE and README notice added on open PR #1; not merged |
-| BT-075 | RuStore Compatibility | Validate package, signing, release artefact and store submission requirements. | P0 | **60%** ▰▰▰▰▰▰▱▱▱▱ Signed APK/certificate CI evidence exists; physical validation and RuStore submission/publication remain pending |
+| BT-074 | Proprietary Licensing Notice | Clearly declare ownership and All Rights Reserved terms; avoid open-source licensing claims. | P0 | **100%** ▰▰▰▰▰▰▰▰▰▰ All Rights Reserved LICENSE and README notice merged via PR #1 |
+| BT-075 | RuStore Compatibility | Validate package, signing, release artefact and store submission requirements. | P0 | **70%** ▰▰▰▰▰▰▰▱▱▱ Signed release APK built and uploaded in main CI Run #11; physical validation, listing review and RuStore submission/publication remain pending |
 | BT-076 | Temperature Intelligence & Guidance *(new proposal; not authorised)* | Build on BT-014's temperature capture with clearly qualified banya-specific context, user-configurable temperature awareness/alerts, and optional trend insights. Any guidance must distinguish traditional banya conditions from dry-sauna assumptions, avoid universal safety claims, and never imply that a phone without an ambient sensor can measure room temperature. | P2 | **0%** ▱▱▱▱▱▱▱▱▱▱ Discoverability/feasibility proposal only; not approved for implementation |
 
 ## Temperature feature design notes (BT-014)
