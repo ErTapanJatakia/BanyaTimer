@@ -1,6 +1,7 @@
 package com.banyatimer.app
 
 import android.app.Activity
+import android.content.Intent
 import android.os.Build
 import android.widget.Switch
 import android.database.sqlite.SQLiteDatabase
@@ -74,15 +75,56 @@ private class SessionStore(activity: Activity) : SQLiteOpenHelper(activity, "ban
         }
         return rows
     }
-    fun recent(): List<String> {
+    fun recent(filter: String = ""): List<String> {
         val rows = mutableListOf<String>()
-        readableDatabase.rawQuery("SELECT started_at,heat_minutes,rest_minutes,rounds,completed_rounds FROM sessions ORDER BY started_at DESC LIMIT 20", null).use { c ->
+        val query = filter.trim()
+        readableDatabase.rawQuery(
+            "SELECT started_at,heat_minutes,rest_minutes,rounds,completed_rounds FROM sessions WHERE (? = '' OR CAST(started_at AS TEXT) LIKE ? OR CAST(rounds AS TEXT) LIKE ? OR CAST(completed_rounds AS TEXT) LIKE ?) ORDER BY started_at DESC LIMIT 100",
+            arrayOf(query, "%$query%", "%$query%", "%$query%")
+        ).use { c ->
             while (c.moveToNext()) {
                 val date = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(c.getLong(0)))
                 rows += "$date · ${c.getInt(4)}/${c.getInt(3)} rounds · ${c.getInt(1)}+ ${c.getInt(2)} min"
             }
         }
         return rows
+    }
+    fun analytics(): String {
+        val db = readableDatabase
+        fun scalar(sql: String, args: Array<String>? = null): Long =
+            db.rawQuery(sql, args).use { c -> if (c.moveToFirst()) c.getLong(0) else 0L }
+        val now = System.currentTimeMillis()
+        val week = now - 7L * 24L * 60L * 60L * 1000L
+        val month = now - 30L * 24L * 60L * 60L * 1000L
+        val total = scalar("SELECT COUNT(*) FROM sessions")
+        val rounds = scalar("SELECT COALESCE(SUM(completed_rounds),0) FROM sessions")
+        val weekly = scalar("SELECT COUNT(*) FROM sessions WHERE started_at >= ?", arrayOf(week.toString()))
+        val monthly = scalar("SELECT COUNT(*) FROM sessions WHERE started_at >= ?", arrayOf(month.toString()))
+        val planned = scalar("SELECT COALESCE(SUM((heat_minutes + rest_minutes) * completed_rounds),0) FROM sessions")
+        return "Sessions: $total · Rounds: $rounds · Planned minutes: $planned · Last 7 days: $weekly · Last 30 days: $monthly"
+    }
+    fun exportData(json: Boolean): String {
+        val db = readableDatabase
+        val sessions = mutableListOf<List<String>>()
+        db.rawQuery("SELECT started_at,heat_minutes,rest_minutes,rounds,completed_rounds,COALESCE(completion_key,'') FROM sessions ORDER BY started_at", null).use { c ->
+            while (c.moveToNext()) sessions += (0..5).map { c.getString(it) }
+        }
+        val observations = mutableListOf<List<String>>()
+        db.rawQuery("SELECT session_started_at,recorded_at,kind,value_text,source FROM session_observations ORDER BY recorded_at", null).use { c ->
+            while (c.moveToNext()) observations += (0..4).map { if (c.isNull(it)) "" else c.getString(it) }
+        }
+        if (json) {
+            fun q(v: String) = "\"" + v.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n").replace("\r", "\\r") + "\""
+            val a = sessions.joinToString(",") { r -> "{\"started_at\":${r[0]},\"heat_minutes\":${r[1]},\"rest_minutes\":${r[2]},\"rounds\":${r[3]},\"completed_rounds\":${r[4]},\"completion_key\":${q(r[5])}}" }
+            val b = observations.joinToString(",") { r -> "{\"session_started_at\":${if(r[0].isBlank()) "null" else r[0]},\"recorded_at\":${r[1]},\"kind\":${q(r[2])},\"value\":${q(r[3])},\"source\":${q(r[4])}}" }
+            return "{\"sessions\":[${a}],\"observations\":[${b}]}"
+        }
+        fun csv(row: List<String>) = row.joinToString(",") { "\"" + it.replace("\"", "\"\"") + "\"" }
+        return buildString {
+            appendLine("record_type,started_at,heat_minutes,rest_minutes,rounds,completed_rounds,completion_key,session_started_at,recorded_at,kind,value,source")
+            sessions.forEach { appendLine(csv(listOf("session") + it + listOf("", "", "", "", ""))) }
+            observations.forEach { appendLine(csv(listOf("observation", "", "", "", "", "", "") + it)) }
+        }
     }
 }
 
@@ -106,6 +148,8 @@ class MainActivity : Activity() {
     private lateinit var humidityInput: EditText
     private lateinit var notesInput: EditText
     private var ambientListener: SensorEventListener? = null
+    private var pendingExport: String? = null
+    private val EXPORT_REQUEST = 6101
 
     private val sessionPrefs by lazy { getSharedPreferences("banyatimer_session", MODE_PRIVATE) }
 
@@ -263,7 +307,29 @@ class MainActivity : Activity() {
             statusLabel.text = tr("Venik activity recorded.", "Использование веника записано.")
             refreshHistory()
         })
-        content.addView(sectionTitle(tr("Recent sessions", "Последние сеансы")))
+        content.addView(sectionTitle(tr("Display & alert controls", "Экран и громкость сигналов")))
+        val displayPrefs = getSharedPreferences("banyatimer_display", MODE_PRIVATE)
+        content.addView(Switch(this).apply {
+            text = tr("Keep screen awake during a running session", "Не выключать экран во время сеанса")
+            isChecked = displayPrefs.getBoolean("keep_awake", true)
+            setOnCheckedChangeListener { _, checked -> displayPrefs.edit().putBoolean("keep_awake", checked).apply(); updateKeepScreenOn() }
+        })
+        content.addView(actionButton(tr("Open Android sound settings", "Открыть настройки звука Android")) {
+            try { startActivity(Intent(android.provider.Settings.ACTION_SOUND_SETTINGS)) }
+            catch (_: Exception) { statusLabel.text = tr("Open device Settings to adjust notification volume.", "Откройте настройки устройства, чтобы изменить громкость уведомлений.") }
+        })
+        content.addView(TextView(this).apply { text = tr("Android controls notification volume globally. BanyaTimer does not change device volume automatically.", "Android управляет общей громкостью уведомлений. BanyaTimer не меняет громкость устройства автоматически."); textSize = 12f; setTextColor(0xFF755B50.toInt()) })
+        content.addView(sectionTitle(tr("Session statistics", "Статистика сеансов")))
+        val analyticsLabel = TextView(this).apply { textSize = 14f; setTextColor(0xFF604A41.toInt()) }
+        content.addView(analyticsLabel)
+        content.addView(actionButton(tr("Refresh statistics", "Обновить статистику")) { analyticsLabel.text = store.analytics() })
+        content.addView(sectionTitle(tr("Recent sessions & calendar", "Последние сеансы и календарь")))
+        val searchInput = EditText(this).apply { hint = tr("Search by date timestamp or round count", "Поиск по дате или числу заходов"); setSingleLine(true); textSize = 14f }
+        content.addView(searchInput)
+        content.addView(actionButton(tr("Search sessions", "Найти сеансы")) { refreshHistory(searchInput.text.toString()) })
+        content.addView(actionButton(tr("Export CSV", "Экспорт CSV")) { requestExport("text/csv", "banyatimer-sessions.csv") })
+        content.addView(actionButton(tr("Export JSON", "Экспорт JSON")) { requestExport("application/json", "banyatimer-sessions.json") })
+        content.addView(TextView(this).apply { text = tr("Session dates are shown chronologically. Search accepts a date timestamp fragment or round count.", "Даты сеансов показаны в хронологическом порядке. Поиск поддерживает фрагмент временной метки или число заходов."); textSize = 12f; setTextColor(0xFF755B50.toInt()) })
         historyLabel = TextView(this).apply { textSize = 14f; setTextColor(0xFF604A41.toInt()); setPadding(4, 4, 4, 20) }
         content.addView(historyLabel)
     }
@@ -563,11 +629,32 @@ class MainActivity : Activity() {
         timerLabel.text = String.format(Locale.getDefault(), "%02d:%02d", ms / 60_000, (ms / 1000) % 60)
     }
 
-    private fun refreshHistory() {
-        val items = store.recent()
+    private fun refreshHistory(filter: String = "") {
+        val items = store.recent(filter)
         val observations = store.recentObservations()
-        val sessionsText = if (items.isEmpty()) tr("Your completed sessions will appear here.", "Завершённые сеансы появятся здесь.") else items.joinToString("\n")
+        val sessionsText = if (items.isEmpty()) tr("No matching sessions found.", "Подходящие сеансы не найдены.") else items.joinToString("\n")
         historyLabel.text = sessionsText + if (observations.isEmpty()) "" else "\n\n" + tr("Recent observations", "Последние записи") + "\n" + observations.joinToString("\n")
+    }
+    private fun requestExport(mimeType: String, filename: String) {
+        pendingExport = store.exportData(mimeType == "application/json")
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply { addCategory(Intent.CATEGORY_OPENABLE); type = mimeType; putExtra(Intent.EXTRA_TITLE, filename) }
+        try { startActivityForResult(intent, EXPORT_REQUEST) } catch (_: Exception) { pendingExport = null; statusLabel.text = tr("No compatible document provider is available.", "Нет доступного приложения для сохранения файла.") }
+    }
+    @Deprecated("Legacy activity result API retained for broad Android compatibility")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == EXPORT_REQUEST) {
+            val payload = pendingExport; pendingExport = null
+            if (resultCode == RESULT_OK && data?.data != null && payload != null) {
+                try { contentResolver.openOutputStream(data.data!!)?.bufferedWriter(Charsets.UTF_8)?.use { it.write(payload) }; statusLabel.text = tr("Export saved.", "Экспорт сохранён.") }
+                catch (_: Exception) { statusLabel.text = tr("Could not write the export file.", "Не удалось записать файл экспорта.") }
+            } else statusLabel.text = tr("Export cancelled.", "Экспорт отменён.")
+        }
+    }
+    private fun updateKeepScreenOn() {
+        val enabled = getSharedPreferences("banyatimer_display", MODE_PRIVATE).getBoolean("keep_awake", true)
+        if (enabled && sessionState.isRunning) window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        else window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     }
 
     override fun onPause() {
