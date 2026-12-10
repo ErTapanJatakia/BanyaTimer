@@ -32,7 +32,7 @@ The Android manifest and runtime flows use these capabilities:
 - **Post notifications:** optional on Android 13 and newer; used for timer and reminder notifications. Users can deny or disable notifications in Android settings. Timer timing remains local.
 - **Vibrate:** used for configured alert vibration and optional tactile control feedback.
 - **Built-in ambient-temperature sensor:** queried only when Android reports a genuine ambient-temperature sensor. No permission is requested for this sensor path. Manual temperature entry remains available when the sensor is absent.
-- **Battery optimisation and alarm capability checks:** read-only diagnostics used to explain possible background-delivery limitations; they do not change system settings or request exemption automatically.
+- **Battery optimisation and alarm capability checks:** read-only diagnostics used to explain possible background-delivery limitations; they do not change system settings or request exemption automatically. The optional local compatibility report also snapshots app version, display dimensions/density, notification-channel availability/blocking, battery-saver and current Doze state. The report is displayed on-device and is not transmitted.
 
 BanyaTimer does not treat battery, CPU, GPU, charging, or other internal device thermal readings as room temperature. Do not leave a phone or tablet inside a hot steam room to obtain readings; use a purpose-built thermometer for sustained monitoring.
 
