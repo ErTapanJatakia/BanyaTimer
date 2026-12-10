@@ -165,6 +165,88 @@ private class SessionStore(activity: Activity) : SQLiteOpenHelper(activity, "ban
         val kb = pages * size / 1024L
         return if (kb >= 1024L) (kb / 1024L).toString() + " MB (" + kb + " KB)" else kb.toString() + " KB"
     }
+    fun backupData(): String {
+        val db = readableDatabase
+        val root = org.json.JSONObject().put("schema_version", 1).put("app_version", "1.0.0")
+        val sessions = org.json.JSONArray()
+        db.rawQuery("SELECT started_at,heat_minutes,rest_minutes,rounds,completed_rounds,completion_key FROM sessions ORDER BY started_at", null).use { cur ->
+            while (cur.moveToNext()) sessions.put(org.json.JSONObject()
+                .put("started_at", cur.getLong(0)).put("heat_minutes", cur.getInt(1))
+                .put("rest_minutes", cur.getInt(2)).put("rounds", cur.getInt(3))
+                .put("completed_rounds", cur.getInt(4)).put("completion_key", if (cur.isNull(5)) org.json.JSONObject.NULL else cur.getString(5)))
+        }
+        val observations = org.json.JSONArray()
+        db.rawQuery("SELECT session_started_at,recorded_at,kind,value_text,source FROM session_observations ORDER BY recorded_at", null).use { cur ->
+            while (cur.moveToNext()) observations.put(org.json.JSONObject()
+                .put("session_started_at", if (cur.isNull(0)) org.json.JSONObject.NULL else cur.getLong(0))
+                .put("recorded_at", cur.getLong(1)).put("kind", cur.getString(2))
+                .put("value", cur.getString(3)).put("source", cur.getString(4)))
+        }
+        val events = org.json.JSONArray()
+        db.rawQuery("SELECT event_key,session_started_at,round_number,phase,outcome,occurred_at FROM session_round_events ORDER BY occurred_at", null).use { cur ->
+            while (cur.moveToNext()) events.put(org.json.JSONObject()
+                .put("event_key", cur.getString(0)).put("session_started_at", cur.getLong(1))
+                .put("round_number", cur.getInt(2)).put("phase", cur.getString(3))
+                .put("outcome", cur.getString(4)).put("occurred_at", cur.getLong(5)))
+        }
+        root.put("sessions", sessions).put("observations", observations).put("round_events", events)
+        return root.toString(2)
+    }
+    fun restoreBackup(payload: String): String {
+        require(payload.length <= 5 * 1024 * 1024) { "Backup exceeds the 5 MB safety limit" }
+        val root = org.json.JSONObject(payload)
+        require(root.optInt("schema_version", -1) == 1) { "Unsupported backup schema" }
+        val sessions = root.getJSONArray("sessions")
+        val observations = root.getJSONArray("observations")
+        val events = root.getJSONArray("round_events")
+        require(sessions.length() <= 100000 && observations.length() <= 100000 && events.length() <= 200000) { "Backup contains too many records" }
+        val sessionRows = ArrayList<android.content.ContentValues>()
+        val observationRows = ArrayList<android.content.ContentValues>()
+        val eventRows = ArrayList<android.content.ContentValues>()
+        for (i in 0 until sessions.length()) {
+            val item = sessions.getJSONObject(i)
+            val started = item.getLong("started_at")
+            val heat = item.getInt("heat_minutes"); val rest = item.getInt("rest_minutes")
+            val rounds = item.getInt("rounds"); val completed = item.getInt("completed_rounds")
+            require(started > 0L && heat in 1..60 && rest in 1..60 && rounds in 1..12 && completed in 0..rounds) { "Invalid session record at index $i" }
+            sessionRows += android.content.ContentValues().apply {
+                put("started_at", started); put("heat_minutes", heat); put("rest_minutes", rest)
+                put("rounds", rounds); put("completed_rounds", completed)
+                if (item.isNull("completion_key")) putNull("completion_key") else put("completion_key", item.optString("completion_key"))
+            }
+        }
+        for (i in 0 until observations.length()) {
+            val item = observations.getJSONObject(i)
+            val recorded = item.getLong("recorded_at")
+            val kind = item.getString("kind"); val value = item.getString("value"); val source = item.getString("source")
+            require(recorded > 0L && kind.isNotBlank() && value.isNotBlank() && source.isNotBlank()) { "Invalid observation record at index $i" }
+            observationRows += android.content.ContentValues().apply {
+                if (item.isNull("session_started_at")) putNull("session_started_at") else put("session_started_at", item.getLong("session_started_at"))
+                put("recorded_at", recorded); put("kind", kind); put("value_text", value); put("source", source)
+            }
+        }
+        for (i in 0 until events.length()) {
+            val item = events.getJSONObject(i)
+            val started = item.getLong("session_started_at"); val round = item.getInt("round_number")
+            val phase = item.getString("phase"); val outcome = item.getString("outcome")
+            val key = item.getString("event_key"); val occurred = item.getLong("occurred_at")
+            require(started > 0L && round in 1..12 && phase in setOf("heat", "rest") && outcome in setOf("completed", "skipped") && key.isNotBlank() && occurred > 0L) { "Invalid round event at index $i" }
+            eventRows += android.content.ContentValues().apply {
+                put("event_key", key); put("session_started_at", started); put("round_number", round)
+                put("phase", phase); put("outcome", outcome); put("occurred_at", occurred)
+            }
+        }
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            db.delete("session_round_events", null, null); db.delete("session_observations", null, null); db.delete("sessions", null, null)
+            sessionRows.forEach { db.insertOrThrow("sessions", null, it) }
+            observationRows.forEach { db.insertOrThrow("session_observations", null, it) }
+            eventRows.forEach { db.insertOrThrow("session_round_events", null, it) }
+            db.setTransactionSuccessful()
+        } finally { db.endTransaction() }
+        return "Restored ${sessionRows.size} sessions, ${observationRows.size} journal entries and ${eventRows.size} phase events."
+    }
     fun clearHistory() {
         val db = writableDatabase
         db.beginTransaction()
@@ -219,7 +301,7 @@ class MainActivity : Activity() {
     private lateinit var notesInput: EditText
     private var ambientListener: SensorEventListener? = null
     private var pendingExport: String? = null
-    private val EXPORT_REQUEST = 6101
+    private val EXPORT_REQUEST = 6101\n    private val RESTORE_REQUEST = 6102
 
     private val sessionPrefs by lazy { getSharedPreferences("banyatimer_session", MODE_PRIVATE) }
 
@@ -401,6 +483,8 @@ class MainActivity : Activity() {
         content.addView(actionButton(tr("Search sessions", "Найти сеансы")) { refreshHistory(searchInput.text.toString()) })
         content.addView(actionButton(tr("Export CSV", "Экспорт CSV")) { requestExport("text/csv", "banyatimer-sessions.csv") })
         content.addView(actionButton(tr("Export JSON", "Экспорт JSON")) { requestExport("application/json", "banyatimer-sessions.json") })
+        content.addView(actionButton(tr("Create local backup", "Создать локальную резервную копию")) { requestExport("application/json", "banyatimer-backup.json", true) })
+        content.addView(actionButton(tr("Restore local backup", "Восстановить резервную копию")) { requestRestore() })
         content.addView(actionButton(tr("Session report", "Отчёт о сеансах")) { showInfo(tr("Session report", "Отчёт о сеансах"), store.sessionReport()) })
         content.addView(actionButton(tr("Personal records", "Личные рекорды")) { showInfo(tr("Personal records", "Личные рекорды"), store.personalRecords()) })
         content.addView(actionButton(tr("Round-by-round history", "История по заходам")) { showInfo(tr("Round-by-round history", "История по заходам"), store.roundHistory().joinToString("\\n").ifBlank { tr("No phase events recorded yet.", "События этапов пока не записаны.") }) })
@@ -730,9 +814,33 @@ class MainActivity : Activity() {
         val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply { addCategory(Intent.CATEGORY_OPENABLE); type = mimeType; putExtra(Intent.EXTRA_TITLE, filename) }
         try { startActivityForResult(intent, EXPORT_REQUEST) } catch (_: Exception) { pendingExport = null; statusLabel.text = tr("No compatible document provider is available.", "Нет доступного приложения для сохранения файла.") }
     }
+    private fun requestRestore() {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE); type = "application/json"
+        }
+        try { startActivityForResult(intent, RESTORE_REQUEST) }
+        catch (_: Exception) { statusLabel.text = tr("No compatible document provider is available.", "Нет доступного приложения для выбора файла.") }
+    }
+
     @Deprecated("Legacy activity result API retained for broad Android compatibility")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == RESTORE_REQUEST) {
+            if (resultCode == RESULT_OK && data?.data != null) {
+                try {
+                    val payload = contentResolver.openInputStream(data.data!!)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+                        ?: throw IllegalArgumentException("Could not read selected backup")
+                    android.app.AlertDialog.Builder(this)
+                        .setTitle(tr("Replace local data?", "Заменить локальные данные?"))
+                        .setMessage(tr("Restoring replaces all current sessions, observations and round events. Continue only if you have exported anything you need to keep.", "Восстановление заменит все текущие сеансы, записи и события. Продолжайте, только если сохранили нужные данные."))
+                        .setNegativeButton(tr("Cancel", "Отмена"), null)
+                        .setPositiveButton(tr("Restore", "Восстановить")) { _, _ ->
+                            try { statusLabel.text = store.restoreBackup(payload); refreshHistory() }
+                            catch (e: Exception) { statusLabel.text = tr("Backup rejected: ", "Резервная копия отклонена: ") + (e.message ?: "invalid data") }
+                        }.show()
+                } catch (e: Exception) { statusLabel.text = tr("Could not read backup: ", "Не удалось прочитать копию: ") + (e.message ?: "file error") }
+            } else statusLabel.text = tr("Restore cancelled.", "Восстановление отменено.")
+        }
         if (requestCode == EXPORT_REQUEST) {
             val payload = pendingExport; pendingExport = null
             if (resultCode == RESULT_OK && data?.data != null && payload != null) {
