@@ -77,7 +77,7 @@
 | BT-054 | Storage Management | Show local storage usage and provide safe data-management controls. | P3 | **60%** ▰▰▰▰▰▰▱▱▱▱ Local SQLite page-count/page-size storage estimate; PR #11 CI passed
 | BT-055 | Privacy Controls / Clear Session History | Let users review and delete locally stored session data. | P1 | **60%** ▰▰▰▰▰▰▱▱▱▱ Explicitly confirmed local deletion of sessions, observations and round events transactionally; PR #11 CI passed
 | BT-056 | No Account Requirement | Keep the core app usable without registration or a cloud account. | P0 | **100%** ▰▰▰▰▰▰▰▰▰▰ Existing offline/local architecture; no account required |
-| BT-057 | Home Screen Widget | Provide a widget for at-a-glance timer status and supported quick actions. | P3 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
+| BT-057 | Home Screen Widget | Provide a widget for at-a-glance timer status and supported quick actions. | P3 | **80%** ▰▰▰▰▰▰▰▰▱▱ Native resizable widget with countdown, phase/round status, start/resume/pause and app launch; launcher/device QA pending |
 | BT-058 | Quick Settings Tile | Provide an Android Quick Settings tile for supported timer actions. | P3 | **75%** ▰▰▰▰▰▰▰▱▱▱ Native Quick Settings tile with encrypted timer-state start/pause, deadline alarm scheduling and live phase/countdown subtitle; Android device/system-panel QA pending |
 | BT-059 | Wearable Notifications | Deliver compatible timer alerts to paired wearables through Android notification routing. | P3 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
 | BT-060 | Bluetooth Audio Support | Support appropriate Bluetooth audio routing for alerts and announcements. | P3 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
