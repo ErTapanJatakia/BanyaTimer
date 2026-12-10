@@ -48,7 +48,7 @@ object DeviceDiagnostics {
         val heightDp = activity.resources.configuration.screenHeightDp
         val appVersion = try {
             val info = packageManager.getPackageInfo(activity.packageName, 0)
-            if (Build.VERSION.SDK_INT >= 28) info.longVersionCode.toString() else @Suppress("DEPRECATION") info.versionCode.toString()
+            if (Build.VERSION.SDK_INT >= 28) info.longVersionCode.toString() else legacyVersionCode(info.versionCode)
         } catch (_: Exception) { "Unknown" }
         return buildString {
             appendLine("Device compatibility")
@@ -61,11 +61,10 @@ object DeviceDiagnostics {
             appendLine("Notifications permission: ${if (notifications) "Granted or not required" else "Not granted"}")
             appendLine("App notifications enabled: ${if (notificationEnabled) "Yes" else "No"}")
             if (Build.VERSION.SDK_INT >= 26) {
-                appendLine("BanyaTimer alert channels: ${channels.size} found · ${blockedChannels} blocked")
+                appendLine("BanyaTimer alert channels: ${DeviceDiagnosticsPolicy.alertChannelSummary(channels.size, blockedChannels)}")
             }
             appendLine("Vibration hardware: ${if (vibratorAvailable) "Available" else "Not detected"}")
-            appendLine("Battery saver: ${if (batterySaver) "Active" else "Inactive"}")
-            appendLine("Doze idle state: ${if (deviceIdle) "Active now" else "Not active now"}")
+            appendLine("Power restrictions: ${DeviceDiagnosticsPolicy.powerSummary(batterySaver, deviceIdle)}")
             appendLine("Battery optimisation exemption: ${if (batteryExempt) "Granted" else "Not granted; Android may restrict background delivery"}")
             appendLine("Exact alarm access: ${if (exactAlarmAccess) "Available or not required" else "Not granted; BanyaTimer uses inexact-compatible alarms"}")
             appendLine()
@@ -74,4 +73,7 @@ object DeviceDiagnostics {
             append("A purpose-built thermometer is preferred for sustained banya temperature monitoring; do not leave this device in a hot steam room.")
         }
     }
+
+    @Suppress("DEPRECATION")
+    private fun legacyVersionCode(versionCode: Int): String = versionCode.toString()
 }
