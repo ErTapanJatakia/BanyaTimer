@@ -894,6 +894,7 @@ class MainActivity : Activity() {
         sessionState = SessionClock.create(heat, rest, count)
         sessionPrefs.edit().remove("completion_key").remove("completion_pending").apply()
         persistSessionState()
+        BanyaTimerWidgetProvider.updateAll(this)
         updateTimer(sessionState.remainingMs)
         statusLabel.text = tr("Preset applied.", "Пресет применён.")
     }
@@ -1027,6 +1028,7 @@ class MainActivity : Activity() {
         TimerAlarmScheduler.cancel(this)
         sessionState = SessionClock.pause(sessionState, System.currentTimeMillis())
         persistSessionState()
+        BanyaTimerWidgetProvider.updateAll(this)
         updateTimer(sessionState.remainingMs)
     }
 
