@@ -425,8 +425,8 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_HORIZONTAL
         }
         scroll.addView(content)
-        val availableWidthDp = (resources.configuration.screenWidthDp - if (largeScreen) 56 else 32).coerceAtLeast(280)
-        val scrollWidth = if (largeScreen || resources.configuration.screenWidthDp >= 480) availableWidthDp.coerceAtMost(760) else ViewGroup.LayoutParams.MATCH_PARENT
+        val availableWidthDp = AdaptiveLayoutPolicy.contentWidthDp(resources.configuration.screenWidthDp, largeScreen)
+        val scrollWidth = if (largeScreen || resources.configuration.screenWidthDp >= 480) availableWidthDp else ViewGroup.LayoutParams.MATCH_PARENT
         val scrollParams = LinearLayout.LayoutParams(
             if (scrollWidth == ViewGroup.LayoutParams.MATCH_PARENT) scrollWidth else (scrollWidth * resources.displayMetrics.density).toInt(),
             0, 1f
@@ -893,7 +893,7 @@ class MainActivity : Activity() {
         inputType = android.text.InputType.TYPE_CLASS_NUMBER
         textSize = 16f
         setSingleLine(true)
-        minHeight = (52 * resources.displayMetrics.density).toInt()
+        minHeight = (AdaptiveLayoutPolicy.actionTargetMinHeightDp() * resources.displayMetrics.density).toInt()
         contentDescription = label
         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
     }
