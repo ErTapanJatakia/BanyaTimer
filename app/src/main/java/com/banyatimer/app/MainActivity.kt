@@ -363,16 +363,14 @@ internal class SessionStore(context: android.content.Context) : SQLiteOpenHelper
             while (c.moveToNext()) observations += (0..4).map { if (c.isNull(it)) "" else if (it == 3) observationValue(c.getString(it)) else c.getString(it) }
         }
         if (json) {
-            fun q(v: String) = "\"" + v.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n").replace("\r", "\\r") + "\""
-            val a = sessions.joinToString(",") { r -> "{\"started_at\":${r[0]},\"heat_minutes\":${r[1]},\"rest_minutes\":${r[2]},\"rounds\":${r[3]},\"completed_rounds\":${r[4]},\"completion_key\":${q(r[5])}}" }
-            val b = observations.joinToString(",") { r -> "{\"session_started_at\":${if(r[0].isBlank()) "null" else r[0]},\"recorded_at\":${r[1]},\"kind\":${q(r[2])},\"value\":${q(r[3])},\"source\":${q(r[4])}}" }
-            return "{\"sessions\":[${a}],\"observations\":[${b}]}"
+            val a = sessions.joinToString(",") { r -> "{\"started_at\":\${r[0]},\"heat_minutes\":\${r[1]},\"rest_minutes\":\${r[2]},\"rounds\":\${r[3]},\"completed_rounds\":\${r[4]},\"completion_key\":\${ExportTextEscaper.jsonString(r[5])}}" }
+            val b = observations.joinToString(",") { r -> "{\"session_started_at\":\${if(r[0].isBlank()) "null" else r[0]},\"recorded_at\":\${r[1]},\"kind\":\${ExportTextEscaper.jsonString(r[2])},\"value\":\${ExportTextEscaper.jsonString(r[3])},\"source\":\${ExportTextEscaper.jsonString(r[4])}}" }
+            return "{\"sessions\":[\${a}],\"observations\":[\${b}]}"
         }
-        fun csv(row: List<String>) = row.joinToString(",") { "\"" + it.replace("\"", "\"\"") + "\"" }
         return buildString {
             appendLine("record_type,started_at,heat_minutes,rest_minutes,rounds,completed_rounds,completion_key,session_started_at,recorded_at,kind,value,source")
-            sessions.forEach { appendLine(csv(listOf("session") + it + listOf("", "", "", "", ""))) }
-            observations.forEach { appendLine(csv(listOf("observation", "", "", "", "", "", "") + it)) }
+            sessions.forEach { appendLine(ExportTextEscaper.csvRow(listOf("session") + it + listOf("", "", "", "", ""))) }
+            observations.forEach { appendLine(ExportTextEscaper.csvRow(listOf("observation", "", "", "", "", "", "") + it)) }
         }
     }
 }
