@@ -47,6 +47,28 @@ class SessionClockTest {
         assertEquals(0L, finished.deadlineEpochMs)
     }
 
+    @Test fun reconcileSafelyPausesAStoredRunningStateWithoutAValidDeadline() {
+        val started = SessionClock.start(SessionClock.create(2, 1, 2), 1_000L)
+        val corrupted = started.copy(deadlineEpochMs = 0L)
+
+        val recovered = SessionClock.reconcile(corrupted, 5_000L)
+
+        assertFalse(recovered.isRunning)
+        assertEquals(0L, recovered.deadlineEpochMs)
+        assertTrue(recovered.isHeat)
+        assertEquals(120_000L, recovered.remainingMs)
+    }
+
+    @Test fun reconcileSafelyPausesAStoredRunningStateWithANegativeDeadline() {
+        val started = SessionClock.start(SessionClock.create(2, 1, 2), 1_000L)
+        val corrupted = started.copy(deadlineEpochMs = -1L)
+
+        val recovered = SessionClock.reconcile(corrupted, 5_000L)
+
+        assertFalse(recovered.isRunning)
+        assertEquals(120_000L, recovered.remainingMs)
+    }
+
     @Test fun pausedTimerCanResumeWithoutResettingTheSessionStart() {
         val started = SessionClock.start(SessionClock.create(2, 1, 1), 5_000L)
         val paused = SessionClock.pause(started, 35_000L)
