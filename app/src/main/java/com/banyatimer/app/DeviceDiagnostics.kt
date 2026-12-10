@@ -21,7 +21,7 @@ object DeviceDiagnostics {
             activity.checkSelfPermission("android.permission.POST_NOTIFICATIONS") == PackageManager.PERMISSION_GRANTED
         } else true
         val notificationManager = activity.getSystemService(Activity.NOTIFICATION_SERVICE) as NotificationManager
-        val notificationEnabled = notificationManager.areNotificationsEnabled()
+        val notificationEnabled = if (Build.VERSION.SDK_INT >= 24) notificationManager.areNotificationsEnabled() else true
         val vibratorAvailable = try {
             if (Build.VERSION.SDK_INT >= 31) {
                 (activity.getSystemService(Activity.VIBRATOR_MANAGER_SERVICE) as VibratorManager)
