@@ -44,7 +44,7 @@ CSV exports quote user-controlled fields and prefix spreadsheet formula-like val
 
 Restore replaces current session records, observations, and round events after an explicit confirmation. Before the database transaction begins, the app validates the supported schema and V1 app-version metadata, positive and unique session identities, completion and phase-event identities, observation timestamps, record-count limits, and bounded text-field lengths. All records are parsed and observation values are encrypted before existing rows are deleted; a rejected or malformed backup therefore leaves the current database unchanged. Users should export a backup first if they need to retain existing data. Restore remains limited to the supported V1 backup schema and V1 app major version.
 
-The in-app clear-history action deletes session records, observations, and round events from the local database after confirmation. It does not represent deletion of files that the user previously exported or shared. Android's app-info screen can be used to clear all app data or uninstall the app.
+The in-app clear-history action deletes session records, observations, and round events from the local database after confirmation. Users can also select an individual completed session for deletion; its matching session row, associated journal entries, and phase events are removed together in one SQLite transaction after a separate confirmation. These controls do not delete active timer state or exported files that the user previously saved or shared. Android's app-info screen can be used to clear all app data or uninstall the app.
 
 ## 5. Storage protection and retention
 
