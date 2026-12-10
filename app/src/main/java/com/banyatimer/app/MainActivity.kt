@@ -1231,6 +1231,8 @@ class MainActivity : Activity() {
             )
             return
         }
+        val alarmRecoveryWarning = sessionPrefs.getBoolean("alarm_recovery_warning_pending", false)
+        if (alarmRecoveryWarning) sessionPrefs.edit().remove("alarm_recovery_warning_pending").apply()
         if (sessionState.isRunning) {
             val before = sessionState
             store.recordElapsedEvents(sessionState, System.currentTimeMillis())
@@ -1239,6 +1241,10 @@ class MainActivity : Activity() {
             if (sessionState.isRunning) {
                 statusLabel.text = tr("Timer restored after leaving the app.", "Таймер восстановлен после выхода из приложения.")
                 startTicker()
+                if (alarmRecoveryWarning) statusLabel.text = tr(
+                    "A background timer recovery attempt encountered an issue. The saved countdown is still active; check device diagnostics.",
+                    "При восстановлении фонового таймера возникла ошибка. Сохранённый отсчёт активен; проверьте диагностику устройства."
+                )
             } else if (before.isRunning && sessionState.remainingMs == 0L) {
                 finishSession()
             } else if (before.isRunning) {
@@ -1250,7 +1256,10 @@ class MainActivity : Activity() {
             }
         } else {
             updateTimer(sessionState.remainingMs)
-            statusLabel.text = tr("Ready when you are.", "Готов к началу.")
+            statusLabel.text = if (alarmRecoveryWarning) tr(
+                "A background timer recovery attempt encountered an issue. Check device diagnostics.",
+                "При восстановлении фонового таймера возникла ошибка. Проверьте диагностику устройства."
+            ) else tr("Ready when you are.", "Готов к началу.")
         }
     }
 
