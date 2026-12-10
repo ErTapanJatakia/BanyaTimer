@@ -353,6 +353,7 @@ class MainActivity : Activity() {
     private lateinit var restLabelInput: EditText
     private val EXPORT_REQUEST = 6101
     private val RESTORE_REQUEST = 6102
+    private val RINGTONE_REQUEST = 6103
 
     private val sessionPrefs by lazy { getSharedPreferences("banyatimer_session", MODE_PRIVATE) }
 
@@ -370,8 +371,10 @@ class MainActivity : Activity() {
     }
 
     private fun buildScreen() {
+        val largeScreen = resources.configuration.smallestScreenWidthDp >= 600
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
             setPadding(20, 18, 20, 18)
             setBackgroundColor(backgroundColor)
         }
@@ -381,7 +384,12 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_HORIZONTAL
         }
         scroll.addView(content)
-        root.addView(scroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        val scrollWidth = if (largeScreen) (resources.configuration.screenWidthDp - 40).coerceAtMost(760) else ViewGroup.LayoutParams.MATCH_PARENT
+        val scrollParams = LinearLayout.LayoutParams(
+            if (scrollWidth == ViewGroup.LayoutParams.MATCH_PARENT) scrollWidth else (scrollWidth * resources.displayMetrics.density).toInt(),
+            0, 1f
+        )
+        root.addView(scroll, scrollParams)
         setContentView(root)
 
         content.addView(TextView(this).apply { text = tr("BanyaTimer", "БаняТаймер"); textSize = 30f; setTextColor(accentColor); gravity = Gravity.CENTER; setPadding(0, 8, 0, 4) })
@@ -393,10 +401,17 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER; setPadding(0, 4, 0, 18); setTextColor(primaryTextColor)
             contentDescription = tr("Session countdown", "Обратный отсчёт сеанса")
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
-            if (Build.VERSION.SDK_INT >= 19) accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+            if (Build.VERSION.SDK_INT >= 19) accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_NONE
         }
         content.addView(timerLabel)
-        statusLabel = TextView(this).apply { textSize = 16f; gravity = Gravity.CENTER; setPadding(0, 0, 0, 14); setTextColor(secondaryTextColor) }
+        statusLabel = TextView(this).apply {
+            textSize = 16f
+            gravity = Gravity.CENTER
+            setPadding(0, 0, 0, 14)
+            setTextColor(secondaryTextColor)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+            if (Build.VERSION.SDK_INT >= 19) accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+        }
         content.addView(statusLabel)
 
         val controls = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
@@ -691,6 +706,7 @@ class MainActivity : Activity() {
     private fun actionButton(text: String, action: () -> Unit) = Button(this).apply {
         this.text = text
         textSize = 13f
+        minHeight = (48 * resources.displayMetrics.density).toInt()
         contentDescription = text
         setOnClickListener {
             if (settingsPrefs.getBoolean("haptics_enabled", true)) performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
