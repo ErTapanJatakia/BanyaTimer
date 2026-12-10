@@ -103,6 +103,7 @@ class MainActivity : Activity() {
     private lateinit var temperatureInput: EditText
     private lateinit var humidityInput: EditText
     private lateinit var notesInput: EditText
+    private var ambientListener: SensorEventListener? = null
 
     private val sessionPrefs by lazy { getSharedPreferences("banyatimer_session", MODE_PRIVATE) }
 
@@ -181,6 +182,7 @@ class MainActivity : Activity() {
             setPadding(4, 4, 4, 12)
         })
         content.addView(sectionTitle(tr("Session environment & journal", "Условия и журнал сеанса")))
+        content.addView(TextView(this).apply { text = tr("Do not keep a phone or tablet in a hot steam room to obtain readings. Use a purpose-built external thermometer for sustained monitoring.", "Не оставляйте телефон или планшет в горячей парной ради измерений. Для постоянного контроля используйте специальный внешний термометр."); textSize = 13f; setTextColor(0xFF755B50.toInt()); setPadding(4, 2, 4, 8) })
         temperatureInput = numberInput(tr("Temperature °C", "Температура °C"), "")
         temperatureInput.hint = tr("Temperature °C (manual)", "Температура °C (вручную)")
         content.addView(temperatureInput)
@@ -192,6 +194,7 @@ class MainActivity : Activity() {
                 val listener = object : SensorEventListener {
                     override fun onSensorChanged(event: SensorEvent) {
                         sensorManager.unregisterListener(this)
+                        ambientListener = null
                         val value = event.values.firstOrNull() ?: return
                         store.recordObservation(sessionState.startedAtEpochMs.takeIf { it > 0L }, "temperature", String.format(Locale.US, "%.1f °C", value), "built-in ambient sensor")
                         statusLabel.text = tr(String.format(Locale.US, "Ambient reading saved: %.1f °C", value), String.format(Locale.US, "Показание сохранено: %.1f °C", value))
@@ -199,6 +202,7 @@ class MainActivity : Activity() {
                     }
                     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
                 }
+                ambientListener = listener
                 sensorManager.registerListener(listener, ambientSensor, SensorManager.SENSOR_DELAY_NORMAL)
                 statusLabel.text = tr("Waiting for ambient sensor…", "Ожидание показаний датчика…")
             })
@@ -458,6 +462,7 @@ class MainActivity : Activity() {
         timer = null
         TimerAlarmScheduler.cancel(this)
         val completed = sessionState
+        val elapsedMinutes = if (completed.startedAtEpochMs > 0L) ((System.currentTimeMillis() - completed.startedAtEpochMs).coerceAtLeast(0L) / 60_000L) else 0L
         if (completed.startedAtEpochMs > 0L) {
             // Persist intent before SQLite. The unique key makes retries safe after process death.
             sessionPrefs.edit().putBoolean("completion_pending", true).commit()
@@ -476,7 +481,7 @@ class MainActivity : Activity() {
         sessionState = SessionClock.create(heatMinutes, restMinutes, rounds)
         persistSessionState()
         updateTimer(sessionState.remainingMs)
-        statusLabel.text = tr("Session complete. Well done.", "Сеанс завершён. Отлично.")
+        statusLabel.text = tr("Session complete · " + completed.rounds + " rounds · " + elapsedMinutes + " min elapsed.", "Сеанс завершён · заходов: " + completed.rounds + " · прошло " + elapsedMinutes + " мин.")
         refreshHistory()
     }
 
@@ -530,6 +535,8 @@ class MainActivity : Activity() {
     }
 
     override fun onPause() {
+        ambientListener?.let { (getSystemService(SENSOR_SERVICE) as SensorManager).unregisterListener(it) }
+        ambientListener = null
         if (::statusLabel.isInitialized) persistSessionState()
         super.onPause()
     }
