@@ -318,7 +318,8 @@ class MainActivity : Activity() {
     private lateinit var notesInput: EditText
     private var ambientListener: SensorEventListener? = null
     private var pendingExport: String? = null
-    private val EXPORT_REQUEST = 6101\n    private val RESTORE_REQUEST = 6102
+    private val EXPORT_REQUEST = 6101
+    private val RESTORE_REQUEST = 6102
 
     private val sessionPrefs by lazy { getSharedPreferences("banyatimer_session", MODE_PRIVATE) }
 
