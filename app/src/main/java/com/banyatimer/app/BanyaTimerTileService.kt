@@ -50,6 +50,7 @@ class BanyaTimerTileService : TileService() {
             TimerStatePersistence.save(this, started)
             TimerAlarmScheduler.schedule(this, started.deadlineEpochMs)
         }
+        BanyaTimerWidgetProvider.updateAll(this)
         refreshTile()
     }
 
