@@ -467,6 +467,15 @@ class MainActivity : Activity() {
         val phaseMinutesInput = numberInput(tr("Phase duration (1–60 minutes)", "Длительность этапа (1–60 минут)"), "5")
         val draftPhases = mutableListOf<CustomSessionPhase>()
         val draftLabel = TextView(this).apply { textSize = 14f; setTextColor(secondaryTextColor); setPadding(4, 6, 4, 10) }
+        val sequenceSpinner = android.widget.Spinner(this)
+        val sequencePreview = TextView(this).apply { textSize = 14f; setTextColor(secondaryTextColor); setPadding(4, 6, 4, 10) }
+        fun refreshSequenceChoices() {
+            val saved = sequenceStore.all()
+            sequenceSpinner.adapter = android.widget.ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item,
+                if (saved.isEmpty()) listOf(tr("No saved sequences", "Нет сохранённых последовательностей")) else saved.map { it.name })
+            sequenceSpinner.isEnabled = saved.isNotEmpty()
+            sequencePreview.text = saved.firstOrNull()?.preview().orEmpty()
+        }
         fun refreshDraft() {
             draftLabel.text = if (draftPhases.isEmpty()) tr(
                 "No phases added yet. Start with heat, then alternate rest and heat.",
@@ -509,15 +518,6 @@ class MainActivity : Activity() {
                 statusLabel.text = tr("Sequence not saved: ", "Последовательность не сохранена: ") + (error.message ?: "invalid values")
             }
         })
-        val sequenceSpinner = android.widget.Spinner(this)
-        val sequencePreview = TextView(this).apply { textSize = 14f; setTextColor(secondaryTextColor); setPadding(4, 6, 4, 10) }
-        fun refreshSequenceChoices() {
-            val saved = sequenceStore.all()
-            sequenceSpinner.adapter = android.widget.ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item,
-                if (saved.isEmpty()) listOf(tr("No saved sequences", "Нет сохранённых последовательностей")) else saved.map { it.name })
-            sequenceSpinner.isEnabled = saved.isNotEmpty()
-            sequencePreview.text = saved.firstOrNull()?.preview().orEmpty()
-        }
         refreshSequenceChoices()
         sequenceSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
             override fun onNothingSelected(parent: android.widget.AdapterView<*>?) { sequencePreview.text = "" }
