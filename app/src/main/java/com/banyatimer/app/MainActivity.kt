@@ -166,6 +166,22 @@ internal class SessionStore(context: android.content.Context) : SQLiteOpenHelper
         }
         writableDatabase.insertWithOnConflict("session_round_events", null, values, SQLiteDatabase.CONFLICT_IGNORE)
     }
+
+    fun completionStats(sessionStartedAt: Long): SessionCompletionStats {
+        require(sessionStartedAt > 0L)
+        val observations = readableDatabase.rawQuery(
+            "SELECT COUNT(*) FROM session_observations WHERE session_started_at = ?",
+            arrayOf(sessionStartedAt.toString())
+        ).use { cursor -> if (cursor.moveToFirst()) cursor.getInt(0) else 0 }
+        val events = readableDatabase.rawQuery(
+            "SELECT COUNT(*), COALESCE(SUM(CASE WHEN outcome = 'completed' THEN 1 ELSE 0 END), 0), COALESCE(SUM(CASE WHEN outcome = 'skipped' THEN 1 ELSE 0 END), 0) FROM session_round_events WHERE session_started_at = ?",
+            arrayOf(sessionStartedAt.toString())
+        ).use { cursor ->
+            if (cursor.moveToFirst()) Triple(cursor.getInt(0), cursor.getInt(1), cursor.getInt(2))
+            else Triple(0, 0, 0)
+        }
+        return SessionCompletionStats(observations, events.first, events.second, events.third)
+    }
     fun recordElapsedEvents(state: SessionState, nowEpochMs: Long) {
         if (!state.isRunning || state.startedAtEpochMs <= 0L || state.deadlineEpochMs <= 0L) return
         var round = state.currentRound
@@ -1149,6 +1165,7 @@ class MainActivity : Activity() {
         TimerAlarmScheduler.cancel(this)
         val completed = sessionState
         val elapsedMinutes = if (completed.startedAtEpochMs > 0L) ((System.currentTimeMillis() - completed.startedAtEpochMs).coerceAtLeast(0L) / 60_000L) else 0L
+        var completionDetails = ""
         if (completed.startedAtEpochMs > 0L) {
             // Persist intent before SQLite. The unique key makes retries safe after process death.
             sessionPrefs.edit().putBoolean("completion_pending", true).commit()
@@ -1163,11 +1180,16 @@ class MainActivity : Activity() {
                 completionKey
             )
             sessionPrefs.edit().remove("completion_pending").remove("completion_key").commit()
+            completionDetails = SessionCompletionStatsFormatter.format(
+                store.completionStats(completed.startedAtEpochMs),
+                settingsPrefs.getString("language", "en") == "ru"
+            )
         }
         sessionState = SessionClock.create(heatMinutes, restMinutes, rounds)
         persistSessionState()
         updateTimer(sessionState.remainingMs)
-        statusLabel.text = tr("Session complete · " + completed.rounds + " rounds · " + elapsedMinutes + " min elapsed.", "Сеанс завершён · заходов: " + completed.rounds + " · прошло " + elapsedMinutes + " мин.")
+        val completionHeadline = tr("Session complete · " + completed.rounds + " rounds · " + elapsedMinutes + " min elapsed.", "Сеанс завершён · заходов: " + completed.rounds + " · прошло " + elapsedMinutes + " мин.")
+        statusLabel.text = if (completionDetails.isBlank()) completionHeadline else "$completionHeadline\\n$completionDetails"
         TimerAlerts.showCompleted(this, completed.rounds)
         BanyaTimerWidgetProvider.updateAll(this)
         refreshHistory()
