@@ -9,6 +9,10 @@
 - [x] Signed APK artifact generated, signature verified and uploaded as a CI artifact (Run #11).
 - [x] Timer state and absolute phase deadline persisted independently of Activity lifetime.
 - [x] Recovery logic catches up through elapsed heat/rest phases after process recreation.
+- [x] Best-effort Doze-compatible phase alarm re-arms from persisted deadlines.
+- [x] Active phase alarm is restored after Android boot.
+- [x] SQLite schema version 2 uses an additive, transaction-backed migration registry; downgrade is rejected rather than destructively altering history.
+- [ ] Validate alarm delivery and reboot recovery across physical OEM devices; `setAndAllowWhileIdle` is intentionally inexact and may be deferred by Android.
 - [x] Unit tests cover start/pause, phase transitions, multi-phase catch-up, completion, resume and malformed persisted deadlines.
 - [x] Fresh CI build and timer unit tests pass on the merged timer-recovery change (PR #3 / Run #13).
 - [ ] Physical-device process-death and background recovery test on a phone.
@@ -18,7 +22,8 @@
 - [ ] Accessibility and layout review on phone and tablet.
 
 ## Known engineering limitations
-- [ ] Evaluate wall-clock changes and device reboot behaviour. Timer recovery currently persists an epoch deadline; changing the device clock can affect the reconstructed remaining time.
+- [ ] Evaluate wall-clock changes. Timer recovery persists an epoch deadline; manual clock changes can affect reconstructed remaining time.
+- [ ] Verify Doze alarm delivery and battery-restriction behaviour on supported physical OEM devices; CI cannot prove OEM scheduling policy.
 - [ ] Validate process-death recovery on physical phone and tablet hardware; CI cannot establish Android OEM background behaviour.
 
 ## Store and ownership
