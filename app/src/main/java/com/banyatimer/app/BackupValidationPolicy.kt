@@ -17,9 +17,14 @@ internal object BackupValidationPolicy {
         require(seen.add(startedAt)) { "Duplicate session start timestamp in backup" }
     }
 
+    fun validateFieldLength(value: String, maximum: Int, field: String) {
+        require(maximum > 0 && value.length <= maximum) { "$field exceeds the supported length" }
+    }
+
     fun acceptCompletionKey(key: String?, seen: MutableSet<String>) {
         if (key == null) return
         require(key.isNotBlank()) { "Completion keys cannot be blank" }
+        validateFieldLength(key, 128, "Completion key")
         require(seen.add(key)) { "Duplicate completion key in backup" }
     }
 
@@ -39,6 +44,7 @@ internal object BackupValidationPolicy {
         require(sessionStartedAt > 0L && round in 1..12 && phase in setOf("heat", "rest")) {
             "Invalid round event identity"
         }
+        validateFieldLength(key, 128, "Round event key")
         require(key == "$sessionStartedAt:$round:$phase") {
             "Round event key does not match its session, round and phase"
         }
