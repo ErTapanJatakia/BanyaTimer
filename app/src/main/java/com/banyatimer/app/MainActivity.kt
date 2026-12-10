@@ -1101,7 +1101,8 @@ class MainActivity : Activity() {
         if (::statusLabel.isInitialized && ::sessionState.isInitialized) {
             buildScreen()
             refreshHistory()
-            updateTimer(sessionState.remainingMs)
+            updateTimer(SessionClock.remainingMs(sessionState, System.currentTimeMillis()))
+            statusLabel.text = phaseStatus()
             updateKeepScreenOn()
         }
     }
