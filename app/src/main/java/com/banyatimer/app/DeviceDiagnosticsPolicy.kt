@@ -19,4 +19,10 @@ internal object DeviceDiagnosticsPolicy {
         deviceIdle -> "Doze idle active now"
         else -> "No power restriction detected at report time"
     }
+
+    fun backgroundRestrictionSummary(restricted: Boolean?): String = when (restricted) {
+        true -> "Restricted by Android; background delivery may be delayed"
+        false -> "No Android background restriction detected"
+        null -> "Not reported on this Android version"
+    }
 }
