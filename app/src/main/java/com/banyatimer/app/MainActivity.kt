@@ -940,7 +940,7 @@ class MainActivity : Activity() {
             } else {
                 android.app.AlertDialog.Builder(this)
                     .setTitle(tr("Delete this session and its records?", "Удалить этот сеанс и связанные записи?"))
-                    .setMessage(selected.second + "\\n\\n" + tr(
+                    .setMessage(selected.second + "\n\n" + tr(
                         "This removes the selected session, its phase events and its journal entries from this device. Export a backup first if needed.",
                         "Будут удалены выбранный сеанс, его события этапов и записи журнала на этом устройстве. При необходимости сначала создайте резервную копию."
                     ))
