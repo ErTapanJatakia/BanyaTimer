@@ -1,6 +1,8 @@
 package com.banyatimer.app
 
 import android.app.Activity
+import android.os.Build
+import android.widget.Switch
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import android.os.Bundle
@@ -180,6 +182,38 @@ class MainActivity : Activity() {
             textSize = 15f
             setTextColor(0xFF604A41.toInt())
             setPadding(4, 4, 4, 12)
+        })
+        content.addView(sectionTitle(tr("Alerts & reminders", "Сигналы и напоминания")))
+        val alertPrefs = getSharedPreferences("banyatimer_alerts", MODE_PRIVATE)
+        content.addView(Switch(this).apply {
+            text = tr("Background timer notifications", "Уведомления таймера в фоне")
+            isChecked = alertPrefs.getBoolean("notifications_enabled", true)
+            setOnCheckedChangeListener { _, checked -> alertPrefs.edit().putBoolean("notifications_enabled", checked).apply() }
+        })
+        content.addView(Switch(this).apply {
+            text = tr("Cooling and hydration prompts", "Напоминания об отдыхе и воде")
+            isChecked = alertPrefs.getBoolean("reminders_enabled", true)
+            setOnCheckedChangeListener { _, checked -> alertPrefs.edit().putBoolean("reminders_enabled", checked).apply() }
+        })
+        content.addView(Switch(this).apply {
+            text = tr("Sound alerts", "Звуковые сигналы")
+            isChecked = alertPrefs.getBoolean("audio_enabled", true)
+            setOnCheckedChangeListener { _, checked -> alertPrefs.edit().putBoolean("audio_enabled", checked).apply() }
+        })
+        content.addView(Switch(this).apply {
+            text = tr("Vibration alerts", "Вибросигналы")
+            isChecked = alertPrefs.getBoolean("vibration_enabled", true)
+            setOnCheckedChangeListener { _, checked -> alertPrefs.edit().putBoolean("vibration_enabled", checked).apply() }
+        })
+        content.addView(actionButton(tr("Enable notification permission", "Разрешить уведомления")) {
+            if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS"), 5101)
+            } else statusLabel.text = tr("Notification permission is available. Android channel settings can further control alerts.", "Разрешение на уведомления доступно. Дополнительные настройки доступны в Android.")
+        })
+        content.addView(TextView(this).apply {
+            text = tr("Android notification-channel settings may override sound or vibration choices. Timer timing continues even when notifications are disabled.", "Настройки каналов уведомлений Android могут переопределять звук и вибрацию. Работа таймера продолжается даже при отключённых уведомлениях.")
+            textSize = 12f
+            setTextColor(0xFF755B50.toInt())
         })
         content.addView(sectionTitle(tr("Session environment & journal", "Условия и журнал сеанса")))
         content.addView(TextView(this).apply { text = tr("Do not keep a phone or tablet in a hot steam room to obtain readings. Use a purpose-built external thermometer for sustained monitoring.", "Не оставляйте телефон или планшет в горячей парной ради измерений. Для постоянного контроля используйте специальный внешний термометр."); textSize = 13f; setTextColor(0xFF755B50.toInt()); setPadding(4, 2, 4, 8) })
@@ -390,6 +424,7 @@ class MainActivity : Activity() {
                 persistSessionState()
                 if (sessionState.isRunning) {
                     TimerAlarmScheduler.schedule(this@MainActivity, sessionState.deadlineEpochMs)
+                    TimerAlerts.showPhase(this@MainActivity, sessionState.isHeat, sessionState.currentRound, sessionState.rounds)
                     statusLabel.text = if (sessionState.isHeat) tr("Next heat round is ready.", "Готов следующий заход.") else tr("Rest time — hydrate and cool down.", "Время отдыха — выпейте воды и охладитесь.")
                     startTicker()
                 } else {
@@ -482,6 +517,7 @@ class MainActivity : Activity() {
         persistSessionState()
         updateTimer(sessionState.remainingMs)
         statusLabel.text = tr("Session complete · " + completed.rounds + " rounds · " + elapsedMinutes + " min elapsed.", "Сеанс завершён · заходов: " + completed.rounds + " · прошло " + elapsedMinutes + " мин.")
+        TimerAlerts.showCompleted(this, completed.rounds)
         refreshHistory()
     }
 
