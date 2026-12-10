@@ -82,9 +82,7 @@ class TimerAlarmReceiver : BroadcastReceiver() {
             TimerStatePersistence.save(context, recovered)
             BanyaTimerWidgetProvider.updateAll(context)
             if (recovered.isRunning) {
-                if (!TimerAlarmScheduler.schedule(context, recovered.deadlineEpochMs)) {
-                    markRecoveryWarning(context)
-                }
+                TimerAlarmScheduler.schedule(context, recovered.deadlineEpochMs)
                 if (recovered.isHeat != state.isHeat || recovered.currentRound != state.currentRound) {
                     TimerAlerts.showPhase(context, recovered.isHeat, recovered.currentRound, recovered.rounds)
                 }
@@ -101,7 +99,9 @@ class TimerAlarmReceiver : BroadcastReceiver() {
             }
         } catch (_: Exception) {
             // Preserve the persisted deadline and retry reconciliation once; never crash the receiver.
-            markRecoveryWarning(context)
+            context.getSharedPreferences("banyatimer_session", Context.MODE_PRIVATE).edit()
+                .putBoolean("alarm_recovery_warning_pending", true)
+                .apply()
             TimerAlarmScheduler.schedule(context, System.currentTimeMillis() + 60_000L)
         }
     }
