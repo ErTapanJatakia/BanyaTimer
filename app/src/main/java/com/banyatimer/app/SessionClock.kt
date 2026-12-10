@@ -17,8 +17,12 @@ data class SessionState(
 )
 
 object SessionClock {
-    fun create(heatMinutes: Int, restMinutes: Int, rounds: Int) =
-        SessionState(heatMinutes, restMinutes, rounds)
+    fun create(heatMinutes: Int, restMinutes: Int, rounds: Int): SessionState {
+        require(heatMinutes in 1..60) { "Heat duration must be between 1 and 60 minutes" }
+        require(restMinutes in 1..60) { "Rest duration must be between 1 and 60 minutes" }
+        require(rounds in 1..12) { "Round count must be between 1 and 12" }
+        return SessionState(heatMinutes, restMinutes, rounds)
+    }
 
     fun remainingMs(state: SessionState, nowEpochMs: Long): Long =
         if (state.isRunning) (state.deadlineEpochMs - nowEpochMs).coerceAtLeast(0L)

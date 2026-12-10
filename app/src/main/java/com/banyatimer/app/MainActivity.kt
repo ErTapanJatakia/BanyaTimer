@@ -16,11 +16,19 @@ import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
 
-private class SessionStore(activity: Activity) : SQLiteOpenHelper(activity, "banyatimer.db", null, 1) {
+private class SessionStore(activity: Activity) : SQLiteOpenHelper(activity, "banyatimer.db", null, SessionDatabaseMigrations.VERSION) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE sessions(id INTEGER PRIMARY KEY AUTOINCREMENT, started_at INTEGER NOT NULL, heat_minutes INTEGER NOT NULL, rest_minutes INTEGER NOT NULL, rounds INTEGER NOT NULL, completed_rounds INTEGER NOT NULL)")
     }
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        // SQLiteOpenHelper wraps this sequence in a transaction; migrations are additive.
+        SessionDatabaseMigrations.statements(oldVersion, newVersion).forEach { statement -> db.execSQL(statement) }
+    }
+
+    override fun onDowngrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        // Refuse destructive downgrade behaviour rather than silently deleting user history.
+        throw IllegalStateException("Database downgrade from $oldVersion to $newVersion is not supported")
+    }
     fun save(started: Long, heat: Int, rest: Int, rounds: Int, completed: Int) {
         writableDatabase.execSQL("INSERT INTO sessions(started_at,heat_minutes,rest_minutes,rounds,completed_rounds) VALUES(?,?,?,?,?)", arrayOf(started, heat, rest, rounds, completed))
     }
@@ -160,6 +168,7 @@ class MainActivity : Activity() {
         if (sessionState.isRunning) return
         sessionState = SessionClock.start(sessionState, System.currentTimeMillis())
         persistSessionState()
+        TimerAlarmScheduler.schedule(this, sessionState.deadlineEpochMs)
         startTicker()
     }
 
@@ -172,6 +181,7 @@ class MainActivity : Activity() {
             if (sessionState.isRunning) startTicker() else finishSession()
             return
         }
+        TimerAlarmScheduler.schedule(this, sessionState.deadlineEpochMs)
         timer = object : CountDownTimer(remaining, 1000L) {
             override fun onTick(millisUntilFinished: Long) {
                 sessionState = sessionState.copy(remainingMs = millisUntilFinished)
@@ -182,6 +192,7 @@ class MainActivity : Activity() {
                 sessionState = SessionClock.reconcile(sessionState, System.currentTimeMillis() + 1L)
                 persistSessionState()
                 if (sessionState.isRunning) {
+                    TimerAlarmScheduler.schedule(this@MainActivity, sessionState.deadlineEpochMs)
                     statusLabel.text = if (sessionState.isHeat) tr("Next heat round is ready.", "Готов следующий заход.") else tr("Rest time — hydrate and cool down.", "Время отдыха — выпейте воды и охладитесь.")
                     startTicker()
                 } else {
@@ -196,6 +207,7 @@ class MainActivity : Activity() {
     private fun pauseTimer() {
         timer?.cancel()
         timer = null
+        TimerAlarmScheduler.cancel(this)
         sessionState = SessionClock.pause(sessionState, System.currentTimeMillis())
         persistSessionState()
         updateTimer(sessionState.remainingMs)
@@ -204,6 +216,7 @@ class MainActivity : Activity() {
     private fun resetTimer() {
         timer?.cancel()
         timer = null
+        TimerAlarmScheduler.cancel(this)
         sessionState = SessionClock.create(heatMinutes, restMinutes, rounds)
         persistSessionState()
         updateTimer(sessionState.remainingMs)
@@ -211,6 +224,20 @@ class MainActivity : Activity() {
     }
 
     private fun restoreTimer() {
+        if (sessionPrefs.getBoolean("completion_pending", false)) {
+            sessionPrefs.edit().remove("completion_pending").apply()
+            finishSession()
+            return
+        }
+        if (sessionPrefs.getBoolean("recovery_warning_pending", false)) {
+            sessionPrefs.edit().remove("recovery_warning_pending").apply()
+            updateTimer(sessionState.remainingMs)
+            statusLabel.text = tr(
+                "Timer paused because saved timing data was invalid. Please review and resume.",
+                "Таймер приостановлен из-за некорректных сохранённых данных. Проверьте и возобновите его."
+            )
+            return
+        }
         if (sessionState.isRunning) {
             val before = sessionState
             sessionState = SessionClock.reconcile(sessionState, System.currentTimeMillis())
@@ -236,6 +263,7 @@ class MainActivity : Activity() {
     private fun finishSession() {
         timer?.cancel()
         timer = null
+        TimerAlarmScheduler.cancel(this)
         val completed = sessionState
         if (completed.startedAtEpochMs > 0L) {
             store.save(completed.startedAtEpochMs, completed.heatMinutes, completed.restMinutes, completed.rounds, completed.rounds)

@@ -6,6 +6,21 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SessionClockTest {
+    @Test(expected = IllegalArgumentException::class)
+    fun createRejectsOutOfRangeHeatDuration() {
+        SessionClock.create(0, 5, 3)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun createRejectsOutOfRangeRestDuration() {
+        SessionClock.create(10, 61, 3)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun createRejectsOutOfRangeRoundCount() {
+        SessionClock.create(10, 5, 13)
+    }
+
     @Test fun startPersistsDeadlineAndPauseCapturesRemainingTime() {
         val started = SessionClock.start(SessionClock.create(2, 1, 2), 10_000L)
         assertEquals(130_000L, started.deadlineEpochMs)
