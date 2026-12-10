@@ -140,7 +140,14 @@ internal class SessionStore(context: android.content.Context) : SQLiteOpenHelper
         var deadline = state.deadlineEpochMs
         while (deadline <= nowEpochMs) {
             recordRoundEvent(state.startedAtEpochMs, round, if (heat) "heat" else "rest", "completed", deadline)
-            if (heat) {
+            if (state.customPhases.isNotEmpty()) {
+                if (round < state.customPhases.size) {
+                    round += 1
+                    val phase = state.customPhases[round - 1]
+                    heat = phase.type == CustomPhaseType.HEAT
+                    deadline += phase.minutes * 60_000L
+                } else break
+            } else if (heat) {
                 heat = false
                 deadline += state.restMinutes * 60_000L
             } else if (round < state.rounds) {
@@ -527,6 +534,26 @@ class MainActivity : Activity() {
         }
         content.addView(sequenceSpinner)
         content.addView(sequencePreview)
+        content.addView(actionButton(tr("Use selected sequence", "Использовать выбранную последовательность")) {
+            try {
+                val sequence = sequenceStore.all().getOrNull(sequenceSpinner.selectedItemPosition)
+                    ?: throw IllegalArgumentException("Select a saved sequence first.")
+                if (sessionState.isRunning) pauseTimer()
+                sessionState = SessionClock.createCustom(sequence)
+                heatMinutes = sessionState.heatMinutes
+                restMinutes = sessionState.restMinutes
+                rounds = sessionState.rounds
+                heatInput.setText(heatMinutes.toString())
+                restInput.setText(restMinutes.toString())
+                roundsInput.setText(rounds.toString())
+                sessionPrefs.edit().remove("completion_key").remove("completion_pending").apply()
+                persistSessionState()
+                updateTimer(sessionState.remainingMs)
+                statusLabel.text = tr("Custom sequence ready. Press Start to begin.", "Последовательность готова. Нажмите «Старт».")
+            } catch (error: Exception) {
+                statusLabel.text = tr("Sequence not applied: ", "Не удалось применить: ") + (error.message ?: "invalid sequence")
+            }
+        })
         content.addView(actionButton(tr("Delete selected sequence", "Удалить выбранную последовательность")) {
             val sequence = sequenceStore.all().getOrNull(sequenceSpinner.selectedItemPosition)
             if (sequence == null) statusLabel.text = tr("No sequence selected.", "Последовательность не выбрана.")
@@ -1083,14 +1110,7 @@ class MainActivity : Activity() {
         val encrypted = secureSessionStorage.readString("state_v1")
         if (encrypted != null) {
             return try {
-                val json = org.json.JSONObject(encrypted)
-                SessionState(
-                    heatMinutes = json.getInt("heat_minutes"), restMinutes = json.getInt("rest_minutes"),
-                    rounds = json.getInt("rounds"), currentRound = json.getInt("current_round"),
-                    isHeat = json.getBoolean("is_heat"), isRunning = json.getBoolean("is_running"),
-                    startedAtEpochMs = json.getLong("started_at"), deadlineEpochMs = json.getLong("deadline"),
-                    remainingMs = json.getLong("remaining_ms")
-                ).also { state -> require(state.heatMinutes in 1..60 && state.restMinutes in 1..60 && state.rounds in 1..12 && state.currentRound in 1..state.rounds && state.remainingMs >= 0L && state.deadlineEpochMs >= 0L && state.startedAtEpochMs >= 0L) }
+                TimerStateCodec.decode(encrypted)
             } catch (error: Exception) {
                 throw IllegalStateException("Encrypted timer state could not be read. Existing data has been preserved.", error)
             }
