@@ -72,3 +72,16 @@ Do not change `versionName = "1.0.0"` or `versionCode = 1` until the owner expli
 - [x] Use distinct Android notification channels for sound/vibration preferences; Android channel settings remain authoritative.
 - [ ] Verify permission denial, Do Not Disturb, channel overrides, background delivery and OEM battery restrictions on physical devices.
 - [ ] Verify alert audibility/vibration and cooling/hydration prompt timing on phone and tablet.
+
+
+## History, analytics and display-control batch (PR #10)
+- [x] Add opt-in keep-screen-awake behaviour only while a session is running; clear the flag when paused, completed or backgrounded.
+- [x] Provide a shortcut to Android sound settings; do not modify global device volume automatically.
+- [x] Add local total-session, completed-round and planned-duration statistics.
+- [x] Add seven-day and thirty-day session-count summaries.
+- [x] Add chronological date grouping for a lightweight session-calendar view.
+- [x] Add local search by timestamp fragment and round count.
+- [x] Add CSV and JSON export of sessions and observations through Android's document picker.
+- [ ] Validate keep-awake behaviour, exports, search and statistics on physical phone/tablet devices.
+- [ ] Implement round-by-round event history (BT-033) and a full month-grid calendar (BT-034 follow-up).
+- [ ] Validate export cancellation, storage-provider failures and large-history performance.

@@ -46,17 +46,17 @@
 | BT-023 | Custom Alert Sounds | Let users choose among available alert sounds. | P3 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
 | BT-024 | Voice Announcements | Announce phase changes and remaining time using on-device text-to-speech. | P3 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
 | BT-025 | Background Notifications | Deliver timer alerts when the app is not in the foreground. | P1 | **80%** ▰▰▰▰▰▰▰▰▱▱ Alarm-receiver notifications for phase transitions/completion with Android 13+ permission flow; device/OEM validation pending
-| BT-026 | Screen Wake Control | Let users choose whether the display stays awake during an active session. | P2 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
+| BT-026 | Screen Wake Control | Let users choose whether the display stays awake during an active session. | P2 | **80%** ▰▰▰▰▰▰▰▰▱▱ Optional keep-screen-awake setting while timer runs; phone/tablet behaviour QA pending
 | BT-027 | Notification Controls | Provide user controls for notification categories and alert behaviour. | P2 | **70%** ▰▰▰▰▰▰▰▱▱▱ In-app toggles for notifications, reminders, sound and vibration; Android channel override/permission QA pending
-| BT-028 | Alert Volume Control | Provide in-app control or clear system-volume guidance for timer alerts. | P3 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
+| BT-028 | Alert Volume Control | Provide in-app control or clear system-volume guidance for timer alerts. | P3 | **60%** ▰▰▰▰▰▰▱▱▱▱ Shortcut to Android sound settings and clear global-volume behaviour; no unsafe automatic system-volume changes
 | BT-029 | Session History | Persist completed session history locally for later review. | P0 | **100%** ▰▰▰▰▰▰▰▰▰▰ Implemented baseline (local SQLite) |
-| BT-030 | Session Statistics | Summarise session counts, durations and round totals. | P2 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
-| BT-031 | Weekly Statistics | Show aggregated session activity by week. | P3 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
-| BT-032 | Monthly Statistics | Show aggregated session activity by month. | P3 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
+| BT-030 | Session Statistics | Summarise session counts, durations and round totals. | P2 | **75%** ▰▰▰▰▰▰▰▱▱▱ Local session totals, completed rounds and planned minutes
+| BT-031 | Weekly Statistics | Show aggregated session activity by week. | P3 | **75%** ▰▰▰▰▰▰▰▱▱▱ Seven-day session aggregation implemented
+| BT-032 | Monthly Statistics | Show aggregated session activity by month. | P3 | **75%** ▰▰▰▰▰▰▰▱▱▱ Thirty-day session aggregation implemented
 | BT-033 | Round-by-Round History | Preserve and display the details of each round within a session. | P2 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
-| BT-034 | Session Calendar | Display session history in a calendar view. | P3 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
-| BT-035 | Session Search | Search and filter saved sessions. | P3 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
-| BT-036 | Session Export CSV/JSON | Export selected session data in portable CSV and JSON formats. | P2 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
+| BT-034 | Session Calendar | Display session history in a calendar view. | P3 | **40%** ▰▰▰▰▱▱▱▱▱▱ Chronological local session dates grouped by day; month-grid calendar view remains
+| BT-035 | Session Search | Search and filter saved sessions. | P3 | **70%** ▰▰▰▰▰▰▰▱▱▱ Local search by timestamp fragment or round count
+| BT-036 | Session Export CSV/JSON | Export selected session data in portable CSV and JSON formats. | P2 | **80%** ▰▰▰▰▰▰▰▰▱▱ CSV/JSON export of sessions and observations via Android document picker
 | BT-037 | Session Reports | Generate readable summaries of historical session activity. | P3 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
 | BT-038 | Personal Records | Highlight user-defined or automatically calculated personal session records. | P3 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
 | BT-039 | Light Theme | Provide a light appearance option. | P2 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
