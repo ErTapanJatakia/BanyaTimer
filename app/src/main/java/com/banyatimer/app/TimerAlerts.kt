@@ -86,8 +86,7 @@ object TimerAlerts {
         val soundUri = customSound ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
         // Android notification channels are immutable after creation. Include the chosen
         // sound URI in the channel identity so a newly selected sound takes effect.
-        val soundKey = if (audio) Integer.toHexString(soundUri?.toString()?.hashCode() ?: 0) else "silent"
-        val channel = "banyatimer_alert_" + soundKey + "_" + (if (vibration) "vibrate" else "still")
+        val channel = TimerAlertChannelPolicy.channelId(soundUri?.toString(), audio, vibration)
         if (Build.VERSION.SDK_INT >= 26 && manager.getNotificationChannel(channel) == null) {
             val attrs = AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_NOTIFICATION)
