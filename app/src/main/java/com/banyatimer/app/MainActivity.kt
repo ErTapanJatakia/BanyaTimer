@@ -181,7 +181,7 @@ class MainActivity : Activity() {
         if (sessionState.isRunning) return
         sessionState = SessionClock.start(sessionState, System.currentTimeMillis())
         if (sessionPrefs.getString("completion_key", null).isNullOrBlank()) {
-            sessionPrefs.edit().putString("completion_key", UUID.randomUUID().toString()).apply()
+            sessionPrefs.edit().putString("completion_key", UUID.randomUUID().toString()).commit()
         }
         persistSessionState()
         TimerAlarmScheduler.schedule(this, sessionState.deadlineEpochMs)
@@ -283,7 +283,7 @@ class MainActivity : Activity() {
         val completed = sessionState
         if (completed.startedAtEpochMs > 0L) {
             // Persist intent before SQLite. The unique key makes retries safe after process death.
-            sessionPrefs.edit().putBoolean("completion_pending", true).apply()
+            sessionPrefs.edit().putBoolean("completion_pending", true).commit()
             val completionKey = sessionPrefs.getString("completion_key", null)
                 ?: "legacy-" + completed.startedAtEpochMs
             store.save(
@@ -294,7 +294,7 @@ class MainActivity : Activity() {
                 completed.rounds,
                 completionKey
             )
-            sessionPrefs.edit().remove("completion_pending").remove("completion_key").apply()
+            sessionPrefs.edit().remove("completion_pending").remove("completion_key").commit()
         }
         sessionState = SessionClock.create(heatMinutes, restMinutes, rounds)
         persistSessionState()
