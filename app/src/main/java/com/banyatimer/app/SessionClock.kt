@@ -1,0 +1,74 @@
+package com.banyatimer.app
+
+/**
+ * Durable wall-clock timer state. The deadline is persisted independently of Activity
+ * lifetime so a killed/recreated process can reconstruct the correct phase and remainder.
+ */
+data class SessionState(
+    val heatMinutes: Int,
+    val restMinutes: Int,
+    val rounds: Int,
+    val currentRound: Int = 1,
+    val isHeat: Boolean = true,
+    val isRunning: Boolean = false,
+    val startedAtEpochMs: Long = 0L,
+    val deadlineEpochMs: Long = 0L,
+    val remainingMs: Long = heatMinutes * 60_000L
+)
+
+object SessionClock {
+    fun create(heatMinutes: Int, restMinutes: Int, rounds: Int) =
+        SessionState(heatMinutes, restMinutes, rounds)
+
+    fun remainingMs(state: SessionState, nowEpochMs: Long): Long =
+        if (state.isRunning) (state.deadlineEpochMs - nowEpochMs).coerceAtLeast(0L)
+        else state.remainingMs.coerceAtLeast(0L)
+
+    fun start(state: SessionState, nowEpochMs: Long): SessionState {
+        if (state.isRunning) return state
+        val remaining = state.remainingMs.takeIf { it > 0L } ?: phaseDuration(state)
+        return state.copy(
+            isRunning = true,
+            startedAtEpochMs = state.startedAtEpochMs.takeIf { it > 0L } ?: nowEpochMs,
+            deadlineEpochMs = nowEpochMs + remaining,
+            remainingMs = remaining
+        )
+    }
+
+    fun pause(state: SessionState, nowEpochMs: Long): SessionState {
+        if (!state.isRunning) return state
+        return state.copy(
+            isRunning = false,
+            deadlineEpochMs = 0L,
+            remainingMs = remainingMs(state, nowEpochMs)
+        )
+    }
+
+    /**
+     * Advances through every phase whose deadline elapsed while the app was backgrounded
+     * or its process was absent. Deadlines are advanced from the previous deadline rather
+     * than from "now", preventing accumulated drift after delayed process restoration.
+     */
+    fun reconcile(state: SessionState, nowEpochMs: Long): SessionState {
+        if (!state.isRunning || state.deadlineEpochMs <= 0L) return state
+        var next = state
+        var deadline = state.deadlineEpochMs
+        while (next.isRunning && deadline <= nowEpochMs) {
+            if (next.isHeat) {
+                next = next.copy(isHeat = false, remainingMs = next.restMinutes * 60_000L)
+                deadline += next.restMinutes * 60_000L
+            } else if (next.currentRound < next.rounds) {
+                next = next.copy(currentRound = next.currentRound + 1, isHeat = true, remainingMs = next.heatMinutes * 60_000L)
+                deadline += next.heatMinutes * 60_000L
+            } else {
+                next = next.copy(isRunning = false, deadlineEpochMs = 0L, remainingMs = 0L)
+            }
+        }
+        return if (next.isRunning) {
+            next.copy(deadlineEpochMs = deadline, remainingMs = (deadline - nowEpochMs).coerceAtLeast(0L))
+        } else next
+    }
+
+    private fun phaseDuration(state: SessionState): Long =
+        (if (state.isHeat) state.heatMinutes else state.restMinutes) * 60_000L
+}
