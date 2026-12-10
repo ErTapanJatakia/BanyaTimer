@@ -300,25 +300,31 @@ internal class SessionStore(context: android.content.Context) : SQLiteOpenHelper
         val sessionRows = ArrayList<android.content.ContentValues>()
         val observationRows = ArrayList<android.content.ContentValues>()
         val eventRows = ArrayList<android.content.ContentValues>()
+        val completionKeys = mutableSetOf<String>()
+        val eventKeys = mutableSetOf<String>()
         for (i in 0 until sessions.length()) {
             val item = sessions.getJSONObject(i)
             val started = item.getLong("started_at")
             val heat = item.getInt("heat_minutes"); val rest = item.getInt("rest_minutes")
             val rounds = item.getInt("rounds"); val completed = item.getInt("completed_rounds")
+            val completionKey = if (item.isNull("completion_key")) null else item.optString("completion_key")
             require(started > 0L && heat in 1..60 && rest in 1..60 && rounds in 1..12 && completed in 0..rounds) { "Invalid session record at index $i" }
+            BackupValidationPolicy.acceptCompletionKey(completionKey, completionKeys)
             sessionRows += android.content.ContentValues().apply {
                 put("started_at", started); put("heat_minutes", heat); put("rest_minutes", rest)
                 put("rounds", rounds); put("completed_rounds", completed)
-                if (item.isNull("completion_key")) putNull("completion_key") else put("completion_key", item.optString("completion_key"))
+                if (completionKey == null) putNull("completion_key") else put("completion_key", completionKey)
             }
         }
         for (i in 0 until observations.length()) {
             val item = observations.getJSONObject(i)
             val recorded = item.getLong("recorded_at")
+            val sessionStartedAt = if (item.isNull("session_started_at")) null else item.getLong("session_started_at")
             val kind = item.getString("kind"); val value = item.getString("value"); val source = item.getString("source")
             require(recorded > 0L && kind.isNotBlank() && value.isNotBlank() && source.isNotBlank()) { "Invalid observation record at index $i" }
+            BackupValidationPolicy.validateObservationSessionTimestamp(sessionStartedAt)
             observationRows += android.content.ContentValues().apply {
-                if (item.isNull("session_started_at")) putNull("session_started_at") else put("session_started_at", item.getLong("session_started_at"))
+                if (sessionStartedAt == null) putNull("session_started_at") else put("session_started_at", sessionStartedAt)
                 put("recorded_at", recorded); put("kind", kind); put("value_text", observationCipher.encryptValue(value)); put("source", source)
             }
         }
@@ -327,7 +333,8 @@ internal class SessionStore(context: android.content.Context) : SQLiteOpenHelper
             val started = item.getLong("session_started_at"); val round = item.getInt("round_number")
             val phase = item.getString("phase"); val outcome = item.getString("outcome")
             val key = item.getString("event_key"); val occurred = item.getLong("occurred_at")
-            require(started > 0L && round in 1..12 && phase in setOf("heat", "rest") && outcome in setOf("completed", "skipped") && key.isNotBlank() && occurred > 0L) { "Invalid round event at index $i" }
+            require(outcome in setOf("completed", "skipped") && occurred > 0L) { "Invalid round event at index $i" }
+            BackupValidationPolicy.acceptRoundEvent(key, started, round, phase, eventKeys)
             eventRows += android.content.ContentValues().apply {
                 put("event_key", key); put("session_started_at", started); put("round_number", round)
                 put("phase", phase); put("outcome", outcome); put("occurred_at", occurred)
