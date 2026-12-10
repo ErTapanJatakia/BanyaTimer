@@ -311,7 +311,10 @@ internal class SessionStore(context: android.content.Context) : SQLiteOpenHelper
     fun restoreBackup(payload: String): String {
         require(payload.length <= 5 * 1024 * 1024) { "Backup exceeds the 5 MB safety limit" }
         val root = org.json.JSONObject(payload)
-        require(root.optInt("schema_version", -1) == 1) { "Unsupported backup schema" }
+        BackupValidationPolicy.validateEnvelope(
+            root.optInt("schema_version", -1),
+            root.optString("app_version", "")
+        )
         val sessions = root.getJSONArray("sessions")
         val observations = root.getJSONArray("observations")
         val events = root.getJSONArray("round_events")
@@ -319,6 +322,7 @@ internal class SessionStore(context: android.content.Context) : SQLiteOpenHelper
         val sessionRows = ArrayList<android.content.ContentValues>()
         val observationRows = ArrayList<android.content.ContentValues>()
         val eventRows = ArrayList<android.content.ContentValues>()
+        val sessionStartTimes = mutableSetOf<Long>()
         val completionKeys = mutableSetOf<String>()
         val eventKeys = mutableSetOf<String>()
         for (i in 0 until sessions.length()) {
@@ -327,7 +331,8 @@ internal class SessionStore(context: android.content.Context) : SQLiteOpenHelper
             val heat = item.getInt("heat_minutes"); val rest = item.getInt("rest_minutes")
             val rounds = item.getInt("rounds"); val completed = item.getInt("completed_rounds")
             val completionKey = if (item.isNull("completion_key")) null else item.optString("completion_key")
-            require(started > 0L && heat in 1..60 && rest in 1..60 && rounds in 1..12 && completed in 0..rounds) { "Invalid session record at index $i" }
+            require(heat in 1..60 && rest in 1..60 && rounds in 1..12 && completed in 0..rounds) { "Invalid session record at index $i" }
+            BackupValidationPolicy.acceptSessionStart(started, sessionStartTimes)
             BackupValidationPolicy.acceptCompletionKey(completionKey, completionKeys)
             sessionRows += android.content.ContentValues().apply {
                 put("started_at", started); put("heat_minutes", heat); put("rest_minutes", rest)
