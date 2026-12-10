@@ -454,6 +454,92 @@ class MainActivity : Activity() {
         content.addView(restInput)
         content.addView(roundsInput)
         content.addView(actionButton(tr("Apply settings", "Применить настройки")) { applySettings() })
+        content.addView(sectionTitle(tr("Custom multi-phase session builder", "Конструктор многоэтапного сеанса")))
+        val sequenceStore = CustomSessionSequenceStore(settingsPrefs)
+        val sequenceNameInput = EditText(this).apply {
+            hint = tr("Sequence name (up to 32 characters)", "Название последовательности (до 32 символов)")
+            setSingleLine(true)
+        }
+        val phaseTypeSpinner = android.widget.Spinner(this).apply {
+            adapter = android.widget.ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item,
+                listOf(tr("Heat", "Парная"), tr("Rest", "Отдых")))
+        }
+        val phaseMinutesInput = numberInput(tr("Phase duration (1–60 minutes)", "Длительность этапа (1–60 минут)"), "5")
+        val draftPhases = mutableListOf<CustomSessionPhase>()
+        val draftLabel = TextView(this).apply { textSize = 14f; setTextColor(secondaryTextColor); setPadding(4, 6, 4, 10) }
+        fun refreshDraft() {
+            draftLabel.text = if (draftPhases.isEmpty()) tr(
+                "No phases added yet. Start with heat, then alternate rest and heat.",
+                "Этапы пока не добавлены. Начните с парной, затем чередуйте отдых и парную."
+            ) else draftPhases.mapIndexed { index, phase ->
+                "${index + 1}. " + (if (phase.type == CustomPhaseType.HEAT) tr("Heat", "Парная") else tr("Rest", "Отдых")) +
+                    " · ${phase.minutes} " + tr("min", "мин")
+            }.joinToString("\n")
+        }
+        content.addView(sequenceNameInput)
+        content.addView(phaseTypeSpinner)
+        content.addView(phaseMinutesInput)
+        content.addView(actionButton(tr("Add phase", "Добавить этап")) {
+            try {
+                val type = if (phaseTypeSpinner.selectedItemPosition == 0) CustomPhaseType.HEAT else CustomPhaseType.REST
+                val minutes = phaseMinutesInput.text.toString().toIntOrNull() ?: throw IllegalArgumentException("Enter a phase duration.")
+                require(minutes in 1..60) { "Each phase must be 1–60 minutes." }
+                require(draftPhases.size < CustomSessionSequence.MAX_PHASES) { "A sequence can contain at most 12 phases." }
+                require(draftPhases.lastOrNull()?.type != type) { "Alternate heat and rest phases." }
+                require(draftPhases.isNotEmpty() || type == CustomPhaseType.HEAT) { "Start with a heat phase." }
+                draftPhases += CustomSessionPhase(type, minutes)
+                refreshDraft()
+                phaseMinutesInput.setText("5")
+            } catch (error: Exception) { statusLabel.text = error.message ?: tr("Phase could not be added.", "Не удалось добавить этап.") }
+        })
+        content.addView(actionButton(tr("Remove last phase", "Удалить последний этап")) {
+            if (draftPhases.isNotEmpty()) draftPhases.removeAt(draftPhases.lastIndex)
+            refreshDraft()
+        })
+        content.addView(draftLabel)
+        content.addView(actionButton(tr("Save encrypted sequence", "Сохранить зашифрованную последовательность")) {
+            try {
+                sequenceStore.save(CustomSessionSequence(sequenceNameInput.text.toString().trim(), draftPhases.toList()))
+                sequenceNameInput.text.clear()
+                draftPhases.clear()
+                refreshDraft()
+                refreshSequenceChoices()
+                statusLabel.text = tr("Custom sequence saved securely on this device.", "Пользовательская последовательность безопасно сохранена на этом устройстве.")
+            } catch (error: Exception) {
+                statusLabel.text = tr("Sequence not saved: ", "Последовательность не сохранена: ") + (error.message ?: "invalid values")
+            }
+        })
+        val sequenceSpinner = android.widget.Spinner(this)
+        val sequencePreview = TextView(this).apply { textSize = 14f; setTextColor(secondaryTextColor); setPadding(4, 6, 4, 10) }
+        fun refreshSequenceChoices() {
+            val saved = sequenceStore.all()
+            sequenceSpinner.adapter = android.widget.ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item,
+                if (saved.isEmpty()) listOf(tr("No saved sequences", "Нет сохранённых последовательностей")) else saved.map { it.name })
+            sequenceSpinner.isEnabled = saved.isNotEmpty()
+            sequencePreview.text = saved.firstOrNull()?.preview().orEmpty()
+        }
+        refreshSequenceChoices()
+        sequenceSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) { sequencePreview.text = "" }
+            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
+                sequencePreview.text = sequenceStore.all().getOrNull(position)?.preview().orEmpty()
+            }
+        }
+        content.addView(sequenceSpinner)
+        content.addView(sequencePreview)
+        content.addView(actionButton(tr("Delete selected sequence", "Удалить выбранную последовательность")) {
+            val sequence = sequenceStore.all().getOrNull(sequenceSpinner.selectedItemPosition)
+            if (sequence == null) statusLabel.text = tr("No sequence selected.", "Последовательность не выбрана.")
+            else android.app.AlertDialog.Builder(this)
+                .setTitle(tr("Delete custom sequence?", "Удалить последовательность?"))
+                .setMessage(sequence.name)
+                .setNegativeButton(tr("Cancel", "Отмена"), null)
+                .setPositiveButton(tr("Delete", "Удалить")) { _, _ ->
+                    sequenceStore.delete(sequence.name)
+                    refreshSequenceChoices()
+                    statusLabel.text = tr("Custom sequence deleted.", "Пользовательская последовательность удалена.")
+                }.show()
+        })
         content.addView(sectionTitle(tr("Saved session profiles", "Сохранённые профили сеанса")))
         val profileStore = SessionProfileStore(settingsPrefs)
         val profileNameInput = EditText(this).apply {
