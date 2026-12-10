@@ -438,6 +438,65 @@ class MainActivity : Activity() {
         content.addView(restInput)
         content.addView(roundsInput)
         content.addView(actionButton(tr("Apply settings", "Применить настройки")) { applySettings() })
+        content.addView(sectionTitle(tr("Saved session profiles", "Сохранённые профили сеанса")))
+        val profileStore = SessionProfileStore(settingsPrefs)
+        val profileNameInput = EditText(this).apply {
+            hint = tr("Profile name (up to 32 characters)", "Название профиля (до 32 символов)")
+            setSingleLine(true)
+            textSize = 15f
+        }
+        val profileSpinner = android.widget.Spinner(this)
+        fun refreshProfileChoices() {
+            val names = profileStore.all().map { it.name }
+            profileSpinner.adapter = android.widget.ArrayAdapter(
+                this, android.R.layout.simple_spinner_dropdown_item,
+                if (names.isEmpty()) listOf(tr("No saved profiles", "Нет сохранённых профилей")) else names
+            )
+            profileSpinner.isEnabled = names.isNotEmpty()
+        }
+        refreshProfileChoices()
+        content.addView(profileNameInput)
+        content.addView(profileSpinner)
+        content.addView(actionButton(tr("Save current profile", "Сохранить профиль")) {
+            try {
+                val name = profileNameInput.text.toString().trim()
+                val heat = heatInput.text.toString().toIntOrNull() ?: throw IllegalArgumentException("Heat minutes are invalid")
+                val rest = restInput.text.toString().toIntOrNull() ?: throw IllegalArgumentException("Rest minutes are invalid")
+                val count = roundsInput.text.toString().toIntOrNull() ?: throw IllegalArgumentException("Round count is invalid")
+                profileStore.save(SessionProfile(name, heat, rest, count))
+                refreshProfileChoices()
+                profileNameInput.text.clear()
+                statusLabel.text = tr("Profile saved on this device.", "Профиль сохранён на этом устройстве.")
+            } catch (e: Exception) {
+                statusLabel.text = tr("Profile not saved: ", "Профиль не сохранён: ") + (e.message ?: "invalid values")
+            }
+        })
+        content.addView(actionButton(tr("Load selected profile", "Загрузить выбранный профиль")) {
+            val profile = profileStore.all().getOrNull(profileSpinner.selectedItemPosition)
+            if (profile == null) statusLabel.text = tr("Save a profile first.", "Сначала сохраните профиль.")
+            else applyPreset(profile.name, profile.heatMinutes, profile.restMinutes, profile.rounds)
+        })
+        content.addView(actionButton(tr("Delete selected profile", "Удалить выбранный профиль")) {
+            val profile = profileStore.all().getOrNull(profileSpinner.selectedItemPosition)
+            if (profile == null) statusLabel.text = tr("No profile selected.", "Профиль не выбран.")
+            else android.app.AlertDialog.Builder(this)
+                .setTitle(tr("Delete profile?", "Удалить профиль?"))
+                .setMessage(profile.name)
+                .setNegativeButton(tr("Cancel", "Отмена"), null)
+                .setPositiveButton(tr("Delete", "Удалить")) { _, _ ->
+                    profileStore.delete(profile.name)
+                    refreshProfileChoices()
+                    statusLabel.text = tr("Profile deleted.", "Профиль удалён.")
+                }.show()
+        })
+        content.addView(Switch(this).apply {
+            text = tr("Guided session prompts", "Подсказки по ходу сеанса")
+            isChecked = settingsPrefs.getBoolean("guided_mode", false)
+            setOnCheckedChangeListener { _, checked ->
+                settingsPrefs.edit().putBoolean("guided_mode", checked).apply()
+                statusLabel.text = phaseStatus()
+            }
+        })
         content.addView(sectionTitle(tr("Hydration", "Вода и восстановление")))
         content.addView(TextView(this).apply {
             text = tr("Use each rest interval to cool down and drink water. Avoid alcohol; leave the steam room if you feel unwell.", "Во время отдыха охладитесь и выпейте воды. Избегайте алкоголя; выйдите из парной, если почувствуете недомогание.")
@@ -574,6 +633,7 @@ class MainActivity : Activity() {
             catch (_: Exception) { statusLabel.text = tr("Open device Settings to adjust notification volume.", "Откройте настройки устройства, чтобы изменить громкость уведомлений.") }
         })
         content.addView(TextView(this).apply { text = tr("Android controls notification volume globally. BanyaTimer does not change device volume automatically.", "Android управляет общей громкостью уведомлений. BanyaTimer не меняет громкость устройства автоматически."); textSize = 12f; setTextColor(secondaryTextColor) })
+        content.addView(actionButton(tr("Device compatibility report", "Отчёт о совместимости устройства")) { showInfo(tr("Device compatibility", "Совместимость устройства"), DeviceDiagnostics.buildReport(this)) })
         content.addView(sectionTitle(tr("Session statistics", "Статистика сеансов")))
         val analyticsLabel = TextView(this).apply { textSize = 14f; setTextColor(0xFF604A41.toInt()) }
         content.addView(analyticsLabel)
@@ -653,6 +713,22 @@ class MainActivity : Activity() {
         refreshHistory()
     }
 
+    private fun phaseStatus(): String {
+        val round = tr("Round", "Заход") + " ${sessionState.currentRound}/${sessionState.rounds}"
+        if (!settingsPrefs.getBoolean("guided_mode", false)) return round
+        return if (sessionState.isHeat) {
+            tr(
+                "Guided mode · Heat phase. Keep the session comfortable and leave the steam room if you feel unwell. ",
+                "Режим подсказок · Парная. Соблюдайте комфортный для себя ритм и выйдите из парной при недомогании. "
+            ) + round
+        } else {
+            tr(
+                "Guided mode · Rest phase. Cool down, hydrate, and continue only when comfortable. ",
+                "Режим подсказок · Отдых. Охладитесь, выпейте воды и продолжайте только при хорошем самочувствии. "
+            ) + round
+        }
+    }
+
     private fun applyPreset(name: String, heat: Int, rest: Int, count: Int) {
         if (sessionState.isRunning) pauseTimer()
         heatMinutes = heat
@@ -705,7 +781,7 @@ class MainActivity : Activity() {
         } else {
             if (sessionState.isRunning) TimerAlarmScheduler.schedule(this, sessionState.deadlineEpochMs)
             updateTimer(sessionState.remainingMs)
-            statusLabel.text = tr("Current phase skipped.", "Текущий этап пропущен.")
+            statusLabel.text = if (settingsPrefs.getBoolean("guided_mode", false)) phaseStatus() else tr("Current phase skipped.", "Текущий этап пропущен.")
             if (wasRunning && sessionState.isRunning) startTicker()
         }
     }
@@ -782,7 +858,7 @@ class MainActivity : Activity() {
                 if (sessionState.isRunning) {
                     TimerAlarmScheduler.schedule(this@MainActivity, sessionState.deadlineEpochMs)
                     TimerAlerts.showPhase(this@MainActivity, sessionState.isHeat, sessionState.currentRound, sessionState.rounds)
-                    statusLabel.text = if (sessionState.isHeat) tr("Next heat round is ready.", "Готов следующий заход.") else tr("Rest time — hydrate and cool down.", "Время отдыха — выпейте воды и охладитесь.")
+                    statusLabel.text = phaseStatus()
                     startTicker()
                 } else {
                     finishSession()
@@ -790,7 +866,7 @@ class MainActivity : Activity() {
             }
         }.start()
         updateTimer(remaining)
-        statusLabel.text = tr("Round ${sessionState.currentRound} of ${sessionState.rounds}", "Заход ${sessionState.currentRound} из ${sessionState.rounds}")
+        statusLabel.text = phaseStatus()
     }
 
     private fun pauseTimer() {
