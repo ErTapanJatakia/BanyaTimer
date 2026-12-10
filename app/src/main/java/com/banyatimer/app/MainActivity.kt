@@ -118,6 +118,22 @@ class MainActivity : Activity() {
         controls.addView(actionButton(tr("Pause", "Пауза")) { pauseTimer() })
         controls.addView(actionButton(tr("Reset", "Сброс")) { resetTimer() })
         content.addView(controls)
+        val sessionActions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+        sessionActions.addView(actionButton(tr("Skip phase", "Пропустить этап")) { skipCurrentPhase() })
+        sessionActions.addView(actionButton(tr("Add round", "Добавить заход")) { addExtraRound() })
+        content.addView(sessionActions)
+        content.addView(actionButton(tr("Quick start", "Быстрый старт")) { startTimer() })
+
+        content.addView(sectionTitle(tr("Session presets", "Пресеты сеанса")))
+        val presetActions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+        presetActions.addView(actionButton(tr("Traditional", "Традиционный")) { applyPreset("traditional", 10, 5, 3) })
+        presetActions.addView(actionButton(tr("Gentle", "Мягкий")) { applyPreset("gentle", 6, 4, 2) })
+        presetActions.addView(actionButton(tr("Extended", "Расширенный")) { applyPreset("extended", 15, 8, 4) })
+        content.addView(presetActions)
+        val savedPresetActions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+        savedPresetActions.addView(actionButton(tr("Save custom", "Сохранить")) { saveCustomPreset() })
+        savedPresetActions.addView(actionButton(tr("Load custom", "Загрузить")) { loadCustomPreset() })
+        content.addView(savedPresetActions)
 
         content.addView(sectionTitle(tr("Session setup", "Настройки сеанса")))
         heatInput = numberInput(tr("Heat minutes", "Минуты в парной"), heatMinutes.toString())
@@ -152,6 +168,77 @@ class MainActivity : Activity() {
         this.text = text
         textSize = 13f
         setOnClickListener { action() }
+    }
+
+    private fun applyPreset(name: String, heat: Int, rest: Int, count: Int) {
+        if (sessionState.isRunning) pauseTimer()
+        heatMinutes = heat
+        restMinutes = rest
+        rounds = count
+        heatInput.setText(heat.toString())
+        restInput.setText(rest.toString())
+        roundsInput.setText(count.toString())
+        getSharedPreferences("banyatimer_settings", MODE_PRIVATE).edit()
+            .putInt("heat_minutes", heat).putInt("rest_minutes", rest).putInt("rounds", count)
+            .putString("last_preset", name).apply()
+        sessionState = SessionClock.create(heat, rest, count)
+        sessionPrefs.edit().remove("completion_key").remove("completion_pending").apply()
+        persistSessionState()
+        updateTimer(sessionState.remainingMs)
+        statusLabel.text = tr("Preset applied.", "Пресет применён.")
+    }
+
+    private fun saveCustomPreset() {
+        val h = heatInput.text.toString().toIntOrNull()
+        val r = restInput.text.toString().toIntOrNull()
+        val n = roundsInput.text.toString().toIntOrNull()
+        if (h == null || h !in 1..60 || r == null || r !in 1..60 || n == null || n !in 1..12) {
+            statusLabel.text = tr("Apply valid settings before saving.", "Перед сохранением задайте корректные параметры.")
+            return
+        }
+        getSharedPreferences("banyatimer_settings", MODE_PRIVATE).edit()
+            .putInt("custom_heat", h).putInt("custom_rest", r).putInt("custom_rounds", n)
+            .putBoolean("custom_preset_saved", true).apply()
+        statusLabel.text = tr("Custom preset saved on this device.", "Пользовательский пресет сохранён на устройстве.")
+    }
+
+    private fun loadCustomPreset() {
+        val prefs = getSharedPreferences("banyatimer_settings", MODE_PRIVATE)
+        if (!prefs.getBoolean("custom_preset_saved", false)) {
+            statusLabel.text = tr("Save a custom preset first.", "Сначала сохраните пользовательский пресет.")
+            return
+        }
+        applyPreset("custom", prefs.getInt("custom_heat", 10), prefs.getInt("custom_rest", 5), prefs.getInt("custom_rounds", 3))
+    }
+
+    private fun skipCurrentPhase() {
+        timer?.cancel()
+        timer = null
+        val wasRunning = sessionState.isRunning
+        sessionState = SessionClock.skipPhase(sessionState, System.currentTimeMillis())
+        persistSessionState()
+        if (!sessionState.isRunning && sessionState.remainingMs == 0L && sessionState.startedAtEpochMs > 0L) {
+            finishSession()
+        } else {
+            if (sessionState.isRunning) TimerAlarmScheduler.schedule(this, sessionState.deadlineEpochMs)
+            updateTimer(sessionState.remainingMs)
+            statusLabel.text = tr("Current phase skipped.", "Текущий этап пропущен.")
+            if (wasRunning && sessionState.isRunning) startTicker()
+        }
+    }
+
+    private fun addExtraRound() {
+        try {
+            sessionState = SessionClock.addRound(sessionState)
+            rounds = sessionState.rounds
+            roundsInput.setText(rounds.toString())
+            getSharedPreferences("banyatimer_settings", MODE_PRIVATE).edit().putInt("rounds", rounds).apply()
+            persistSessionState()
+            updateTimer(sessionState.remainingMs)
+            statusLabel.text = tr("One round added.", "Добавлен ещё один заход.")
+        } catch (_: IllegalArgumentException) {
+            statusLabel.text = tr("Maximum of 12 rounds reached.", "Достигнут максимум — 12 заходов.")
+        }
     }
 
     private fun applySettings() {
