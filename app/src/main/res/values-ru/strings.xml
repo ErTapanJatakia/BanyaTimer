@@ -1,3 +1,12 @@
 <resources>
     <string name="app_name">БаняТаймер</string>
+    <string name="quick_settings_tile_label">БаняТаймер</string>
+    <string name="quick_settings_tile_ready">Готово · Нажмите, чтобы начать</string>
+    <string name="quick_settings_tile_paused">Пауза · Нажмите, чтобы продолжить</string>
+    <string name="quick_settings_tile_complete">Завершено · Нажмите для просмотра</string>
+    <string name="quick_settings_tile_error">Состояние таймера недоступно</string>
+    <string name="quick_settings_tile_round">Заход %1$d/%2$d</string>
+    <string name="quick_settings_tile_phase">Этап %1$d/%2$d</string>
+    <string name="heat_phase_short">Парная</string>
+    <string name="rest_phase_short">Отдых</string>
 </resources>
