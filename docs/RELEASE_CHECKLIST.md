@@ -28,7 +28,8 @@
 
 ## Store and ownership
 - [x] Proprietary ownership notice added: All Rights Reserved.
-- [ ] RuStore listing assets and metadata reviewed.
+- [x] Bilingual RuStore listing text and preliminary privacy/data-handling draft prepared in `docs/RUSTORE_LISTING_DRAFT.md`.
+- [ ] RuStore listing assets (icon/screenshots) and final metadata reviewed; logo work remains deferred per owner instruction.
 - [ ] Final signed APK downloaded and retained by owner.
 - [ ] Owner uploads V1.0.0 to RuStore.
 - [ ] Owner confirms RuStore publication.
