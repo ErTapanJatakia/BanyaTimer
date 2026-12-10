@@ -356,6 +356,7 @@ class MainActivity : Activity() {
     private val RINGTONE_REQUEST = 6103
 
     private val sessionPrefs by lazy { getSharedPreferences("banyatimer_session", MODE_PRIVATE) }
+    private val secureSessionStorage by lazy { SecureLocalStorage(sessionPrefs, "banyatimer.session.state.v1") }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -993,39 +994,40 @@ class MainActivity : Activity() {
     }
 
     private fun loadSessionState(): SessionState {
-        val p = sessionPrefs
-        return SessionState(
-            heatMinutes = p.getInt("heat_minutes", heatMinutes),
-            restMinutes = p.getInt("rest_minutes", restMinutes),
-            rounds = p.getInt("rounds", rounds),
-            currentRound = p.getInt("current_round", 1),
-            isHeat = p.getBoolean("is_heat", true),
-            isRunning = p.getBoolean("is_running", false),
-            startedAtEpochMs = p.getLong("started_at", 0L),
-            deadlineEpochMs = p.getLong("deadline", 0L),
-            remainingMs = p.getLong("remaining_ms", heatMinutes * 60_000L)
-        ).let { state ->
-            if (state.heatMinutes !in 1..60 || state.restMinutes !in 1..60 || state.rounds !in 1..12 ||
-                state.currentRound !in 1..state.rounds || state.remainingMs < 0L) {
-                SessionClock.create(heatMinutes, restMinutes, rounds)
-            } else state
+        val encrypted = secureSessionStorage.readString("state_v1")
+        if (encrypted != null) {
+            return try {
+                val json = org.json.JSONObject(encrypted)
+                SessionState(
+                    heatMinutes = json.getInt("heat_minutes"), restMinutes = json.getInt("rest_minutes"),
+                    rounds = json.getInt("rounds"), currentRound = json.getInt("current_round"),
+                    isHeat = json.getBoolean("is_heat"), isRunning = json.getBoolean("is_running"),
+                    startedAtEpochMs = json.getLong("started_at"), deadlineEpochMs = json.getLong("deadline"),
+                    remainingMs = json.getLong("remaining_ms")
+                ).also { state -> require(state.heatMinutes in 1..60 && state.restMinutes in 1..60 && state.rounds in 1..12 && state.currentRound in 1..state.rounds && state.remainingMs >= 0L && state.deadlineEpochMs >= 0L && state.startedAtEpochMs >= 0L) }
+            } catch (error: Exception) {
+                throw IllegalStateException("Encrypted timer state could not be read. Existing data has been preserved.", error)
+            }
         }
+        val legacy = SessionState(
+            heatMinutes = sessionPrefs.getInt("heat_minutes", heatMinutes), restMinutes = sessionPrefs.getInt("rest_minutes", restMinutes),
+            rounds = sessionPrefs.getInt("rounds", rounds), currentRound = sessionPrefs.getInt("current_round", 1),
+            isHeat = sessionPrefs.getBoolean("is_heat", true), isRunning = sessionPrefs.getBoolean("is_running", false),
+            startedAtEpochMs = sessionPrefs.getLong("started_at", 0L), deadlineEpochMs = sessionPrefs.getLong("deadline", 0L),
+            remainingMs = sessionPrefs.getLong("remaining_ms", heatMinutes * 60_000L)
+        )
+        val safe = if (legacy.heatMinutes !in 1..60 || legacy.restMinutes !in 1..60 || legacy.rounds !in 1..12 || legacy.currentRound !in 1..legacy.rounds || legacy.remainingMs < 0L || legacy.deadlineEpochMs < 0L || legacy.startedAtEpochMs < 0L) SessionClock.create(heatMinutes, restMinutes, rounds) else legacy
+        writeEncryptedSessionState(safe)
+        check(sessionPrefs.edit().remove("heat_minutes").remove("rest_minutes").remove("rounds").remove("current_round").remove("is_heat").remove("is_running").remove("started_at").remove("deadline").remove("remaining_ms").commit()) { "Timer state was encrypted, but its legacy plaintext copy could not be cleared." }
+        return safe
     }
 
-    private fun persistSessionState() {
-        sessionPrefs.edit()
-            .putInt("heat_minutes", sessionState.heatMinutes)
-            .putInt("rest_minutes", sessionState.restMinutes)
-            .putInt("rounds", sessionState.rounds)
-            .putInt("current_round", sessionState.currentRound)
-            .putBoolean("is_heat", sessionState.isHeat)
-            .putBoolean("is_running", sessionState.isRunning)
-            .putLong("started_at", sessionState.startedAtEpochMs)
-            .putLong("deadline", sessionState.deadlineEpochMs)
-            .putLong("remaining_ms", sessionState.remainingMs)
-            .apply()
+    private fun writeEncryptedSessionState(state: SessionState) {
+        val json = org.json.JSONObject().put("heat_minutes", state.heatMinutes).put("rest_minutes", state.restMinutes).put("rounds", state.rounds).put("current_round", state.currentRound).put("is_heat", state.isHeat).put("is_running", state.isRunning).put("started_at", state.startedAtEpochMs).put("deadline", state.deadlineEpochMs).put("remaining_ms", state.remainingMs)
+        secureSessionStorage.writeString("state_v1", json.toString())
     }
 
+    private fun persistSessionState() { writeEncryptedSessionState(sessionState) }
     private fun updateTimer(ms: Long) {
         val custom = settingsPrefs.getString(if (sessionState.isHeat) "heat_label" else "rest_label", "").orEmpty()
         val phaseName = custom.ifBlank { if (sessionState.isHeat) tr("HEAT", "ПАРНАЯ") else tr("REST", "ОТДЫХ") }
