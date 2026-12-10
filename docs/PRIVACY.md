@@ -22,7 +22,7 @@ Depending on the features used, BanyaTimer may store:
 - Round/phase completion and skip events.
 - App state needed to restore an active countdown after process termination or device reboot.
 
-Session history and observations are stored in the app's private SQLite database. General preferences are stored in Android app-private preferences. Saved reusable session profiles are encrypted with AES-256-GCM; their encryption key is generated and held by Android Keystore. Timer profile migration from the previous plaintext preference is performed once, with the legacy value removed only after the encrypted write succeeds. The app does not request access to contacts, photos, microphone, camera, precise location, or call logs.
+Session history and observations are stored in the app's private SQLite database. General preferences are stored in Android app-private preferences. Saved reusable session profiles and the durable active-timer state are encrypted with AES-256-GCM; their encryption keys are generated and held by Android Keystore. Existing profile and timer state are migrated from their previous app-private preferences once, with legacy plaintext values removed only after the encrypted write succeeds. General app preferences and the SQLite session-history database remain in Android private application storage and are not separately encrypted by an app-managed key. The app does not request access to contacts, photos, microphone, camera, precise location, or call logs.
 
 ## 3. Permissions and device capabilities
 
@@ -46,7 +46,7 @@ The in-app clear-history action deletes session records, observations, and round
 
 ## 5. Storage protection and retention
 
-Data is held within Android's private application storage and is not intentionally shared with other apps by BanyaTimer. The SQLite session database and general preferences remain in Android private application storage and are not separately encrypted by an app-managed key. Saved reusable session profiles are encrypted with AES-256-GCM using a key held by Android Keystore. This is not end-to-end encryption and does not protect data after a user exports or shares it. Users should protect device access with Android's screen-lock and device-security controls.
+Data is held within Android's private application storage and is not intentionally shared with other apps by BanyaTimer. The SQLite session database and general preferences remain in Android private application storage and are not separately encrypted by an app-managed key. Saved reusable session profiles and the durable active-timer state are encrypted with AES-256-GCM using keys held by Android Keystore. This is not end-to-end encryption and does not protect data after a user exports or shares it. Users should protect device access with Android's screen-lock and device-security controls.
 
 Session records remain until the user clears them, clears app data, or uninstalls the app. Exported files remain wherever the user chose to save or share them and are outside the app's deletion control.
 
