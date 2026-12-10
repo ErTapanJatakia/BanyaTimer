@@ -397,6 +397,15 @@ class MainActivity : Activity() {
         content.addView(savedPresetActions)
 
         content.addView(sectionTitle(tr("Session setup", "Настройки сеанса")))
+        heatLabelInput = EditText(this).apply { hint = tr("Heat phase label (optional)", "Название парной (необязательно)"); setText(settingsPrefs.getString("heat_label", "")); setSingleLine(true) }
+        restLabelInput = EditText(this).apply { hint = tr("Rest phase label (optional)", "Название отдыха (необязательно)"); setText(settingsPrefs.getString("rest_label", "")); setSingleLine(true) }
+        content.addView(heatLabelInput); content.addView(restLabelInput)
+        content.addView(actionButton(tr("Save phase labels", "Сохранить названия этапов")) {
+            settingsPrefs.edit().putString("heat_label", heatLabelInput.text.toString().trim().take(32))
+                .putString("rest_label", restLabelInput.text.toString().trim().take(32)).apply()
+            updateTimer(sessionState.remainingMs)
+            statusLabel.text = tr("Phase labels saved.", "Названия этапов сохранены.")
+        })
         heatInput = numberInput(tr("Heat minutes", "Минуты в парной"), heatMinutes.toString())
         restInput = numberInput(tr("Rest minutes", "Минуты отдыха"), restMinutes.toString())
         roundsInput = numberInput(tr("Rounds", "Заходы"), rounds.toString())
@@ -491,6 +500,43 @@ class MainActivity : Activity() {
             statusLabel.text = tr("Venik activity recorded.", "Использование веника записано.")
             refreshHistory()
         })
+        content.addView(sectionTitle(tr("Appearance, language & accessibility", "Внешний вид, язык и доступность")))
+        content.addView(Switch(this).apply {
+            text = tr("Use Russian language", "Использовать русский язык")
+            isChecked = ru
+            setOnCheckedChangeListener { _, checked ->
+                settingsPrefs.edit().putString("language", if (checked) "ru" else "en").apply()
+                buildScreen(); refreshHistory(); updateTimer(sessionState.remainingMs)
+            }
+        })
+        val themeSpinner = android.widget.Spinner(this)
+        themeSpinner.adapter = android.widget.ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, listOf(tr("Light", "Светлая"), tr("Dark", "Тёмная")))
+        themeSpinner.setSelection(if (darkTheme) 1 else 0)
+        themeSpinner.contentDescription = tr("Colour theme", "Цветовая тема")
+        themeSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
+            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
+                val next = if (position == 1) "dark" else "light"
+                if (settingsPrefs.getString("theme", "light") != next) {
+                    settingsPrefs.edit().putString("theme", next).apply()
+                    buildScreen(); refreshHistory(); updateTimer(sessionState.remainingMs)
+                }
+            }
+        }
+        content.addView(themeSpinner)
+        content.addView(Switch(this).apply {
+            text = tr("Large countdown display", "Крупный таймер")
+            isChecked = settingsPrefs.getBoolean("large_countdown", false)
+            setOnCheckedChangeListener { _, checked ->
+                settingsPrefs.edit().putBoolean("large_countdown", checked).apply()
+                timerLabel.textSize = if (checked) 76f else 54f
+            }
+        })
+        content.addView(Switch(this).apply {
+            text = tr("Haptic feedback for controls", "Тактильный отклик кнопок")
+            isChecked = settingsPrefs.getBoolean("haptics_enabled", true)
+            setOnCheckedChangeListener { _, checked -> settingsPrefs.edit().putBoolean("haptics_enabled", checked).apply() }
+        })
         content.addView(sectionTitle(tr("Display & alert controls", "Экран и громкость сигналов")))
         val displayPrefs = getSharedPreferences("banyatimer_display", MODE_PRIVATE)
         content.addView(Switch(this).apply {
@@ -548,7 +594,11 @@ class MainActivity : Activity() {
     private fun actionButton(text: String, action: () -> Unit) = Button(this).apply {
         this.text = text
         textSize = 13f
-        setOnClickListener { action() }
+        contentDescription = text
+        setOnClickListener {
+            if (settingsPrefs.getBoolean("haptics_enabled", true)) performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
+            action()
+        }
     }
 
     private fun saveManualObservation(kind: String, input: EditText, source: String) {
