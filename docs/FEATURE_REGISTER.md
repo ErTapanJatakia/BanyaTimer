@@ -43,8 +43,8 @@
 | BT-020 | Session Completion Summary | Present a concise recap when a session is completed. | P2 | **80%** ▰▰▰▰▰▰▰▰▱▱ Completion status, configured rounds and elapsed minutes shown after PR #8 merge; richer session metrics pending
 | BT-021 | Audio Alerts | Play sound alerts at phase transitions and timer completion. | P1 | **80%** ▰▰▰▰▰▰▰▰▱▱ Configurable system-notification sound for phase and completion alerts; physical channel/device QA pending
 | BT-022 | Vibration Alerts | Use device vibration for phase transitions and timer completion, where supported. | P2 | **80%** ▰▰▰▰▰▰▰▰▱▱ Configurable notification-channel vibration for phase and completion alerts; physical QA pending
-| BT-023 | Custom Alert Sounds | Let users choose among available alert sounds. | P3 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
-| BT-024 | Voice Announcements | Announce phase changes and remaining time using on-device text-to-speech. | P3 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
+| BT-023 | Custom Alert Sounds | Let users choose among available alert sounds. | P3 | **75%** ▰▰▰▰▰▰▰▱▱▱ System notification-sound picker, persisted selection and channel identity update; device/channel QA pending |
+| BT-024 | Voice Announcements | Announce phase changes and remaining time using on-device text-to-speech. | P3 | **60%** ▰▰▰▰▰▰▱▱▱▱ Optional English/Russian system TTS announcements for phase changes and completion; engine/language availability and device QA pending |
 | BT-025 | Background Notifications | Deliver timer alerts when the app is not in the foreground. | P1 | **80%** ▰▰▰▰▰▰▰▰▱▱ Alarm-receiver notifications for phase transitions/completion with Android 13+ permission flow; device/OEM validation pending
 | BT-026 | Screen Wake Control | Let users choose whether the display stays awake during an active session. | P2 | **80%** ▰▰▰▰▰▰▰▰▱▱ Optional keep-screen-awake setting while timer runs; phone/tablet behaviour QA pending
 | BT-027 | Notification Controls | Provide user controls for notification categories and alert behaviour. | P2 | **70%** ▰▰▰▰▰▰▰▱▱▱ In-app toggles for notifications, reminders, sound and vibration; Android channel override/permission QA pending
@@ -66,8 +66,8 @@
 | BT-043 | Language Persistence | Remember the user's selected language across app restarts. | P1 | **90%** ▰▰▰▰▰▰▰▰▰▱ Explicit English/Russian selection persisted locally and applied on screen rebuild; language QA remains
 | BT-044 | Custom Timer Labels | Allow users to customise labels for phases or rounds. | P3 | **75%** ▰▰▰▰▰▰▰▱▱▱ User-defined heat/rest labels persisted locally and displayed in phase header; validation/QA remains
 | BT-045 | Haptic Interaction | Add optional tactile feedback to important interactions. | P3 | **70%** ▰▰▰▰▰▰▰▱▱▱ Optional haptic feedback for action controls via Android view feedback; device QA remains
-| BT-046 | Accessibility Improvements | Improve screen-reader support, contrast, scalable text and accessible controls. | P1 | **45%** ▰▰▰▰▱▱▱▱▱▱ Countdown accessibility metadata/live region and control descriptions; broader TalkBack/contrast/scaling audit remains
-| BT-047 | Tablet Optimisation | Adapt layouts and controls for tablet-sized screens and orientations. | P1 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed; physical QA pending |
+| BT-046 | Accessibility Improvements | Improve screen-reader support, contrast, scalable text and accessible controls. | P1 | **65%** ▰▰▰▰▰▰▱▱▱▱ Polite status live region, no per-second countdown announcements, 48dp control targets, descriptions and scalable text; TalkBack/contrast QA pending
+| BT-047 | Tablet Optimisation | Adapt layouts and controls for tablet-sized screens and orientations. | P1 | **60%** ▰▰▰▰▰▰▱▱▱▱ Adaptive centered content width capped at 760dp on large screens; orientation and physical tablet QA pending |
 | BT-048 | Large Countdown Display | Provide a highly legible countdown display for at-a-glance viewing. | P1 | **75%** ▰▰▰▰▰▰▰▱▱▱ Optional large countdown display with saved preference; device QA remains
 | BT-049 | Offline Operation | Keep core timer and local-history functionality usable without an internet connection. | P0 | **100%** ▰▰▰▰▰▰▰▰▰▰ Implemented baseline |
 | BT-050 | Local Database Management / SQLite | Store session history in a local SQLite database. | P0 | **100%** ▰▰▰▰▰▰▰▰▰▰ Implemented baseline |

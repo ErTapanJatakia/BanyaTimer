@@ -353,6 +353,7 @@ class MainActivity : Activity() {
     private lateinit var restLabelInput: EditText
     private val EXPORT_REQUEST = 6101
     private val RESTORE_REQUEST = 6102
+    private val RINGTONE_REQUEST = 6103
 
     private val sessionPrefs by lazy { getSharedPreferences("banyatimer_session", MODE_PRIVATE) }
 
@@ -370,8 +371,10 @@ class MainActivity : Activity() {
     }
 
     private fun buildScreen() {
+        val largeScreen = resources.configuration.smallestScreenWidthDp >= 600
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
             setPadding(20, 18, 20, 18)
             setBackgroundColor(backgroundColor)
         }
@@ -381,7 +384,12 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_HORIZONTAL
         }
         scroll.addView(content)
-        root.addView(scroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        val scrollWidth = if (largeScreen) (resources.configuration.screenWidthDp - 40).coerceAtMost(760) else ViewGroup.LayoutParams.MATCH_PARENT
+        val scrollParams = LinearLayout.LayoutParams(
+            if (scrollWidth == ViewGroup.LayoutParams.MATCH_PARENT) scrollWidth else (scrollWidth * resources.displayMetrics.density).toInt(),
+            0, 1f
+        )
+        root.addView(scroll, scrollParams)
         setContentView(root)
 
         content.addView(TextView(this).apply { text = tr("BanyaTimer", "БаняТаймер"); textSize = 30f; setTextColor(accentColor); gravity = Gravity.CENTER; setPadding(0, 8, 0, 4) })
@@ -393,10 +401,17 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER; setPadding(0, 4, 0, 18); setTextColor(primaryTextColor)
             contentDescription = tr("Session countdown", "Обратный отсчёт сеанса")
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
-            if (Build.VERSION.SDK_INT >= 19) accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+            if (Build.VERSION.SDK_INT >= 19) accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_NONE
         }
         content.addView(timerLabel)
-        statusLabel = TextView(this).apply { textSize = 16f; gravity = Gravity.CENTER; setPadding(0, 0, 0, 14); setTextColor(secondaryTextColor) }
+        statusLabel = TextView(this).apply {
+            textSize = 16f
+            gravity = Gravity.CENTER
+            setPadding(0, 0, 0, 14)
+            setTextColor(secondaryTextColor)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+            if (Build.VERSION.SDK_INT >= 19) accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+        }
         content.addView(statusLabel)
 
         val controls = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
@@ -525,6 +540,27 @@ class MainActivity : Activity() {
             text = tr("Vibration alerts", "Вибросигналы")
             isChecked = alertPrefs.getBoolean("vibration_enabled", true)
             setOnCheckedChangeListener { _, checked -> alertPrefs.edit().putBoolean("vibration_enabled", checked).apply() }
+        })
+        content.addView(Switch(this).apply {
+            text = tr("Voice announcements", "Голосовые объявления")
+            isChecked = alertPrefs.getBoolean("voice_enabled", false)
+            setOnCheckedChangeListener { _, checked -> alertPrefs.edit().putBoolean("voice_enabled", checked).apply() }
+        })
+        content.addView(actionButton(tr("Choose notification sound", "Выбрать звук уведомления")) {
+            val picker = Intent(android.media.RingtoneManager.ACTION_RINGTONE_PICKER).apply {
+                putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_TYPE, android.media.RingtoneManager.TYPE_NOTIFICATION)
+                putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_TITLE, tr("Choose BanyaTimer alert sound", "Выберите звук BanyaTimer"))
+                putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
+                putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
+                val existing = alertPrefs.getString("custom_sound_uri", null)
+                if (existing != null) putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, android.net.Uri.parse(existing))
+            }
+            try { startActivityForResult(picker, RINGTONE_REQUEST) }
+            catch (_: Exception) { statusLabel.text = tr("The system sound picker is unavailable.", "Системный выбор звука недоступен.") }
+        })
+        content.addView(actionButton(tr("Use default notification sound", "Использовать стандартный звук")) {
+            alertPrefs.edit().remove("custom_sound_uri").apply()
+            statusLabel.text = tr("Default notification sound selected.", "Выбран стандартный звук уведомлений.")
         })
         content.addView(actionButton(tr("Enable notification permission", "Разрешить уведомления")) {
             if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED) {
@@ -691,6 +727,7 @@ class MainActivity : Activity() {
     private fun actionButton(text: String, action: () -> Unit) = Button(this).apply {
         this.text = text
         textSize = 13f
+        minHeight = (48 * resources.displayMetrics.density).toInt()
         contentDescription = text
         setOnClickListener {
             if (settingsPrefs.getBoolean("haptics_enabled", true)) performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
@@ -1019,6 +1056,16 @@ class MainActivity : Activity() {
     @Deprecated("Legacy activity result API retained for broad Android compatibility")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == RINGTONE_REQUEST) {
+            if (resultCode == RESULT_OK) {
+                @Suppress("DEPRECATION")
+                val selected = data?.getParcelableExtra<android.net.Uri>(android.media.RingtoneManager.EXTRA_RINGTONE_PICKED_URI)
+                val prefs = getSharedPreferences("banyatimer_alerts", MODE_PRIVATE)
+                if (selected == null) prefs.edit().remove("custom_sound_uri").apply()
+                else prefs.edit().putString("custom_sound_uri", selected.toString()).apply()
+                statusLabel.text = tr("Alert sound selection saved. Android may require reopening notification settings for an existing channel.", "Выбор звука сохранён. Для существующего канала может потребоваться повторно открыть настройки уведомлений Android.")
+            } else statusLabel.text = tr("Sound selection cancelled.", "Выбор звука отменён.")
+        }
         if (requestCode == RESTORE_REQUEST) {
             if (resultCode == RESULT_OK && data?.data != null) {
                 try {
@@ -1047,6 +1094,17 @@ class MainActivity : Activity() {
         val enabled = getSharedPreferences("banyatimer_display", MODE_PRIVATE).getBoolean("keep_awake", true)
         if (enabled && sessionState.isRunning) window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         else window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+    }
+
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (::statusLabel.isInitialized) {
+            buildScreen()
+            refreshHistory()
+            updateTimer(SessionClock.remainingMs(sessionState, System.currentTimeMillis()))
+            statusLabel.text = phaseStatus()
+            updateKeepScreenOn()
+        }
     }
 
     override fun onPause() {
