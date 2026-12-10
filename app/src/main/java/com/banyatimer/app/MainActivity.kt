@@ -184,6 +184,7 @@ class MainActivity : Activity() {
             if (sessionState.isRunning) startTicker() else finishSession()
             return
         }
+        TimerAlarmScheduler.schedule(this, sessionState.deadlineEpochMs)
         timer = object : CountDownTimer(remaining, 1000L) {
             override fun onTick(millisUntilFinished: Long) {
                 sessionState = sessionState.copy(remainingMs = millisUntilFinished)
