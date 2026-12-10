@@ -89,6 +89,14 @@ private class SessionStore(activity: Activity) : SQLiteOpenHelper(activity, "ban
         }
         return rows
     }
+    fun calendarDays(): List<String> {
+        val rows = mutableListOf<String>()
+        readableDatabase.rawQuery(
+            "SELECT strftime('%Y-%m-%d', started_at / 1000, 'unixepoch', 'localtime'), COUNT(*) FROM sessions GROUP BY 1 ORDER BY 1 DESC LIMIT 90",
+            null
+        ).use { c -> while (c.moveToNext()) rows += "${c.getString(0)} · ${c.getInt(1)} sessions" }
+        return rows
+    }
     fun analytics(): String {
         val db = readableDatabase
         fun scalar(sql: String, args: Array<String>? = null): Long =
@@ -324,6 +332,8 @@ class MainActivity : Activity() {
         content.addView(analyticsLabel)
         content.addView(actionButton(tr("Refresh statistics", "Обновить статистику")) { analyticsLabel.text = store.analytics() })
         content.addView(sectionTitle(tr("Recent sessions & calendar", "Последние сеансы и календарь")))
+        val calendarLabel = TextView(this).apply { textSize = 13f; setTextColor(0xFF604A41.toInt()); text = store.calendarDays().joinToString("\\n").ifBlank { tr("No calendar entries yet.", "Записей календаря пока нет.") } }
+        content.addView(calendarLabel)
         val searchInput = EditText(this).apply { hint = tr("Search by date timestamp or round count", "Поиск по дате или числу заходов"); setSingleLine(true); textSize = 14f }
         content.addView(searchInput)
         content.addView(actionButton(tr("Search sessions", "Найти сеансы")) { refreshHistory(searchInput.text.toString()) })
