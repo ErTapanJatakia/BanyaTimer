@@ -1,0 +1,63 @@
+# BanyaTimer Privacy & Local Data Notice
+
+**App:** BanyaTimer for Android  
+**Version:** V1.0.0 (version code 1)  
+**Owner:** Er. Tapan Jatakia  
+**Licence:** All Rights Reserved
+
+## 1. Privacy approach
+
+BanyaTimer is designed to work offline without an account. The app does not require registration and does not include advertising, third-party analytics, behavioural tracking, or a cloud account. Core timer operation and session history remain on the device.
+
+The app does not intentionally transmit session records, journal entries, temperature readings, humidity readings, saved profiles, or device diagnostics to the app owner or a remote service.
+
+## 2. Data stored on the device
+
+Depending on the features used, BanyaTimer may store:
+
+- Timer preferences, heat/rest durations, round count, language, appearance, display and alert preferences.
+- Saved reusable session profiles.
+- Completed session timestamps and configured/completed round counts.
+- User-entered session notes, venik activity, temperature and humidity observations.
+- Round/phase completion and skip events.
+- App state needed to restore an active countdown after process termination or device reboot.
+
+Session history and observations are stored in the app's private SQLite database. Preferences and profile settings are stored in Android app-private preferences. The app does not request access to contacts, photos, microphone, camera, precise location, or call logs.
+
+## 3. Permissions and device capabilities
+
+The Android manifest and runtime flows use these capabilities:
+
+- **Receive boot completed:** re-arms the local timer alarm after device restart so an active countdown can be reconciled.
+- **Post notifications:** optional on Android 13 and newer; used for timer and reminder notifications. Users can deny or disable notifications in Android settings. Timer timing remains local.
+- **Vibrate:** used for configured alert vibration and optional tactile control feedback.
+- **Built-in ambient-temperature sensor:** queried only when Android reports a genuine ambient-temperature sensor. No permission is requested for this sensor path. Manual temperature entry remains available when the sensor is absent.
+- **Battery optimisation and alarm capability checks:** read-only diagnostics used to explain possible background-delivery limitations; they do not change system settings or request exemption automatically.
+
+BanyaTimer does not treat battery, CPU, GPU, charging, or other internal device thermal readings as room temperature. Do not leave a phone or tablet inside a hot steam room to obtain readings; use a purpose-built thermometer for sustained monitoring.
+
+## 4. Backup, export, restore and deletion
+
+Users can explicitly export session data as CSV or JSON, create a versioned local JSON backup, and restore a compatible backup through Android's document picker. The selected destination and any subsequent sharing are controlled by the user and Android's document provider.
+
+Restore replaces current session records, observations, and round events after an explicit confirmation. Users should export a backup first if they need to retain existing data.
+
+The in-app clear-history action deletes session records, observations, and round events from the local database after confirmation. It does not represent deletion of files that the user previously exported or shared. Android's app-info screen can be used to clear all app data or uninstall the app.
+
+## 5. Storage protection and retention
+
+Data is held within Android's private application storage and is not intentionally shared with other apps by BanyaTimer. The database and preferences are not currently described as end-to-end encrypted or separately encrypted by an app-managed key. Users should protect device access with Android's screen-lock and device-security controls.
+
+Session records remain until the user clears them, clears app data, or uninstalls the app. Exported files remain wherever the user chose to save or share them and are outside the app's deletion control.
+
+## 6. Network and third parties
+
+The current app does not require internet access for its core features and does not include a remote account, cloud database, ad network, or analytics SDK. Android system components and the document provider selected by the user may operate under their own platform or provider privacy terms when the user invokes those functions.
+
+## 7. Changes and contact
+
+This notice may be updated when app functionality, permissions, or data handling changes. For privacy questions about BanyaTimer, contact the app owner through the contact channel published with the official app listing.
+
+---
+
+This document describes the current V1 implementation. It is not a claim that the app has completed independent privacy, legal, or store-review certification.
