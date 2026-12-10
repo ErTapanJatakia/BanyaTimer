@@ -17,7 +17,7 @@ class SessionCompletionStatsFormatterTest {
 
     @Test fun formatsJournalAndPhaseEventsInRussian() {
         assertEquals(
-            "Записей в журнале: 2 · 4 событий этапов (4 завершено)",
+            "Записей журнала: 2 · Событий этапов: 4 (4 завершено)",
             SessionCompletionStatsFormatter.format(SessionCompletionStats(2, 4, 4, 0), true)
         )
     }
