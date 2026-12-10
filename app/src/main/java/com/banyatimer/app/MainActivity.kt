@@ -220,6 +220,12 @@ class MainActivity : Activity() {
                 startTicker()
             } else if (before.isRunning && sessionState.remainingMs == 0L) {
                 finishSession()
+            } else if (before.isRunning) {
+                statusLabel.text = tr(
+                    "Timer paused because saved timing data was invalid. Please resume.",
+                    "Таймер приостановлен из-за некорректных сохранённых данных. Возобновите его."
+                )
+                updateTimer(sessionState.remainingMs)
             }
         } else {
             updateTimer(sessionState.remainingMs)
