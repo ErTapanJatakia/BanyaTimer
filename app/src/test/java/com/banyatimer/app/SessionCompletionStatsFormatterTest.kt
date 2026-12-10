@@ -10,7 +10,7 @@ class SessionCompletionStatsFormatterTest {
 
     @Test fun formatsJournalAndPhaseEventsInEnglish() {
         assertEquals(
-            "Journal entries: 3 · 6 phase events (5 completed, 1 skipped)",
+            "Journal entries: 3 · Phase events: 6 (5 completed, 1 skipped)",
             SessionCompletionStatsFormatter.format(SessionCompletionStats(3, 6, 5, 1), false)
         )
     }
@@ -24,7 +24,7 @@ class SessionCompletionStatsFormatterTest {
 
     @Test fun reportsSkippedPhasesWithoutJournalEntries() {
         assertEquals(
-            "2 phase events (1 completed, 1 skipped)",
+            "Phase events: 2 (1 completed, 1 skipped)",
             SessionCompletionStatsFormatter.format(SessionCompletionStats(0, 2, 1, 1), false)
         )
     }
