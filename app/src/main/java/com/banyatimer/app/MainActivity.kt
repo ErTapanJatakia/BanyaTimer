@@ -5,6 +5,10 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import android.os.Bundle
 import android.os.CountDownTimer
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.Button
@@ -21,6 +25,8 @@ private class SessionStore(activity: Activity) : SQLiteOpenHelper(activity, "ban
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE sessions(id INTEGER PRIMARY KEY AUTOINCREMENT, started_at INTEGER NOT NULL, heat_minutes INTEGER NOT NULL, rest_minutes INTEGER NOT NULL, rounds INTEGER NOT NULL, completed_rounds INTEGER NOT NULL, completion_key TEXT)")
         db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS idx_sessions_completion_key ON sessions(completion_key)")
+        db.execSQL("CREATE TABLE IF NOT EXISTS session_observations (id INTEGER PRIMARY KEY AUTOINCREMENT, session_started_at INTEGER, recorded_at INTEGER NOT NULL, kind TEXT NOT NULL, value_text TEXT NOT NULL, source TEXT NOT NULL)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_observations_session_time ON session_observations(session_started_at, recorded_at DESC)")
     }
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         // SQLiteOpenHelper wraps this sequence in a transaction; migrations are additive.
@@ -44,6 +50,27 @@ private class SessionStore(activity: Activity) : SQLiteOpenHelper(activity, "ban
         return writableDatabase.insertWithOnConflict(
             "sessions", null, values, SQLiteDatabase.CONFLICT_IGNORE
         ) != -1L
+    }
+    fun recordObservation(sessionStartedAt: Long?, kind: String, value: String, source: String) {
+        require(kind.isNotBlank() && value.isNotBlank() && source.isNotBlank())
+        val values = android.content.ContentValues().apply {
+            if (sessionStartedAt != null && sessionStartedAt > 0L) put("session_started_at", sessionStartedAt) else putNull("session_started_at")
+            put("recorded_at", System.currentTimeMillis())
+            put("kind", kind)
+            put("value_text", value)
+            put("source", source)
+        }
+        writableDatabase.insertOrThrow("session_observations", null, values)
+    }
+    fun recentObservations(): List<String> {
+        val rows = mutableListOf<String>()
+        readableDatabase.rawQuery("SELECT recorded_at,kind,value_text,source FROM session_observations ORDER BY recorded_at DESC LIMIT 12", null).use { c ->
+            while (c.moveToNext()) {
+                val date = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(c.getLong(0)))
+                rows += date + " · " + c.getString(1) + ": " + c.getString(2) + " (" + c.getString(3) + ")"
+            }
+        }
+        return rows
     }
     fun recent(): List<String> {
         val rows = mutableListOf<String>()
@@ -73,6 +100,10 @@ class MainActivity : Activity() {
     private lateinit var heatInput: EditText
     private lateinit var restInput: EditText
     private lateinit var roundsInput: EditText
+    private lateinit var temperatureInput: EditText
+    private lateinit var humidityInput: EditText
+    private lateinit var notesInput: EditText
+    private var ambientListener: SensorEventListener? = null
 
     private val sessionPrefs by lazy { getSharedPreferences("banyatimer_session", MODE_PRIVATE) }
 
@@ -150,6 +181,54 @@ class MainActivity : Activity() {
             setTextColor(0xFF604A41.toInt())
             setPadding(4, 4, 4, 12)
         })
+        content.addView(sectionTitle(tr("Session environment & journal", "Условия и журнал сеанса")))
+        content.addView(TextView(this).apply { text = tr("Do not keep a phone or tablet in a hot steam room to obtain readings. Use a purpose-built external thermometer for sustained monitoring.", "Не оставляйте телефон или планшет в горячей парной ради измерений. Для постоянного контроля используйте специальный внешний термометр."); textSize = 13f; setTextColor(0xFF755B50.toInt()); setPadding(4, 2, 4, 8) })
+        temperatureInput = numberInput(tr("Temperature °C", "Температура °C"), "")
+        temperatureInput.hint = tr("Temperature °C (manual)", "Температура °C (вручную)")
+        content.addView(temperatureInput)
+        content.addView(actionButton(tr("Save temperature", "Сохранить температуру")) { saveManualObservation("temperature", temperatureInput, "manual") })
+        val sensorManager = getSystemService(SENSOR_SERVICE) as SensorManager
+        val ambientSensor = sensorManager.getDefaultSensor(Sensor.TYPE_AMBIENT_TEMPERATURE)
+        if (ambientSensor != null) {
+            content.addView(actionButton(tr("Read ambient sensor", "Считать датчик температуры")) {
+                val listener = object : SensorEventListener {
+                    override fun onSensorChanged(event: SensorEvent) {
+                        sensorManager.unregisterListener(this)
+                        ambientListener = null
+                        val value = event.values.firstOrNull() ?: return
+                        store.recordObservation(sessionState.startedAtEpochMs.takeIf { it > 0L }, "temperature", String.format(Locale.US, "%.1f °C", value), "built-in ambient sensor")
+                        statusLabel.text = tr(String.format(Locale.US, "Ambient reading saved: %.1f °C", value), String.format(Locale.US, "Показание сохранено: %.1f °C", value))
+                        refreshHistory()
+                    }
+                    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+                }
+                ambientListener = listener
+                sensorManager.registerListener(listener, ambientSensor, SensorManager.SENSOR_DELAY_NORMAL)
+                statusLabel.text = tr("Waiting for ambient sensor…", "Ожидание показаний датчика…")
+            })
+        } else {
+            content.addView(TextView(this).apply { text = tr("No built-in ambient temperature sensor. Manual entry remains available.", "Встроенный датчик температуры воздуха не найден. Ручной ввод доступен."); textSize = 13f })
+        }
+        humidityInput = numberInput(tr("Humidity %", "Влажность %"), "")
+        humidityInput.hint = tr("Humidity % (manual)", "Влажность % (вручную)")
+        content.addView(humidityInput)
+        content.addView(actionButton(tr("Save humidity", "Сохранить влажность")) { saveManualObservation("humidity", humidityInput, "manual") })
+        notesInput = EditText(this).apply { hint = tr("Session notes", "Заметки о сеансе"); minLines = 2; maxLines = 4; textSize = 15f }
+        content.addView(notesInput)
+        content.addView(actionButton(tr("Save note", "Сохранить заметку")) {
+            val note = notesInput.text.toString().trim()
+            if (note.isBlank()) statusLabel.text = tr("Enter a note first.", "Сначала введите заметку.") else {
+                store.recordObservation(sessionState.startedAtEpochMs.takeIf { it > 0L }, "note", note.take(2000), "user")
+                notesInput.text.clear()
+                statusLabel.text = tr("Session note saved.", "Заметка сохранена.")
+                refreshHistory()
+            }
+        })
+        content.addView(actionButton(tr("Record venik use", "Отметить использование веника")) {
+            store.recordObservation(sessionState.startedAtEpochMs.takeIf { it > 0L }, "venik", "used", "user")
+            statusLabel.text = tr("Venik activity recorded.", "Использование веника записано.")
+            refreshHistory()
+        })
         content.addView(sectionTitle(tr("Recent sessions", "Последние сеансы")))
         historyLabel = TextView(this).apply { textSize = 14f; setTextColor(0xFF604A41.toInt()); setPadding(4, 4, 4, 20) }
         content.addView(historyLabel)
@@ -168,6 +247,21 @@ class MainActivity : Activity() {
         this.text = text
         textSize = 13f
         setOnClickListener { action() }
+    }
+
+    private fun saveManualObservation(kind: String, input: EditText, source: String) {
+        val raw = input.text.toString().trim().replace(',', '.')
+        val value = raw.toFloatOrNull()
+        val valid = when (kind) { "temperature" -> value != null && value in -30f..100f; "humidity" -> value != null && value in 0f..100f; else -> false }
+        if (!valid) {
+            statusLabel.text = if (kind == "temperature") tr("Enter a temperature from -30 to 100 °C.", "Введите температуру от -30 до 100 °C.") else tr("Enter humidity from 0 to 100%.", "Введите влажность от 0 до 100%.")
+            return
+        }
+        val unitValue = if (kind == "temperature") raw + " °C" else raw + "%"
+        store.recordObservation(sessionState.startedAtEpochMs.takeIf { it > 0L }, kind, unitValue, source)
+        input.text.clear()
+        statusLabel.text = tr("Reading saved locally.", "Показание сохранено локально.")
+        refreshHistory()
     }
 
     private fun applyPreset(name: String, heat: Int, rest: Int, count: Int) {
@@ -368,6 +462,7 @@ class MainActivity : Activity() {
         timer = null
         TimerAlarmScheduler.cancel(this)
         val completed = sessionState
+        val elapsedMinutes = if (completed.startedAtEpochMs > 0L) ((System.currentTimeMillis() - completed.startedAtEpochMs).coerceAtLeast(0L) / 60_000L) else 0L
         if (completed.startedAtEpochMs > 0L) {
             // Persist intent before SQLite. The unique key makes retries safe after process death.
             sessionPrefs.edit().putBoolean("completion_pending", true).commit()
@@ -386,7 +481,7 @@ class MainActivity : Activity() {
         sessionState = SessionClock.create(heatMinutes, restMinutes, rounds)
         persistSessionState()
         updateTimer(sessionState.remainingMs)
-        statusLabel.text = tr("Session complete. Well done.", "Сеанс завершён. Отлично.")
+        statusLabel.text = tr("Session complete · " + completed.rounds + " rounds · " + elapsedMinutes + " min elapsed.", "Сеанс завершён · заходов: " + completed.rounds + " · прошло " + elapsedMinutes + " мин.")
         refreshHistory()
     }
 
@@ -434,10 +529,14 @@ class MainActivity : Activity() {
 
     private fun refreshHistory() {
         val items = store.recent()
-        historyLabel.text = if (items.isEmpty()) tr("Your completed sessions will appear here.", "Завершённые сеансы появятся здесь.") else items.joinToString("\n")
+        val observations = store.recentObservations()
+        val sessionsText = if (items.isEmpty()) tr("Your completed sessions will appear here.", "Завершённые сеансы появятся здесь.") else items.joinToString("\n")
+        historyLabel.text = sessionsText + if (observations.isEmpty()) "" else "\n\n" + tr("Recent observations", "Последние записи") + "\n" + observations.joinToString("\n")
     }
 
     override fun onPause() {
+        ambientListener?.let { (getSystemService(SENSOR_SERVICE) as SensorManager).unregisterListener(it) }
+        ambientListener = null
         if (::statusLabel.isInitialized) persistSessionState()
         super.onPause()
     }

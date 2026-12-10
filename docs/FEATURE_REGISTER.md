@@ -26,21 +26,21 @@
 | BT-003 | Multi-Round Sessions | Configure the number of heat/rest rounds in a session. | P0 | **100%** ▰▰▰▰▰▰▰▰▰▰ Implemented baseline |
 | BT-004 | Automatic Phase Switching | Automatically transition between configured heat and rest phases. | P0 | **100%** ▰▰▰▰▰▰▰▰▰▰ Implemented baseline |
 | BT-005 | Pause / Resume | Pause and resume a running session without losing timer state. | P1 | **100%** ▰▰▰▰▰▰▰▰▰▰ Start/pause/resume controls and durable remaining-time state implemented; automated coverage merged |
-| BT-006 | Skip Phase | Allow the user to skip the current heat/rest phase. | P2 | **90%** ▰▰▰▰▰▰▰▰▰▱ Implemented in PR #7; running/paused transitions and final-phase completion covered by unit tests; CI pending |
-| BT-007 | Add Extra Round | Add another round to an active session where permitted. | P2 | **90%** ▰▰▰▰▰▰▰▰▰▱ Implemented in PR #7 with 12-round cap and regression tests; CI pending |
-| BT-008 | Session Presets | Save reusable combinations of heat duration, rest duration and rounds. | P1 | **80%** ▰▰▰▰▰▰▰▰▱▱ Device-local custom preset save/load implemented in PR #7; CI pending |
-| BT-009 | Quick Start | Start a session quickly using a saved or default configuration. | P2 | **80%** ▰▰▰▰▰▰▰▰▱▱ One-tap quick-start action implemented in PR #7; CI pending |
+| BT-006 | Skip Phase | Allow the user to skip the current heat/rest phase. | P2 | **100%** ▰▰▰▰▰▰▰▰▰▰ PR #7 merged; CI passed; physical interaction QA pending |
+| BT-007 | Add Extra Round | Add another round to an active session where permitted. | P2 | **100%** ▰▰▰▰▰▰▰▰▰▰ PR #7 merged; CI passed; physical interaction QA pending |
+| BT-008 | Session Presets | Save reusable combinations of heat duration, rest duration and rounds. | P1 | **100%** ▰▰▰▰▰▰▰▰▰▰ Built-in modes and device-local custom preset save/load merged in PR #7; CI passed |
+| BT-009 | Quick Start | Start a session quickly using a saved or default configuration. | P2 | **100%** ▰▰▰▰▰▰▰▰▰▰ One-tap quick-start action merged in PR #7; CI passed |
 | BT-010 | Countdown Recovery | Restore accurate timer phase, elapsed time and remaining duration after backgrounding or process termination. | P0 | **100%** ▰▰▰▰▰▰▰▰▰▰ Durable deadline recovery and invalid-deadline fail-safe merged; CI passed; physical process-death QA pending |
-| BT-011 | Traditional Banya Mode | Provide a dedicated traditional banya session configuration. | P1 | **90%** ▰▰▰▰▰▰▰▰▰▱ Traditional 10/5/3 preset implemented in PR #7; CI pending |
-| BT-012 | Gentle Session Mode | Offer shorter, configurable intervals for a gentler session format. | P2 | **90%** ▰▰▰▰▰▰▰▰▰▱ Gentle 6/4/2 preset implemented in PR #7; CI pending |
-| BT-013 | Extended Session Mode | Offer longer, configurable intervals for users who choose them. | P3 | **90%** ▰▰▰▰▰▰▰▰▰▱ Extended 15/8/4 preset implemented in PR #7; CI pending |
-| BT-014 | Temperature Recording — Manual, Device Sensor & External Thermometer | Record banya temperature by manual user entry; optionally capture readings from a genuine built-in ambient-temperature sensor when the device has one and the user enables it; and keep the architecture open for compatible external Bluetooth thermometers. Store timestamp, value, session/round association and source label. Never substitute battery or processor temperature for ambient temperature. Show sensor-unavailable states clearly; manual entry remains available on every device. | P1 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed; feasibility assessed, implementation not started |
-| BT-015 | Humidity Log | Allow manual recording of banya humidity, with timestamp and session association. | P2 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
-| BT-016 | Session Notes | Let users attach observations or notes to a session or individual round. | P2 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
-| BT-017 | Venik Session Tracking | Record venik use/activity within a session. | P2 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
+| BT-011 | Traditional Banya Mode | Provide a dedicated traditional banya session configuration. | P1 | **100%** ▰▰▰▰▰▰▰▰▰▰ Traditional 10/5/3 preset merged in PR #7; CI passed |
+| BT-012 | Gentle Session Mode | Offer shorter, configurable intervals for a gentler session format. | P2 | **100%** ▰▰▰▰▰▰▰▰▰▰ Gentle 6/4/2 preset merged in PR #7; CI passed |
+| BT-013 | Extended Session Mode | Offer longer, configurable intervals for users who choose them. | P3 | **100%** ▰▰▰▰▰▰▰▰▰▰ Extended 15/8/4 preset merged in PR #7; CI passed |
+| BT-014 | Temperature Recording — Manual, Device Sensor & External Thermometer | Record banya temperature manually or from a genuine built-in ambient sensor when present; external Bluetooth thermometer integration remains a future extension. Store timestamp, value, session association and source. Never substitute battery or processor temperature for ambient temperature. | P1 | **70%** ▰▰▰▰▰▰▰▱▱▱ Manual °C entry and optional genuine ambient-sensor capture implemented in PR #8; external Bluetooth device support and CI pending |
+| BT-015 | Humidity Log | Allow manual recording of banya humidity, with timestamp and session association. | P2 | **90%** ▰▰▰▰▰▰▰▰▰▱ Manual 0–100% humidity entry, timestamp and session association implemented in PR #8; CI pending |
+| BT-016 | Session Notes | Let users attach observations or notes to a session or individual round. | P2 | **90%** ▰▰▰▰▰▰▰▰▰▱ Local notes journal with timestamp and session association implemented in PR #8; CI pending |
+| BT-017 | Venik Session Tracking | Record venik use/activity within a session. | P2 | **90%** ▰▰▰▰▰▰▰▰▰▱ Venik-use event logging implemented in PR #8; CI pending |
 | BT-018 | Cooling Break Reminders | Provide configurable prompts to take cooling breaks between heat rounds. | P1 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
-| BT-019 | Hydration Guidance & Reminders | Provide hydration guidance and optional reminders during/around sessions. | P1 | **100%** ▰▰▰▰▰▰▰▰▰▰ Existing baseline guidance; reminder enhancements may be scoped separately |
-| BT-020 | Session Completion Summary | Present a concise recap when a session is completed. | P2 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
+| BT-019 | Hydration Guidance & Reminders | Provide hydration guidance and optional reminders during/around sessions. | P1 | **40%** ▰▰▰▰▱▱▱▱▱▱ Static hydration/cooling guidance exists; timed reminders remain unimplemented |
+| BT-020 | Session Completion Summary | Present a concise recap when a session is completed. | P2 | **80%** ▰▰▰▰▰▰▰▰▱▱ Completion status, configured rounds and elapsed minutes shown in PR #8; richer session metrics pending |
 | BT-021 | Audio Alerts | Play sound alerts at phase transitions and timer completion. | P1 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
 | BT-022 | Vibration Alerts | Use device vibration for phase transitions and timer completion, where supported. | P2 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
 | BT-023 | Custom Alert Sounds | Let users choose among available alert sounds. | P3 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |

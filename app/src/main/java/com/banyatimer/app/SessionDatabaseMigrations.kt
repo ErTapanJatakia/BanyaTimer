@@ -5,7 +5,7 @@ package com.banyatimer.app
  * a transaction; statements intentionally preserve every existing session row.
  */
 object SessionDatabaseMigrations {
-    const val VERSION = 3
+    const val VERSION = 4
 
     fun statements(fromVersion: Int, toVersion: Int): List<String> {
         require(fromVersion <= toVersion) { "Database downgrade is not a migration" }
@@ -17,6 +17,10 @@ object SessionDatabaseMigrations {
         if (fromVersion < 3 && toVersion >= 3) {
             statements += "ALTER TABLE sessions ADD COLUMN completion_key TEXT"
             statements += "CREATE UNIQUE INDEX IF NOT EXISTS idx_sessions_completion_key ON sessions(completion_key)"
+        }
+        if (fromVersion < 4 && toVersion >= 4) {
+            statements += "CREATE TABLE IF NOT EXISTS session_observations (id INTEGER PRIMARY KEY AUTOINCREMENT, session_started_at INTEGER, recorded_at INTEGER NOT NULL, kind TEXT NOT NULL, value_text TEXT NOT NULL, source TEXT NOT NULL)"
+            statements += "CREATE INDEX IF NOT EXISTS idx_observations_session_time ON session_observations(session_started_at, recorded_at DESC)"
         }
         return statements
     }
