@@ -5,7 +5,6 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 
 /**
  * Best-effort Doze-compatible phase wake-up. The persisted deadline remains the source
@@ -40,7 +39,6 @@ object TimerAlarmScheduler {
         )
     }
 
-    internal fun isPhaseDeadline(action: String?) = action == ACTION_PHASE_DEADLINE
 }
 
 class TimerAlarmReceiver : BroadcastReceiver() {
