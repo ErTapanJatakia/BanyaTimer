@@ -26,6 +26,39 @@ import java.util.Locale
 import java.util.UUID
 
 internal class SessionStore(context: android.content.Context) : SQLiteOpenHelper(context.applicationContext, "banyatimer.db", null, SessionDatabaseMigrations.VERSION) {
+    private val observationCipher = SecureLocalStorage(
+        context.applicationContext.getSharedPreferences("banyatimer_secure", android.content.Context.MODE_PRIVATE),
+        "banyatimer.observations.v1"
+    )
+
+    init { migratePlaintextObservations() }
+
+    private fun migratePlaintextObservations() {
+        val pending = mutableListOf<Pair<Long, String>>()
+        readableDatabase.rawQuery("SELECT id,value_text FROM session_observations", null).use { cursor ->
+            while (cursor.moveToNext()) {
+                val value = cursor.getString(1)
+                if (!observationCipher.isEncryptedValue(value)) pending += cursor.getLong(0) to value
+            }
+        }
+        if (pending.isEmpty()) return
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            pending.forEach { (id, value) ->
+                val encrypted = observationCipher.encryptValue(value)
+                val values = android.content.ContentValues().apply { put("value_text", encrypted) }
+                check(db.update("session_observations", values, "id = ?", arrayOf(id.toString())) == 1) {
+                    "A journal entry changed during secure migration; existing data was preserved."
+                }
+            }
+            db.setTransactionSuccessful()
+        } finally { db.endTransaction() }
+    }
+
+    private fun observationValue(stored: String): String =
+        if (observationCipher.isEncryptedValue(stored)) observationCipher.decryptValue(stored) else stored
+
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE sessions(id INTEGER PRIMARY KEY AUTOINCREMENT, started_at INTEGER NOT NULL, heat_minutes INTEGER NOT NULL, rest_minutes INTEGER NOT NULL, rounds INTEGER NOT NULL, completed_rounds INTEGER NOT NULL, completion_key TEXT)")
         db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS idx_sessions_completion_key ON sessions(completion_key)")
@@ -63,7 +96,7 @@ internal class SessionStore(context: android.content.Context) : SQLiteOpenHelper
             if (sessionStartedAt != null && sessionStartedAt > 0L) put("session_started_at", sessionStartedAt) else putNull("session_started_at")
             put("recorded_at", System.currentTimeMillis())
             put("kind", kind)
-            put("value_text", value)
+            put("value_text", observationCipher.encryptValue(value))
             put("source", source)
         }
         writableDatabase.insertOrThrow("session_observations", null, values)
@@ -73,7 +106,7 @@ internal class SessionStore(context: android.content.Context) : SQLiteOpenHelper
         readableDatabase.rawQuery("SELECT recorded_at,kind,value_text,source FROM session_observations ORDER BY recorded_at DESC LIMIT 12", null).use { c ->
             while (c.moveToNext()) {
                 val date = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(c.getLong(0)))
-                rows += date + " · " + c.getString(1) + ": " + c.getString(2) + " (" + c.getString(3) + ")"
+                rows += date + " · " + c.getString(1) + ": " + observationValue(c.getString(2)) + " (" + c.getString(3) + ")"
             }
         }
         return rows
@@ -228,7 +261,7 @@ internal class SessionStore(context: android.content.Context) : SQLiteOpenHelper
             while (cur.moveToNext()) observations.put(org.json.JSONObject()
                 .put("session_started_at", if (cur.isNull(0)) org.json.JSONObject.NULL else cur.getLong(0))
                 .put("recorded_at", cur.getLong(1)).put("kind", cur.getString(2))
-                .put("value", cur.getString(3)).put("source", cur.getString(4)))
+                .put("value", observationValue(cur.getString(3))).put("source", cur.getString(4)))
         }
         val events = org.json.JSONArray()
         db.rawQuery("SELECT event_key,session_started_at,round_number,phase,outcome,occurred_at FROM session_round_events ORDER BY occurred_at", null).use { cur ->
@@ -270,7 +303,7 @@ internal class SessionStore(context: android.content.Context) : SQLiteOpenHelper
             require(recorded > 0L && kind.isNotBlank() && value.isNotBlank() && source.isNotBlank()) { "Invalid observation record at index $i" }
             observationRows += android.content.ContentValues().apply {
                 if (item.isNull("session_started_at")) putNull("session_started_at") else put("session_started_at", item.getLong("session_started_at"))
-                put("recorded_at", recorded); put("kind", kind); put("value_text", value); put("source", source)
+                put("recorded_at", recorded); put("kind", kind); put("value_text", observationCipher.encryptValue(value)); put("source", source)
             }
         }
         for (i in 0 until events.length()) {
@@ -311,7 +344,7 @@ internal class SessionStore(context: android.content.Context) : SQLiteOpenHelper
         }
         val observations = mutableListOf<List<String>>()
         db.rawQuery("SELECT session_started_at,recorded_at,kind,value_text,source FROM session_observations ORDER BY recorded_at", null).use { c ->
-            while (c.moveToNext()) observations += (0..4).map { if (c.isNull(it)) "" else c.getString(it) }
+            while (c.moveToNext()) observations += (0..4).map { if (c.isNull(it)) "" else if (it == 3) observationValue(c.getString(it)) else c.getString(it) }
         }
         if (json) {
             fun q(v: String) = "\"" + v.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n").replace("\r", "\\r") + "\""
