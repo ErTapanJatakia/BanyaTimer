@@ -22,7 +22,7 @@ private class SessionStore(activity: Activity) : SQLiteOpenHelper(activity, "ban
     }
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         // SQLiteOpenHelper wraps this sequence in a transaction; migrations are additive.
-        SessionDatabaseMigrations.statements(oldVersion, newVersion).forEach(db::execSQL)
+        SessionDatabaseMigrations.statements(oldVersion, newVersion).forEach { statement -> db.execSQL(statement) }
     }
 
     override fun onDowngrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
