@@ -16,8 +16,12 @@ class AdaptiveLayoutPolicyTest {
         assertEquals(760, AdaptiveLayoutPolicy.contentWidthDp(1280, true))
     }
 
-    @Test fun smallTabletNeverCollapsesBelowUsableContentWidth() {
-        assertEquals(280, AdaptiveLayoutPolicy.contentWidthDp(600, true))
+    @Test fun smallTabletRetainsItsActualUsableWidthAfterGutters() {
+        assertEquals(544, AdaptiveLayoutPolicy.contentWidthDp(600, true))
+    }
+
+    @Test fun mediumTabletUsesGuttersWithoutUnnecessaryMinimumClamp() {
+        assertEquals(344, AdaptiveLayoutPolicy.contentWidthDp(400, true))
     }
 
     @Test fun actionTargetsMeetAccessibleMinimumHeight() {
