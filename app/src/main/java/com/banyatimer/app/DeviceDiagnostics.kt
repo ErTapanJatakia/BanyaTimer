@@ -22,6 +22,12 @@ object DeviceDiagnostics {
         } else true
         val notificationManager = activity.getSystemService(Activity.NOTIFICATION_SERVICE) as NotificationManager
         val notificationEnabled = if (Build.VERSION.SDK_INT >= 24) notificationManager.areNotificationsEnabled() else true
+        val channels = if (Build.VERSION.SDK_INT >= 26) {
+            notificationManager.notificationChannels.filter { it.id.startsWith("banyatimer_alert_") }
+        } else emptyList()
+        val blockedChannels = if (Build.VERSION.SDK_INT >= 26) {
+            channels.count { it.importance == NotificationManager.IMPORTANCE_NONE }
+        } else 0
         val vibratorAvailable = try {
             if (Build.VERSION.SDK_INT >= 31) {
                 (activity.getSystemService(Activity.VIBRATOR_MANAGER_SERVICE) as VibratorManager)
@@ -32,22 +38,39 @@ object DeviceDiagnostics {
         } catch (_: Exception) { false }
         val power = activity.getSystemService(Activity.POWER_SERVICE) as PowerManager
         val batteryExempt = power.isIgnoringBatteryOptimizations(activity.packageName)
+        val batterySaver = power.isPowerSaveMode
+        val deviceIdle = if (Build.VERSION.SDK_INT >= 23) power.isDeviceIdleMode else false
         val alarmManager = activity.getSystemService(Activity.ALARM_SERVICE) as AlarmManager
         val exactAlarmAccess = if (Build.VERSION.SDK_INT >= 31) alarmManager.canScheduleExactAlarms() else true
         val model = listOf(Build.MANUFACTURER, Build.MODEL).filter { it.isNotBlank() }.distinct().joinToString(" ")
+        val metrics = activity.resources.displayMetrics
+        val widthDp = activity.resources.configuration.screenWidthDp
+        val heightDp = activity.resources.configuration.screenHeightDp
+        val appVersion = try {
+            val info = packageManager.getPackageInfo(activity.packageName, 0)
+            if (Build.VERSION.SDK_INT >= 28) info.longVersionCode.toString() else @Suppress("DEPRECATION") info.versionCode.toString()
+        } catch (_: Exception) { "Unknown" }
         return buildString {
             appendLine("Device compatibility")
             appendLine("Device: ${model.ifBlank { "Unknown" }}")
             appendLine("Android: ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
+            appendLine("BanyaTimer version code: $appVersion")
+            appendLine("Display: ${metrics.widthPixels}×${metrics.heightPixels} px · ${widthDp}×${heightDp} dp · ${metrics.densityDpi} dpi")
             appendLine("Minimum supported Android: 6.0 (API 23)")
             appendLine("Ambient temperature sensor: ${if (ambient) "Available" else "Not available — manual entry remains supported"}")
             appendLine("Notifications permission: ${if (notifications) "Granted or not required" else "Not granted"}")
             appendLine("App notifications enabled: ${if (notificationEnabled) "Yes" else "No"}")
+            if (Build.VERSION.SDK_INT >= 26) {
+                appendLine("BanyaTimer alert channels: ${channels.size} found · ${blockedChannels} blocked")
+            }
             appendLine("Vibration hardware: ${if (vibratorAvailable) "Available" else "Not detected"}")
+            appendLine("Battery saver: ${if (batterySaver) "Active" else "Inactive"}")
+            appendLine("Doze idle state: ${if (deviceIdle) "Active now" else "Not active now"}")
             appendLine("Battery optimisation exemption: ${if (batteryExempt) "Granted" else "Not granted; Android may restrict background delivery"}")
             appendLine("Exact alarm access: ${if (exactAlarmAccess) "Available or not required" else "Not granted; BanyaTimer uses inexact-compatible alarms"}")
             appendLine()
-            appendLine("This report is informational. Device manufacturers may apply additional background restrictions.")
+            appendLine("This report is informational. Power and notification states can change after the report is generated.")
+            appendLine("Device manufacturers may apply additional background restrictions.")
             append("A purpose-built thermometer is preferred for sustained banya temperature monitoring; do not leave this device in a hot steam room.")
         }
     }
