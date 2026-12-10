@@ -54,21 +54,21 @@
 | BT-031 | Weekly Statistics | Show aggregated session activity by week. | P3 | **75%** ▰▰▰▰▰▰▰▱▱▱ Seven-day session aggregation implemented
 | BT-032 | Monthly Statistics | Show aggregated session activity by month. | P3 | **75%** ▰▰▰▰▰▰▰▱▱▱ Thirty-day session aggregation implemented
 | BT-033 | Round-by-Round History | Preserve and display the details of each round within a session. | P2 | **75%** ▰▰▰▰▰▰▰▱▱▱ Schema v5 phase-event journal, completed/skipped events, idempotent event keys, alarm/process-recovery catch-up and local history view implemented; CI pending
-| BT-034 | Session Calendar | Display session history in a calendar view. | P3 | **40%** ▰▰▰▰▱▱▱▱▱▱ Chronological local session dates grouped by day; month-grid calendar view remains
+| BT-034 | Session Calendar | Display session history in a calendar view. | P3 | **85%** ▰▰▰▰▰▰▰▰▱▱ Interactive Android month calendar with per-day session lookup; month summaries and QA remain
 | BT-035 | Session Search | Search and filter saved sessions. | P3 | **70%** ▰▰▰▰▰▰▰▱▱▱ Local search by timestamp fragment or round count
 | BT-036 | Session Export CSV/JSON | Export selected session data in portable CSV and JSON formats. | P2 | **80%** ▰▰▰▰▰▰▰▰▱▱ CSV/JSON export of sessions and observations via Android document picker
 | BT-037 | Session Reports | Generate readable summaries of historical session activity. | P3 | **60%** ▰▰▰▰▰▰▱▱▱▱ Local report with session totals, phase-event/journal counts and latest-session summary; CI pending
 | BT-038 | Personal Records | Highlight user-defined or automatically calculated personal session records. | P3 | **60%** ▰▰▰▰▰▰▱▱▱▱ Automatic records for completed rounds and configured phase/session durations; CI pending
-| BT-039 | Light Theme | Provide a light appearance option. | P2 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
-| BT-040 | Dark Theme | Provide a dark appearance option suitable for low-light environments. | P1 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
-| BT-041 | Multiple Colour Themes | Offer additional user-selectable colour schemes. | P3 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
+| BT-039 | Light Theme | Provide a light appearance option. | P2 | **80%** ▰▰▰▰▰▰▰▰▱▱ Persistent light appearance theme; UI-wide visual audit remains
+| BT-040 | Dark Theme | Provide a dark appearance option suitable for low-light environments. | P1 | **80%** ▰▰▰▰▰▰▰▰▱▱ Persistent dark appearance theme; UI-wide visual audit remains
+| BT-041 | Multiple Colour Themes | Offer additional user-selectable colour schemes. | P3 | **65%** ▰▰▰▰▰▰▱▱▱▱ Light, dark and forest colour palettes; broader customisation remains
 | BT-042 | English/Russian Localisation | Provide English and Russian user-interface strings. | P0 | **100%** ▰▰▰▰▰▰▰▰▰▰ Implemented baseline |
-| BT-043 | Language Persistence | Remember the user's selected language across app restarts. | P1 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed; persistence not yet independently verified |
-| BT-044 | Custom Timer Labels | Allow users to customise labels for phases or rounds. | P3 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
-| BT-045 | Haptic Interaction | Add optional tactile feedback to important interactions. | P3 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
-| BT-046 | Accessibility Improvements | Improve screen-reader support, contrast, scalable text and accessible controls. | P1 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
+| BT-043 | Language Persistence | Remember the user's selected language across app restarts. | P1 | **90%** ▰▰▰▰▰▰▰▰▰▱ Explicit English/Russian selection persisted locally and applied on screen rebuild; language QA remains
+| BT-044 | Custom Timer Labels | Allow users to customise labels for phases or rounds. | P3 | **75%** ▰▰▰▰▰▰▰▱▱▱ User-defined heat/rest labels persisted locally and displayed in phase header; validation/QA remains
+| BT-045 | Haptic Interaction | Add optional tactile feedback to important interactions. | P3 | **70%** ▰▰▰▰▰▰▰▱▱▱ Optional haptic feedback for action controls via Android view feedback; device QA remains
+| BT-046 | Accessibility Improvements | Improve screen-reader support, contrast, scalable text and accessible controls. | P1 | **45%** ▰▰▰▰▱▱▱▱▱▱ Countdown accessibility metadata/live region and control descriptions; broader TalkBack/contrast/scaling audit remains
 | BT-047 | Tablet Optimisation | Adapt layouts and controls for tablet-sized screens and orientations. | P1 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed; physical QA pending |
-| BT-048 | Large Countdown Display | Provide a highly legible countdown display for at-a-glance viewing. | P1 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
+| BT-048 | Large Countdown Display | Provide a highly legible countdown display for at-a-glance viewing. | P1 | **75%** ▰▰▰▰▰▰▰▱▱▱ Optional large countdown display with saved preference; device QA remains
 | BT-049 | Offline Operation | Keep core timer and local-history functionality usable without an internet connection. | P0 | **100%** ▰▰▰▰▰▰▰▰▰▰ Implemented baseline |
 | BT-050 | Local Database Management / SQLite | Store session history in a local SQLite database. | P0 | **100%** ▰▰▰▰▰▰▰▰▰▰ Implemented baseline |
 | BT-051 | Local Data Backup | Allow users to create a local backup of app data. | P1 | **75%** ▰▰▰▰▰▰▰▱▱▱ Local versioned JSON backup of sessions, observations and round events via Android document picker; CI pending
@@ -84,7 +84,7 @@
 | BT-061 | Multiple Preset Profiles | Maintain separate reusable profiles for different users or session preferences. | P2 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
 | BT-062 | Guided Session Mode | Guide users through configured phases with contextual prompts. | P2 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
 | BT-063 | Custom Session Builder | Build, name and save custom multi-phase session sequences. | P2 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
-| BT-064 | Session Comparison | Compare selected historical sessions using recorded metrics. | P3 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
+| BT-064 | Session Comparison | Compare selected historical sessions using recorded metrics. | P3 | **60%** ▰▰▰▰▰▰▱▱▱▱ Compare completed-round and planned-minute totals for the two latest sessions; richer comparison remains
 | BT-065 | Device Compatibility Diagnostics | Report relevant device capabilities and app compatibility limitations. | P1 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
 | BT-066 | Secure Local Storage | Apply appropriate safeguards to locally stored user/session data. | P1 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
 | BT-067 | Database Migration Safety | Make schema upgrades safe, validated and recoverable. | P0 | **100%** ▰▰▰▰▰▰▰▰▰▰ Versioned additive SQLite migrations through schema v5, transaction-backed upgrade, unique completion-key index, downgrade/future-version rejection and regression tests merged; CI passing |
