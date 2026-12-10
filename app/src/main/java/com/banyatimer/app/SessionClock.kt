@@ -50,7 +50,17 @@ object SessionClock {
      * than from "now", preventing accumulated drift after delayed process restoration.
      */
     fun reconcile(state: SessionState, nowEpochMs: Long): SessionState {
-        if (!state.isRunning || state.deadlineEpochMs <= 0L) return state
+        if (!state.isRunning) return state
+        if (state.deadlineEpochMs <= 0L) {
+            // A running state without a valid deadline cannot be counted down safely.
+            // Recover it as paused with the current phase's full duration instead of
+            // allowing a zero-duration ticker to recursively restart forever.
+            return state.copy(
+                isRunning = false,
+                deadlineEpochMs = 0L,
+                remainingMs = phaseDuration(state)
+            )
+        }
         var next = state
         var deadline = state.deadlineEpochMs
         while (next.isRunning && deadline <= nowEpochMs) {
