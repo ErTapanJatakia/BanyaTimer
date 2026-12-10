@@ -97,3 +97,8 @@ Do not change `versionName = "1.0.0"` or `versionCode = 1` until the owner expli
 - [x] Add a confirmation-protected clear-history action that removes sessions, observations and round events transactionally.
 - [ ] CI validation and physical-device interaction QA.
 - [ ] Local backup/restore remains a separate follow-up batch; CSV/JSON export remains available.
+
+- [x] Add local JSON backup for sessions, observations and round events.
+- [x] Add validated JSON restore with schema version, record-count and field-range checks.
+- [x] Replace local records transactionally only after explicit confirmation.
+- [ ] Validate backup/restore on physical phone/tablet, including malformed files, cancellation and large histories.
