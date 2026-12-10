@@ -1,0 +1,7 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:padding="14dp" android:background="#17232B">
+<TextView android:id="@+id/widget_phase" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Ready to start" android:textColor="#FFFFFF" android:textSize="14sp" android:maxLines="1" android:ellipsize="end"/>
+<Chronometer android:id="@+id/widget_countdown" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="--:--" android:textColor="#FFFFFF" android:textSize="30sp" android:textStyle="bold"/>
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:orientation="horizontal">
+<TextView android:id="@+id/widget_toggle" android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1" android:gravity="center" android:text="Start / Resume" android:textColor="#FFFFFF" android:textSize="12sp" android:background="#315B4B"/>
+<TextView android:id="@+id/widget_open" android:layout_width="0dp" android:layout_height="40dp" android:layout_marginStart="8dp" android:layout_weight="1" android:gravity="center" android:text="Open app" android:textColor="#FFFFFF" android:textSize="12sp" android:background="#354B59"/>
+</LinearLayout></LinearLayout>
