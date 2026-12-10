@@ -26,6 +26,7 @@ import java.util.Locale
 import java.util.UUID
 
 internal class SessionStore(context: android.content.Context) : SQLiteOpenHelper(context.applicationContext, "banyatimer.db", null, SessionDatabaseMigrations.VERSION) {
+    private val contextForStorage = context.applicationContext
     private val observationCipher = SecureLocalStorage(
         context.applicationContext.getSharedPreferences("banyatimer_secure", android.content.Context.MODE_PRIVATE),
         "banyatimer.observations.v1"
@@ -251,18 +252,21 @@ internal class SessionStore(context: android.content.Context) : SQLiteOpenHelper
             " min\nLongest configured rest phase: " + scalar("SELECT COALESCE(MAX(rest_minutes),0) FROM sessions") +
             " min\nMost planned session time: " + scalar("SELECT COALESCE(MAX((heat_minutes + rest_minutes) * completed_rounds),0) FROM sessions") + " min"
     }
-    fun compareRecentSessions(): String {
-        val rows = mutableListOf<Triple<Long, Int, Int>>()
-        readableDatabase.rawQuery("SELECT started_at, completed_rounds, (heat_minutes + rest_minutes) * completed_rounds FROM sessions ORDER BY started_at DESC LIMIT 2", null).use { cur ->
-            while (cur.moveToNext()) rows += Triple(cur.getLong(0), cur.getInt(1), cur.getInt(2))
+    fun compareRecentSessions(russian: Boolean = false): String {
+        val rows = mutableListOf<SessionComparisonSnapshot>()
+        readableDatabase.rawQuery(
+            "SELECT started_at, completed_rounds, heat_minutes, rest_minutes FROM sessions ORDER BY started_at DESC LIMIT 2",
+            null
+        ).use { cur ->
+            while (cur.moveToNext()) rows += SessionComparisonSnapshot(
+                startedAtEpochMs = cur.getLong(0),
+                completedRounds = cur.getInt(1),
+                heatMinutes = cur.getInt(2),
+                restMinutes = cur.getInt(3)
+            )
         }
-        if (rows.size < 2) return "Record at least two completed sessions to compare them."
-        val latest = rows[0]; val previous = rows[1]
-        val deltaRounds = latest.second - previous.second
-        val deltaMinutes = latest.third - previous.third
-        val roundText = if (deltaRounds > 0) "+$deltaRounds" else deltaRounds.toString()
-        val minuteText = if (deltaMinutes > 0) "+$deltaMinutes" else deltaMinutes.toString()
-        return "Latest vs previous session\nCompleted rounds: $roundText\nPlanned minutes: $minuteText"
+        if (rows.size < 2) return if (russian) "Для сравнения запишите как минимум два завершённых сеанса." else "Record at least two completed sessions to compare them."
+        return SessionComparisonFormatter.format(rows[0], rows[1], russian)
     }
     fun integrityReport(russian: Boolean = false, activeSessionStartedAt: Long? = null): String {
         val db = readableDatabase
@@ -289,12 +293,26 @@ internal class SessionStore(context: android.content.Context) : SQLiteOpenHelper
             russian
         )
     }
-    fun storageUsage(): String {
-        val db = readableDatabase
-        val pages = db.rawQuery("PRAGMA page_count", null).use { c -> if (c.moveToFirst()) c.getLong(0) else 0L }
-        val size = db.rawQuery("PRAGMA page_size", null).use { c -> if (c.moveToFirst()) c.getLong(0) else 0L }
-        val kb = pages * size / 1024L
-        return if (kb >= 1024L) (kb / 1024L).toString() + " MB (" + kb + " KB)" else kb.toString() + " KB"
+    fun storageUsage(russian: Boolean = false): String {
+        readableDatabase
+        val databaseFile = contextForStorage.getDatabasePath("banyatimer.db")
+        val databaseBytes = databaseFile.length().coerceAtLeast(0L)
+        val walBytes = java.io.File(databaseFile.path + "-wal").length().coerceAtLeast(0L)
+        val shmBytes = java.io.File(databaseFile.path + "-shm").length().coerceAtLeast(0L)
+        val totalBytes = databaseBytes + walBytes + shmBytes
+        val pages = readableDatabase.rawQuery("PRAGMA page_count", null).use { c -> if (c.moveToFirst()) c.getLong(0) else 0L }
+        val pageSize = readableDatabase.rawQuery("PRAGMA page_size", null).use { c -> if (c.moveToFirst()) c.getLong(0) else 0L }
+        val availableBytes = android.os.StatFs(contextForStorage.filesDir.absolutePath).availableBytes
+        fun size(bytes: Long): String = when {
+            bytes >= 1024L * 1024L -> String.format(Locale.ROOT, "%.2f MB", bytes / (1024.0 * 1024.0))
+            bytes >= 1024L -> String.format(Locale.ROOT, "%.1f KB", bytes / 1024.0)
+            else -> "$bytes B"
+        }
+        return if (russian) {
+            "Локальное хранилище SQLite (без настроек и файлов приложения)\nБаза данных: ${size(databaseBytes)}\nЖурнал WAL: ${size(walBytes)}\nОбщий файл БД и журналов: ${size(totalBytes)}\nСтраницы SQLite: $pages × ${size(pageSize)}\nСвободно на разделе данных: ${size(availableBytes)}"
+        } else {
+            "Local SQLite storage (excludes preferences and app files)\nDatabase: ${size(databaseBytes)}\nWAL journal: ${size(walBytes)}\nDatabase + journal footprint: ${size(totalBytes)}\nSQLite pages: $pages × ${size(pageSize)}\nAvailable on data partition: ${size(availableBytes)}"
+        }
     }
     fun backupData(): String {
         val db = readableDatabase
@@ -960,10 +978,10 @@ class MainActivity : Activity() {
         content.addView(actionButton(tr("Restore local backup", "Восстановить резервную копию")) { requestRestore() })
         content.addView(actionButton(tr("Session report", "Отчёт о сеансах")) { showInfo(tr("Session report", "Отчёт о сеансах"), store.sessionReport()) })
         content.addView(actionButton(tr("Personal records", "Личные рекорды")) { showInfo(tr("Personal records", "Личные рекорды"), store.personalRecords()) })
-        content.addView(actionButton(tr("Compare last two sessions", "Сравнить два последних сеанса")) { showInfo(tr("Session comparison", "Сравнение сеансов"), store.compareRecentSessions()) })
+        content.addView(actionButton(tr("Compare last two sessions", "Сравнить два последних сеанса")) { showInfo(tr("Session comparison", "Сравнение сеансов"), store.compareRecentSessions(ru)) })
         content.addView(actionButton(tr("Round-by-round history", "История по заходам")) { showInfo(tr("Round-by-round history", "История по заходам"), store.roundHistory().joinToString("\n").ifBlank { tr("No phase events recorded yet.", "События этапов пока не записаны.") }) })
         content.addView(actionButton(tr("Check database integrity", "Проверить целостность базы")) { showInfo(tr("Database integrity", "Целостность базы"), store.integrityReport(ru, sessionState.startedAtEpochMs.takeIf { it > 0L })) })
-        content.addView(actionButton(tr("Local storage usage", "Использование памяти")) { showInfo(tr("Local storage", "Локальное хранилище"), store.storageUsage()) })
+        content.addView(actionButton(tr("Local storage usage", "Использование памяти")) { showInfo(tr("Local storage", "Локальное хранилище"), store.storageUsage(ru)) })
         content.addView(actionButton(tr("Clear all session data", "Удалить все данные сеансов")) {
             android.app.AlertDialog.Builder(this).setTitle(tr("Clear session data?", "Удалить данные сеансов?"))
                 .setMessage(tr("This permanently deletes session history, round events and journal entries on this device. Export a backup first if you need to keep them.", "Это навсегда удалит историю сеансов, события заходов и записи журнала на этом устройстве. Сначала экспортируйте данные, если хотите их сохранить."))
