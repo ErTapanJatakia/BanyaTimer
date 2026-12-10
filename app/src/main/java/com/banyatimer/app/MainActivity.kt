@@ -91,6 +91,16 @@ internal class SessionStore(context: android.content.Context) : SQLiteOpenHelper
         }
         return rows
     }
+    fun sessionsForDay(startEpochMs: Long, endEpochMs: Long): List<String> {
+        val rows = mutableListOf<String>()
+        readableDatabase.rawQuery("SELECT started_at, completed_rounds, rounds FROM sessions WHERE started_at >= ? AND started_at < ? ORDER BY started_at", arrayOf(startEpochMs.toString(), endEpochMs.toString())).use { cur ->
+            while (cur.moveToNext()) {
+                val time = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(cur.getLong(0)))
+                rows += time + " · " + cur.getInt(1) + "/" + cur.getInt(2) + " rounds"
+            }
+        }
+        return rows
+    }
     fun calendarDays(): List<String> {
         val rows = mutableListOf<String>()
         readableDatabase.rawQuery(
@@ -556,6 +566,17 @@ class MainActivity : Activity() {
         content.addView(sectionTitle(tr("Recent sessions & calendar", "Последние сеансы и календарь")))
         val calendarLabel = TextView(this).apply { textSize = 13f; setTextColor(0xFF604A41.toInt()); text = store.calendarDays().joinToString("\\n").ifBlank { tr("No calendar entries yet.", "Записей календаря пока нет.") } }
         content.addView(calendarLabel)
+        val selectedDayLabel = TextView(this).apply { textSize = 13f; setTextColor(secondaryTextColor); text = tr("Select a date to view sessions.", "Выберите дату, чтобы увидеть сеансы.") }
+        val monthCalendar = android.widget.CalendarView(this)
+        monthCalendar.contentDescription = tr("Session calendar", "Календарь сеансов")
+        monthCalendar.setOnDateChangeListener { _, year, month, day ->
+            val start = java.util.Calendar.getInstance().apply { set(year, month, day, 0, 0, 0); set(java.util.Calendar.MILLISECOND, 0) }
+            val end = (start.clone() as java.util.Calendar).apply { add(java.util.Calendar.DAY_OF_MONTH, 1) }
+            val entries = store.sessionsForDay(start.timeInMillis, end.timeInMillis)
+            selectedDayLabel.text = if (entries.isEmpty()) tr("No sessions on this date.", "В этот день сеансов нет.") else entries.joinToString("\\n")
+        }
+        content.addView(monthCalendar)
+        content.addView(selectedDayLabel)
         val searchInput = EditText(this).apply { hint = tr("Search by date timestamp or round count", "Поиск по дате или числу заходов"); setSingleLine(true); textSize = 14f }
         content.addView(searchInput)
         content.addView(actionButton(tr("Search sessions", "Найти сеансы")) { refreshHistory(searchInput.text.toString()) })
