@@ -25,4 +25,10 @@ internal object DeviceDiagnosticsPolicy {
         false -> "No Android background restriction detected"
         null -> "Not reported on this Android version"
     }
+
+    fun alarmSchedulingSummary(lastSchedulingFailed: Boolean): String = if (lastSchedulingFailed) {
+        "Last alarm scheduling attempt failed; background timer delivery may be delayed"
+    } else {
+        "No alarm scheduling failure recorded"
+    }
 }

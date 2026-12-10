@@ -72,6 +72,8 @@ object DeviceDiagnostics {
             appendLine("Background execution: ${DeviceDiagnosticsPolicy.backgroundRestrictionSummary(backgroundRestricted)}")
             appendLine("Battery optimisation exemption: ${if (batteryExempt) "Granted" else "Not granted; Android may restrict background delivery"}")
             appendLine("Exact alarm access: ${if (exactAlarmAccess) "Available or not required" else "Not granted; BanyaTimer uses inexact-compatible alarms"}")
+            val alarmPrefs = activity.getSharedPreferences("banyatimer_session", Activity.MODE_PRIVATE)
+            appendLine("Alarm scheduling: ${DeviceDiagnosticsPolicy.alarmSchedulingSummary(alarmPrefs.getBoolean("alarm_schedule_failed", false))}")
             appendLine()
             appendLine("This report is informational. Power and notification states can change after the report is generated.")
             appendLine("Device manufacturers may apply additional background restrictions.")
