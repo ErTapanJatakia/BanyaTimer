@@ -6,7 +6,7 @@ import org.junit.Test
 
 class SessionDatabaseMigrationsTest {
     @Test fun versionOneUpgradeAppliesBothAdditiveMigrationsInOrder() {
-        val statements = SessionDatabaseMigrations.statements(1, 4)
+        val statements = SessionDatabaseMigrations.statements(1, 5)
 
         assertEquals(5, statements.size)
         assertEquals(
@@ -35,11 +35,11 @@ class SessionDatabaseMigrationsTest {
     }
 
     @Test fun currentDatabaseRequiresNoMigration() {
-        assertTrue(SessionDatabaseMigrations.statements(4, 4).isEmpty())
+        assertTrue(SessionDatabaseMigrations.statements(5, 5).isEmpty())
     }
 
     @Test fun versionThreeUpgradeAddsObservationJournal() {
-        val statements = SessionDatabaseMigrations.statements(3, 4)
+        val statements = SessionDatabaseMigrations.statements(3, 5)
         assertEquals(2, statements.size)
         assertTrue(statements[0].contains("session_observations"))
         assertTrue(statements[1].contains("idx_observations_session_time"))
@@ -47,11 +47,11 @@ class SessionDatabaseMigrationsTest {
 
     @Test(expected = IllegalArgumentException::class)
     fun downgradeIsRejectedInsteadOfDiscardingData() {
-        SessionDatabaseMigrations.statements(4, 3)
+        SessionDatabaseMigrations.statements(5, 4)
     }
 
     @Test(expected = IllegalArgumentException::class)
     fun unknownFutureSchemaIsRejected() {
-        SessionDatabaseMigrations.statements(2, 5)
+        SessionDatabaseMigrations.statements(2, 6)
     }
 }
