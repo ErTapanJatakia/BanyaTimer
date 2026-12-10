@@ -11,9 +11,11 @@
 - [x] Recovery logic catches up through elapsed heat/rest phases after process recreation.
 - [x] Best-effort Doze-compatible phase alarm re-arms from persisted deadlines.
 - [x] Active phase alarm is restored after Android boot.
-- [x] SQLite schema version 2 uses an additive, transaction-backed migration registry; downgrade is rejected rather than destructively altering history.
+- [x] SQLite schema version 3 uses additive, transaction-backed migrations; downgrade and unknown future schema versions are rejected.
+- [x] Completed-session history writes use a persisted completion key and unique SQLite index, so process death/retry cannot create duplicate history rows or lose a pending completion before the database commit.
 - [ ] Validate alarm delivery and reboot recovery across physical OEM devices; `setAndAllowWhileIdle` is intentionally inexact and may be deferred by Android.
-- [x] Unit tests cover start/pause, phase transitions, multi-phase catch-up, completion, resume and malformed persisted deadlines.
+- [x] Unit tests cover start/pause, phase transitions, multi-phase catch-up, completion, resume, malformed persisted deadlines and invalid timer configuration.
+- [x] Migration tests cover v1→v3 additive migration order, v2→v3 completion-key migration, current-version no-op, downgrade rejection and unknown future-version rejection.
 - [x] Fresh CI build and timer unit tests pass on the merged timer-recovery change (PR #3 / Run #13).
 - [ ] Physical-device process-death and background recovery test on a phone.
 - [ ] Physical-device process-death and background recovery test on a tablet.
@@ -21,7 +23,7 @@
 - [ ] English and Russian UI review on physical devices.
 - [ ] Accessibility and layout review on phone and tablet.
 
-## Known engineering limitations
+## P0 engineering closure\n- [x] BT-067 database migration safety implementation complete.\n- [x] BT-068 crash-recovery and idempotent session-history finalisation implementation complete.\n- [x] BT-069 best-effort Doze alarm and reboot re-arming implementation complete.\n- [x] BT-070 automated timer/configuration/migration regression coverage implemented.\n- [ ] BT-071 physical phone/tablet acceptance remains owner-device validation.\n- [ ] BT-075 final RuStore binary/assets/listing and owner submission actions remain separate release acceptance.\n\n## Known engineering limitations
 - [ ] Evaluate wall-clock changes. Timer recovery persists an epoch deadline; manual clock changes can affect reconstructed remaining time.
 - [ ] Verify Doze alarm delivery and battery-restriction behaviour on supported physical OEM devices; CI cannot prove OEM scheduling policy.
 - [ ] Validate process-death recovery on physical phone and tablet hardware; CI cannot establish Android OEM background behaviour.
