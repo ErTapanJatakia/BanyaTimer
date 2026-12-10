@@ -16,16 +16,13 @@ import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
 
-private class SessionStore(activity: Activity) : SQLiteOpenHelper(activity, "banyatimer.db", null, 2) {
+private class SessionStore(activity: Activity) : SQLiteOpenHelper(activity, "banyatimer.db", null, SessionDatabaseMigrations.VERSION) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE sessions(id INTEGER PRIMARY KEY AUTOINCREMENT, started_at INTEGER NOT NULL, heat_minutes INTEGER NOT NULL, rest_minutes INTEGER NOT NULL, rounds INTEGER NOT NULL, completed_rounds INTEGER NOT NULL)")
     }
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        // SQLiteOpenHelper wraps upgrades in a transaction. Keep each migration additive
-        // so existing session history is never discarded during an upgrade.
-        if (oldVersion < 2) {
-            db.execSQL("CREATE INDEX IF NOT EXISTS idx_sessions_started_at ON sessions(started_at DESC)")
-        }
+        // SQLiteOpenHelper wraps this sequence in a transaction; migrations are additive.
+        SessionDatabaseMigrations.statements(oldVersion, newVersion).forEach(db::execSQL)
     }
 
     override fun onDowngrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
