@@ -71,8 +71,8 @@
 | BT-048 | Large Countdown Display | Provide a highly legible countdown display for at-a-glance viewing. | P1 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
 | BT-049 | Offline Operation | Keep core timer and local-history functionality usable without an internet connection. | P0 | **100%** ▰▰▰▰▰▰▰▰▰▰ Implemented baseline |
 | BT-050 | Local Database Management / SQLite | Store session history in a local SQLite database. | P0 | **100%** ▰▰▰▰▰▰▰▰▰▰ Implemented baseline |
-| BT-051 | Local Data Backup | Allow users to create a local backup of app data. | P1 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
-| BT-052 | Data Restore | Restore app data from a compatible user-created backup. | P1 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
+| BT-051 | Local Data Backup | Allow users to create a local backup of app data. | P1 | **75%** ▰▰▰▰▰▰▰▱▱▱ Local versioned JSON backup of sessions, observations and round events via Android document picker; CI pending
+| BT-052 | Data Restore | Restore app data from a compatible user-created backup. | P1 | **70%** ▰▰▰▰▰▰▰▱▱▱ Validated JSON restore with bounded record counts, field validation, transactional replacement and explicit user confirmation; CI pending
 | BT-053 | Data Integrity Checks | Detect malformed, incomplete or inconsistent local session data. | P1 | **70%** ▰▰▰▰▰▰▰▱▱▱ SQLite integrity_check plus unmatched round-event consistency count; CI pending
 | BT-054 | Storage Management | Show local storage usage and provide safe data-management controls. | P3 | **60%** ▰▰▰▰▰▰▱▱▱▱ Local SQLite page-count/page-size storage estimate; CI pending
 | BT-055 | Privacy Controls / Clear Session History | Let users review and delete locally stored session data. | P1 | **60%** ▰▰▰▰▰▰▱▱▱▱ Explicitly confirmed local deletion of sessions, observations and round events transactionally; CI pending
