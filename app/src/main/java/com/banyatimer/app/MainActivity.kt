@@ -363,9 +363,9 @@ internal class SessionStore(context: android.content.Context) : SQLiteOpenHelper
             while (c.moveToNext()) observations += (0..4).map { if (c.isNull(it)) "" else if (it == 3) observationValue(c.getString(it)) else c.getString(it) }
         }
         if (json) {
-            val a = sessions.joinToString(",") { r -> "{\"started_at\":\${r[0]},\"heat_minutes\":\${r[1]},\"rest_minutes\":\${r[2]},\"rounds\":\${r[3]},\"completed_rounds\":\${r[4]},\"completion_key\":\${ExportTextEscaper.jsonString(r[5])}}" }
-            val b = observations.joinToString(",") { r -> "{\"session_started_at\":\${if(r[0].isBlank()) "null" else r[0]},\"recorded_at\":\${r[1]},\"kind\":\${ExportTextEscaper.jsonString(r[2])},\"value\":\${ExportTextEscaper.jsonString(r[3])},\"source\":\${ExportTextEscaper.jsonString(r[4])}}" }
-            return "{\"sessions\":[\${a}],\"observations\":[\${b}]}"
+            val a = sessions.joinToString(",") { r -> "{\"started_at\":${r[0]},\"heat_minutes\":${r[1]},\"rest_minutes\":${r[2]},\"rounds\":${r[3]},\"completed_rounds\":${r[4]},\"completion_key\":${ExportTextEscaper.jsonString(r[5])}}" }
+            val b = observations.joinToString(",") { r -> "{\"session_started_at\":${if(r[0].isBlank()) "null" else r[0]},\"recorded_at\":${r[1]},\"kind\":${ExportTextEscaper.jsonString(r[2])},\"value\":${ExportTextEscaper.jsonString(r[3])},\"source\":${ExportTextEscaper.jsonString(r[4])}}" }
+            return "{\"sessions\":[${a}],\"observations\":[${b}]}"
         }
         return buildString {
             appendLine("record_type,started_at,heat_minutes,rest_minutes,rounds,completed_rounds,completion_key,session_started_at,recorded_at,kind,value,source")
