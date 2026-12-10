@@ -125,6 +125,21 @@ internal class SessionStore(context: android.content.Context) : SQLiteOpenHelper
         }
         return rows
     }
+    fun recentSessionChoices(): List<Pair<Long, String>> {
+        val choices = mutableListOf<Pair<Long, String>>()
+        readableDatabase.rawQuery(
+            "SELECT started_at, heat_minutes, rest_minutes, rounds, completed_rounds FROM sessions ORDER BY started_at DESC LIMIT 100",
+            null
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                val startedAt = cursor.getLong(0)
+                val date = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(startedAt))
+                val label = "$date · ${cursor.getInt(4)}/${cursor.getInt(3)} rounds · ${cursor.getInt(1)}+ ${cursor.getInt(2)} min"
+                choices += startedAt to label
+            }
+        }
+        return choices
+    }
     fun sessionsForDay(startEpochMs: Long, endEpochMs: Long): List<String> {
         val rows = mutableListOf<String>()
         readableDatabase.rawQuery("SELECT started_at, completed_rounds, rounds FROM sessions WHERE started_at >= ? AND started_at < ? ORDER BY started_at", arrayOf(startEpochMs.toString(), endEpochMs.toString())).use { cur ->
@@ -378,6 +393,20 @@ internal class SessionStore(context: android.content.Context) : SQLiteOpenHelper
             db.setTransactionSuccessful()
         } finally { db.endTransaction() }
         return "Restored ${sessionRows.size} sessions, ${observationRows.size} journal entries and ${eventRows.size} phase events."
+    }
+    fun deleteSession(startedAt: Long): Boolean {
+        require(startedAt > 0L) { "Session timestamp must be positive" }
+        val db = writableDatabase
+        db.beginTransaction()
+        return try {
+            db.delete("session_round_events", "session_started_at = ?", arrayOf(startedAt.toString()))
+            db.delete("session_observations", "session_started_at = ?", arrayOf(startedAt.toString()))
+            val deleted = db.delete("sessions", "started_at = ?", arrayOf(startedAt.toString()))
+            db.setTransactionSuccessful()
+            deleted > 0
+        } finally {
+            db.endTransaction()
+        }
     }
     fun clearHistory() {
         val db = writableDatabase
@@ -888,6 +917,43 @@ class MainActivity : Activity() {
         val searchInput = EditText(this).apply { hint = tr("Search by date timestamp or round count", "Поиск по дате или числу заходов"); setSingleLine(true); textSize = 14f }
         content.addView(searchInput)
         content.addView(actionButton(tr("Search sessions", "Найти сеансы")) { refreshHistory(searchInput.text.toString()) })
+        val deleteSessionSpinner = android.widget.Spinner(this).apply {
+            contentDescription = tr("Completed session to delete", "Завершённый сеанс для удаления")
+        }
+        var deletableSessions = emptyList<Pair<Long, String>>()
+        fun refreshDeletableSessions() {
+            deletableSessions = store.recentSessionChoices()
+            val labels = if (deletableSessions.isEmpty()) {
+                listOf(tr("No completed sessions to delete", "Нет завершённых сеансов для удаления"))
+            } else deletableSessions.map { it.second }
+            deleteSessionSpinner.adapter = android.widget.ArrayAdapter(
+                this@MainActivity, android.R.layout.simple_spinner_dropdown_item, labels
+            )
+            deleteSessionSpinner.isEnabled = deletableSessions.isNotEmpty()
+        }
+        refreshDeletableSessions()
+        content.addView(deleteSessionSpinner)
+        content.addView(actionButton(tr("Delete selected session", "Удалить выбранный сеанс")) {
+            val selected = deletableSessions.getOrNull(deleteSessionSpinner.selectedItemPosition)
+            if (selected == null) {
+                statusLabel.text = tr("No completed session selected.", "Завершённый сеанс не выбран.")
+            } else {
+                android.app.AlertDialog.Builder(this)
+                    .setTitle(tr("Delete this session and its records?", "Удалить этот сеанс и связанные записи?"))
+                    .setMessage(selected.second + "\n\n" + tr(
+                        "This removes the selected session, its phase events and its journal entries from this device. Export a backup first if needed.",
+                        "Будут удалены выбранный сеанс, его события этапов и записи журнала на этом устройстве. При необходимости сначала создайте резервную копию."
+                    ))
+                    .setNegativeButton(tr("Cancel", "Отмена"), null)
+                    .setPositiveButton(tr("Delete", "Удалить")) { _, _ ->
+                        if (store.deleteSession(selected.first)) {
+                            refreshHistory(searchInput.text.toString())
+                            refreshDeletableSessions()
+                            statusLabel.text = tr("Session and linked records deleted.", "Сеанс и связанные записи удалены.")
+                        } else statusLabel.text = tr("The selected session was not found.", "Выбранный сеанс не найден.")
+                    }.show()
+            }
+        })
         content.addView(actionButton(tr("Export CSV", "Экспорт CSV")) { requestExport("text/csv", "banyatimer-sessions.csv") })
         content.addView(actionButton(tr("Export JSON", "Экспорт JSON")) { requestExport("application/json", "banyatimer-sessions.json") })
         content.addView(actionButton(tr("Create local backup", "Создать локальную резервную копию")) { requestExport("application/json", "banyatimer-backup.json", true) })
