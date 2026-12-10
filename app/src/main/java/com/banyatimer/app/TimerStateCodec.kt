@@ -7,7 +7,7 @@ internal object TimerStateCodec {
     fun decode(payload: String): SessionState {
         fun number(key: String): Long = Regex("\\\"$key\\\"\\s*:\\s*(-?\\d+)").find(payload)
             ?.groupValues?.get(1)?.toLongOrNull() ?: throw IllegalArgumentException("Missing or invalid timer field: $key")
-        fun int(key: String): Int = number(key).also { require(it in Int.MIN_VALUE..Int.MAX_VALUE) }.toInt()
+        fun int(key: String): Int = number(key).also { require(it in Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong()) }.toInt()
         fun boolean(key: String): Boolean = Regex("\\\"$key\\\"\\s*:\\s*(true|false)", RegexOption.IGNORE_CASE)
             .find(payload)?.groupValues?.get(1)?.toBooleanStrictOrNull()
             ?: throw IllegalArgumentException("Missing or invalid timer field: $key")
