@@ -52,7 +52,7 @@ Session records remain until the user clears them, clears app data, or uninstall
 
 ## 6. Network and third parties
 
-The current app does not require internet access for its core features and does not include a remote account, cloud database, ad network, or analytics SDK. Android system components and the document provider selected by the user may operate under their own platform or provider privacy terms when the user invokes those functions.
+The current app does not require internet access for its core features and does not include a remote account, cloud database, ad network, or analytics SDK. Optional voice announcements are handed to the Android system Text-to-Speech engine selected on the device. BanyaTimer sends only the short phase/round announcement text to that system engine; the selected engine may have its own offline, network and privacy behaviour. Voice announcements are off by default and can be disabled in BanyaTimer. Android system components and the document provider selected by the user may operate under their own platform or provider privacy terms when the user invokes those functions.
 
 ## 7. Changes and contact
 
