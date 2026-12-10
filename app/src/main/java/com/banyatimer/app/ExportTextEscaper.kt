@@ -32,10 +32,10 @@ internal object ExportTextEscaper {
      */
     fun csvCell(value: String): String {
         val firstMeaningful = value.indexOfFirst { !it.isWhitespace() }
-        val startsWithControl = value.firstOrNull() in listOf('\\t', '\\r', '\\n')
+        val startsWithControl = value.firstOrNull() in listOf('\t', '\r', '\n')
         val formulaPrefix = firstMeaningful >= 0 && value[firstMeaningful] in listOf('=', '+', '-', '@')
         val safe = if (startsWithControl || formulaPrefix) "'$value" else value
-        return "\\\"" + safe.replace("\\\"", "\\\"\\\"") + "\\\""
+        return "\"" + safe.replace("\"", "\"\"") + "\""
     }
 
     fun csvRow(values: List<String>): String = values.joinToString(",") { csvCell(it) }
