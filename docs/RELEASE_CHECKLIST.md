@@ -85,3 +85,15 @@ Do not change `versionName = "1.0.0"` or `versionCode = 1` until the owner expli
 - [ ] Validate keep-awake behaviour, exports, search and statistics on physical phone/tablet devices.
 - [ ] Implement round-by-round event history (BT-033) and a full month-grid calendar (BT-034 follow-up).
 - [ ] Validate export cancellation, storage-provider failures and large-history performance.
+
+
+## Round history, reporting and local data management batch (PR #11)
+- [x] Add additive SQLite schema v5 for individual heat/rest phase events with unique event keys.
+- [x] Record completed phase events and explicitly skipped phase events without duplicate inserts.
+- [x] Add a local round-by-round history view.
+- [x] Add session reports and automatically calculated personal-record summaries.
+- [x] Add SQLite integrity and unmatched round-event checks.
+- [x] Add local SQLite storage-size estimate.
+- [x] Add a confirmation-protected clear-history action that removes sessions, observations and round events transactionally.
+- [ ] CI validation and physical-device interaction QA.
+- [ ] Local backup/restore remains a separate follow-up batch; CSV/JSON export remains available.
