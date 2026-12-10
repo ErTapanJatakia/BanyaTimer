@@ -1098,7 +1098,7 @@ class MainActivity : Activity() {
 
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
         super.onConfigurationChanged(newConfig)
-        if (::statusLabel.isInitialized && ::sessionState.isInitialized) {
+        if (::statusLabel.isInitialized) {
             buildScreen()
             refreshHistory()
             updateTimer(SessionClock.remainingMs(sessionState, System.currentTimeMillis()))
