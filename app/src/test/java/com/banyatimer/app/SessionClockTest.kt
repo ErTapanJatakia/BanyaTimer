@@ -1,0 +1,57 @@
+package com.banyatimer.app
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class SessionClockTest {
+    @Test fun startPersistsDeadlineAndPauseCapturesRemainingTime() {
+        val started = SessionClock.start(SessionClock.create(2, 1, 2), 10_000L)
+        assertEquals(130_000L, started.deadlineEpochMs)
+        val paused = SessionClock.pause(started, 40_000L)
+        assertFalse(paused.isRunning)
+        assertEquals(90_000L, paused.remainingMs)
+        assertEquals(0L, paused.deadlineEpochMs)
+    }
+
+    @Test fun reconcileAdvancesHeatToRestAndNextRound() {
+        val started = SessionClock.start(SessionClock.create(1, 2, 2), 1_000L)
+        val rest = SessionClock.reconcile(started, 61_000L)
+        assertTrue(rest.isRunning)
+        assertFalse(rest.isHeat)
+        assertEquals(1, rest.currentRound)
+        assertEquals(181_000L, rest.deadlineEpochMs)
+
+        val secondHeat = SessionClock.reconcile(rest, 181_000L)
+        assertTrue(secondHeat.isHeat)
+        assertEquals(2, secondHeat.currentRound)
+        assertEquals(241_000L, secondHeat.deadlineEpochMs)
+    }
+
+    @Test fun reconcileCatchesUpAcrossMultipleElapsedPhases() {
+        val started = SessionClock.start(SessionClock.create(1, 1, 2), 0L)
+        val recovered = SessionClock.reconcile(started, 125_000L)
+        assertTrue(recovered.isRunning)
+        assertTrue(recovered.isHeat)
+        assertEquals(2, recovered.currentRound)
+        assertEquals(180_000L, recovered.deadlineEpochMs)
+        assertEquals(55_000L, recovered.remainingMs)
+    }
+
+    @Test fun reconcileMarksTheEntireSessionComplete() {
+        val started = SessionClock.start(SessionClock.create(1, 1, 1), 0L)
+        val finished = SessionClock.reconcile(started, 120_000L)
+        assertFalse(finished.isRunning)
+        assertEquals(0L, finished.remainingMs)
+        assertEquals(0L, finished.deadlineEpochMs)
+    }
+
+    @Test fun pausedTimerCanResumeWithoutResettingTheSessionStart() {
+        val started = SessionClock.start(SessionClock.create(2, 1, 1), 5_000L)
+        val paused = SessionClock.pause(started, 35_000L)
+        val resumed = SessionClock.start(paused, 50_000L)
+        assertEquals(5_000L, resumed.startedAtEpochMs)
+        assertEquals(140_000L, resumed.deadlineEpochMs)
+    }
+}

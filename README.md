@@ -15,6 +15,10 @@ Offline-first Android companion for Russian banya sessions.
 
 The Android app targets API 35, supports Android 6.0 (API 23) and newer, and uses Java/Kotlin 17. The release workflow builds and verifies a signed APK using repository Actions secrets.
 
+## Ownership and licence
+
+Copyright © 2026 Er. Tapan Jatakia. All Rights Reserved. No permission is granted to copy, modify, distribute, sublicense, or commercially exploit this application or its source code without prior written permission from the copyright owner. This is proprietary software, not an open-source project.
+
 ## Version
 
-V1 — `1.0.0` (version code `1`). The version remains V1 until the owner confirms upload to RuStore.
+V1 — `1.0.0` (version code `1`). The version remains V1.0.0 until the owner confirms that the app has been uploaded to RuStore and published.

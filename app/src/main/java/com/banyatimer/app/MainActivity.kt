@@ -45,17 +45,15 @@ class MainActivity : Activity() {
     private lateinit var historyLabel: TextView
     private lateinit var store: SessionStore
     private var timer: CountDownTimer? = null
-    private var running = false
-    private var inHeat = true
-    private var round = 1
-    private var startedAt = 0L
-    private var remainingMs = 0L
+    private var sessionState = SessionClock.create(10, 5, 3)
     private var heatMinutes = 10
     private var restMinutes = 5
     private var rounds = 3
     private lateinit var heatInput: EditText
     private lateinit var restInput: EditText
     private lateinit var roundsInput: EditText
+
+    private val sessionPrefs by lazy { getSharedPreferences("banyatimer_session", MODE_PRIVATE) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -64,9 +62,10 @@ class MainActivity : Activity() {
         heatMinutes = prefs.getInt("heat_minutes", 10).coerceIn(1, 60)
         restMinutes = prefs.getInt("rest_minutes", 5).coerceIn(1, 60)
         rounds = prefs.getInt("rounds", 3).coerceIn(1, 12)
+        sessionState = loadSessionState()
         buildScreen()
-        updateTimer(heatMinutes * 60_000L)
         refreshHistory()
+        restoreTimer()
     }
 
     private fun buildScreen() {
@@ -151,75 +150,156 @@ class MainActivity : Activity() {
             .putInt("rest_minutes", restMinutes)
             .putInt("rounds", rounds)
             .apply()
-        round = 1
-        inHeat = true
-        updateTimer(heatMinutes * 60_000L)
+        sessionState = SessionClock.create(heatMinutes, restMinutes, rounds)
+        persistSessionState()
+        updateTimer(sessionState.remainingMs)
         statusLabel.text = tr("Settings applied.", "Настройки применены.")
     }
 
     private fun startTimer() {
-        if (running) return
-        if (remainingMs <= 0L) remainingMs = (if (inHeat) heatMinutes else restMinutes) * 60_000L
-        if (startedAt == 0L) startedAt = System.currentTimeMillis()
-        running = true
-        timer = object : CountDownTimer(remainingMs, 1000) {
+        if (sessionState.isRunning) return
+        sessionState = SessionClock.start(sessionState, System.currentTimeMillis())
+        persistSessionState()
+        startTicker()
+    }
+
+    private fun startTicker() {
+        timer?.cancel()
+        val remaining = SessionClock.remainingMs(sessionState, System.currentTimeMillis())
+        if (remaining <= 0L) {
+            sessionState = SessionClock.reconcile(sessionState, System.currentTimeMillis() + 1L)
+            persistSessionState()
+            if (sessionState.isRunning) startTicker() else finishSession()
+            return
+        }
+        timer = object : CountDownTimer(remaining, 1000L) {
             override fun onTick(millisUntilFinished: Long) {
-                remainingMs = millisUntilFinished
+                sessionState = sessionState.copy(remainingMs = millisUntilFinished)
+                persistSessionState()
                 updateTimer(millisUntilFinished)
             }
             override fun onFinish() {
-                running = false
-                remainingMs = 0
-                if (inHeat) {
-                    inHeat = false
-                    updateTimer(restMinutes * 60_000L)
-                    statusLabel.text = tr("Rest time — hydrate and cool down.", "Время отдыха — выпейте воды и охладитесь.")
-                    startTimer()
-                } else if (round < rounds) {
-                    round++
-                    inHeat = true
-                    updateTimer(heatMinutes * 60_000L)
-                    statusLabel.text = tr("Next heat round is ready.", "Готов следующий заход.")
-                    startTimer()
+                sessionState = SessionClock.reconcile(sessionState, System.currentTimeMillis() + 1L)
+                persistSessionState()
+                if (sessionState.isRunning) {
+                    statusLabel.text = if (sessionState.isHeat) tr("Next heat round is ready.", "Готов следующий заход.") else tr("Rest time — hydrate and cool down.", "Время отдыха — выпейте воды и охладитесь.")
+                    startTicker()
                 } else {
-                    store.save(startedAt, heatMinutes, restMinutes, rounds, rounds)
-                    startedAt = 0L
-                    round = 1
-                    inHeat = true
-                    updateTimer(heatMinutes * 60_000L)
-                    statusLabel.text = tr("Session complete. Well done.", "Сеанс завершён. Отлично.")
-                    refreshHistory()
+                    finishSession()
                 }
             }
         }.start()
-        statusLabel.text = tr("Round $round of $rounds", "Заход $round из $rounds")
+        updateTimer(remaining)
+        statusLabel.text = tr("Round ${sessionState.currentRound} of ${sessionState.rounds}", "Заход ${sessionState.currentRound} из ${sessionState.rounds}")
     }
 
     private fun pauseTimer() {
         timer?.cancel()
         timer = null
-        running = false
+        sessionState = SessionClock.pause(sessionState, System.currentTimeMillis())
+        persistSessionState()
+        updateTimer(sessionState.remainingMs)
     }
+
     private fun resetTimer() {
-        pauseTimer()
-        startedAt = 0L
-        round = 1
-        inHeat = true
-        updateTimer(heatMinutes * 60_000L)
+        timer?.cancel()
+        timer = null
+        sessionState = SessionClock.create(heatMinutes, restMinutes, rounds)
+        persistSessionState()
+        updateTimer(sessionState.remainingMs)
         statusLabel.text = tr("Timer reset.", "Таймер сброшен.")
     }
+
+    private fun restoreTimer() {
+        if (sessionState.isRunning) {
+            val before = sessionState
+            sessionState = SessionClock.reconcile(sessionState, System.currentTimeMillis())
+            persistSessionState()
+            if (sessionState.isRunning) {
+                statusLabel.text = tr("Timer restored after leaving the app.", "Таймер восстановлен после выхода из приложения.")
+                startTicker()
+            } else if (before.isRunning && sessionState.remainingMs == 0L) {
+                finishSession()
+            }
+        } else {
+            updateTimer(sessionState.remainingMs)
+            statusLabel.text = tr("Ready when you are.", "Готов к началу.")
+        }
+    }
+
+    private fun finishSession() {
+        timer?.cancel()
+        timer = null
+        val completed = sessionState
+        if (completed.startedAtEpochMs > 0L) {
+            store.save(completed.startedAtEpochMs, completed.heatMinutes, completed.restMinutes, completed.rounds, completed.rounds)
+        }
+        sessionState = SessionClock.create(heatMinutes, restMinutes, rounds)
+        persistSessionState()
+        updateTimer(sessionState.remainingMs)
+        statusLabel.text = tr("Session complete. Well done.", "Сеанс завершён. Отлично.")
+        refreshHistory()
+    }
+
+    private fun loadSessionState(): SessionState {
+        val p = sessionPrefs
+        return SessionState(
+            heatMinutes = p.getInt("heat_minutes", heatMinutes),
+            restMinutes = p.getInt("rest_minutes", restMinutes),
+            rounds = p.getInt("rounds", rounds),
+            currentRound = p.getInt("current_round", 1),
+            isHeat = p.getBoolean("is_heat", true),
+            isRunning = p.getBoolean("is_running", false),
+            startedAtEpochMs = p.getLong("started_at", 0L),
+            deadlineEpochMs = p.getLong("deadline", 0L),
+            remainingMs = p.getLong("remaining_ms", heatMinutes * 60_000L)
+        ).let { state ->
+            if (state.heatMinutes !in 1..60 || state.restMinutes !in 1..60 || state.rounds !in 1..12 ||
+                state.currentRound !in 1..state.rounds || state.remainingMs < 0L) {
+                SessionClock.create(heatMinutes, restMinutes, rounds)
+            } else state
+        }
+    }
+
+    private fun persistSessionState() {
+        sessionPrefs.edit()
+            .putInt("heat_minutes", sessionState.heatMinutes)
+            .putInt("rest_minutes", sessionState.restMinutes)
+            .putInt("rounds", sessionState.rounds)
+            .putInt("current_round", sessionState.currentRound)
+            .putBoolean("is_heat", sessionState.isHeat)
+            .putBoolean("is_running", sessionState.isRunning)
+            .putLong("started_at", sessionState.startedAtEpochMs)
+            .putLong("deadline", sessionState.deadlineEpochMs)
+            .putLong("remaining_ms", sessionState.remainingMs)
+            .apply()
+    }
+
     private fun updateTimer(ms: Long) {
-        remainingMs = ms
-        phaseLabel.text = tr(if (inHeat) "HEAT · ROUND $round/$rounds" else "REST · ROUND $round/$rounds", if (inHeat) "ПАРНАЯ · ЗАХОД $round/$rounds" else "ОТДЫХ · ЗАХОД $round/$rounds")
+        phaseLabel.text = tr(
+            if (sessionState.isHeat) "HEAT · ROUND ${sessionState.currentRound}/${sessionState.rounds}" else "REST · ROUND ${sessionState.currentRound}/${sessionState.rounds}",
+            if (sessionState.isHeat) "ПАРНАЯ · ЗАХОД ${sessionState.currentRound}/${sessionState.rounds}" else "ОТДЫХ · ЗАХОД ${sessionState.currentRound}/${sessionState.rounds}"
+        )
         timerLabel.text = String.format(Locale.getDefault(), "%02d:%02d", ms / 60_000, (ms / 1000) % 60)
     }
+
     private fun refreshHistory() {
         val items = store.recent()
         historyLabel.text = if (items.isEmpty()) tr("Your completed sessions will appear here.", "Завершённые сеансы появятся здесь.") else items.joinToString("\n")
     }
+
+    override fun onPause() {
+        if (::statusLabel.isInitialized) persistSessionState()
+        super.onPause()
+    }
+
     override fun onDestroy() {
-        pauseTimer()
-        store.close()
+        timer?.cancel()
+        timer = null
+        if (::store.isInitialized) {
+            persistSessionState()
+            store.close()
+        }
         super.onDestroy()
     }
 }
