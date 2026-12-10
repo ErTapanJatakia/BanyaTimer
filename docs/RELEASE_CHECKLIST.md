@@ -37,3 +37,12 @@
 - [ ] Owner confirms RuStore publication.
 
 Do not change `versionName = "1.0.0"` or `versionCode = 1` until the owner explicitly confirms that the app has been uploaded to RuStore and published. This checklist does not authorise a version change.
+
+
+## Session controls and preset implementation (PR #7)
+- [x] Add a skip-current-phase action with safe heat→rest, rest→next-round and final-phase completion transitions.
+- [x] Add an extra-round action with the existing 12-round upper bound.
+- [x] Add one device-local custom preset with explicit save/load feedback.
+- [x] Add one-tap quick start and Traditional, Gentle and Extended preset configurations.
+- [x] Add automated tests for running/paused phase skipping, final-phase completion and extra-round boundaries.
+- [ ] Verify UI interaction, accessibility, and phone/tablet layout on physical devices under BT-071.

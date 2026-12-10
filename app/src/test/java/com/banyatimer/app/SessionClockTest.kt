@@ -125,4 +125,40 @@ class SessionClockTest {
         assertEquals(paused.isHeat, reconciled.isHeat)
     }
 
+
+    @Test fun skipHeatMovesToRestAndKeepsRunningDeadline() {
+        val running = SessionClock.start(SessionClock.create(2, 1, 2), 10_000L)
+        val skipped = SessionClock.skipPhase(running, 20_000L)
+        assertFalse(skipped.isHeat)
+        assertTrue(skipped.isRunning)
+        assertEquals(80_000L, skipped.deadlineEpochMs)
+        assertEquals(60_000L, skipped.remainingMs)
+    }
+
+    @Test fun skipFinalRestCompletesSession() {
+        val finalRest = SessionState(2, 1, 1, currentRound = 1, isHeat = false,
+            isRunning = true, startedAtEpochMs = 1_000L, deadlineEpochMs = 61_000L, remainingMs = 60_000L)
+        val completed = SessionClock.skipPhase(finalRest, 10_000L)
+        assertFalse(completed.isRunning)
+        assertEquals(0L, completed.remainingMs)
+        assertEquals(0L, completed.deadlineEpochMs)
+    }
+
+    @Test fun skipPausedPhaseKeepsTimerPaused() {
+        val paused = SessionClock.create(2, 1, 2).copy(isHeat = true, isRunning = false, remainingMs = 30_000L)
+        val skipped = SessionClock.skipPhase(paused, 99_000L)
+        assertFalse(skipped.isRunning)
+        assertFalse(skipped.isHeat)
+        assertEquals(60_000L, skipped.remainingMs)
+    }
+
+    @Test fun addRoundExtendsConfiguredSession() {
+        val state = SessionClock.create(2, 1, 2)
+        assertEquals(3, SessionClock.addRound(state).rounds)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun addRoundRejectsMoreThanTwelveRounds() {
+        SessionClock.addRound(SessionClock.create(2, 1, 12))
+    }
 }
