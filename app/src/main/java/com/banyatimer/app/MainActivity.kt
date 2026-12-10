@@ -982,6 +982,7 @@ class MainActivity : Activity() {
         }
         persistSessionState()
         TimerAlarmScheduler.schedule(this, sessionState.deadlineEpochMs)
+        BanyaTimerWidgetProvider.updateAll(this)
         startTicker()
     }
 
@@ -1103,6 +1104,7 @@ class MainActivity : Activity() {
         updateTimer(sessionState.remainingMs)
         statusLabel.text = tr("Session complete · " + completed.rounds + " rounds · " + elapsedMinutes + " min elapsed.", "Сеанс завершён · заходов: " + completed.rounds + " · прошло " + elapsedMinutes + " мин.")
         TimerAlerts.showCompleted(this, completed.rounds)
+        BanyaTimerWidgetProvider.updateAll(this)
         refreshHistory()
     }
 
