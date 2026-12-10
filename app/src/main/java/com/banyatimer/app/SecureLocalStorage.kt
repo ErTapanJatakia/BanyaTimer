@@ -20,10 +20,28 @@ internal class SecureLocalStorage(
     private val preferences: SharedPreferences,
     private val keyAlias: String = DEFAULT_ALIAS
 ) {
-    fun readString(key: String): String? {
-        val packed = preferences.getString(key, null) ?: return null
+    fun readString(key: String): String? =
+        preferences.getString(key, null)?.let(::decryptValue)
+
+    fun writeString(key: String, value: String) {
+        check(preferences.edit().putString(key, encryptValue(value)).commit()) {
+            "Could not persist encrypted local data."
+        }
+    }
+
+    /** Encrypts a value for storage in another app-private data store, such as SQLite. */
+    fun encryptValue(value: String): String {
+        val cipher = Cipher.getInstance(TRANSFORMATION)
+        cipher.init(Cipher.ENCRYPT_MODE, secretKey())
+        val encrypted = cipher.iv + cipher.doFinal(value.toByteArray(StandardCharsets.UTF_8))
+        return VALUE_PREFIX + Base64.encodeToString(encrypted, Base64.NO_WRAP)
+    }
+
+    /** Decrypts values produced by [encryptValue]; authentication failures are never ignored. */
+    fun decryptValue(value: String): String {
+        require(value.startsWith(VALUE_PREFIX)) { "Value is not encrypted with this storage format." }
         return try {
-            val bytes = Base64.decode(packed, Base64.NO_WRAP)
+            val bytes = Base64.decode(value.removePrefix(VALUE_PREFIX), Base64.NO_WRAP)
             require(bytes.size > IV_LENGTH + TAG_LENGTH_BYTES) { "Encrypted value is truncated" }
             val iv = bytes.copyOfRange(0, IV_LENGTH)
             val ciphertext = bytes.copyOfRange(IV_LENGTH, bytes.size)
@@ -35,14 +53,7 @@ internal class SecureLocalStorage(
         }
     }
 
-    fun writeString(key: String, value: String) {
-        val cipher = Cipher.getInstance(TRANSFORMATION)
-        cipher.init(Cipher.ENCRYPT_MODE, secretKey())
-        val encrypted = cipher.iv + cipher.doFinal(value.toByteArray(StandardCharsets.UTF_8))
-        check(preferences.edit().putString(key, Base64.encodeToString(encrypted, Base64.NO_WRAP)).commit()) {
-            "Could not persist encrypted local data."
-        }
-    }
+    fun isEncryptedValue(value: String): Boolean = value.startsWith(VALUE_PREFIX)
 
     fun remove(key: String) {
         check(preferences.edit().remove(key).commit()) { "Could not remove encrypted local data." }
@@ -65,6 +76,7 @@ internal class SecureLocalStorage(
 
     companion object {
         private const val DEFAULT_ALIAS = "banyatimer.local.preferences.v1"
+        private const val VALUE_PREFIX = "enc:v1:"
         private const val ANDROID_KEYSTORE = "AndroidKeyStore"
         private const val TRANSFORMATION = "AES/GCM/NoPadding"
         private const val IV_LENGTH = 12
