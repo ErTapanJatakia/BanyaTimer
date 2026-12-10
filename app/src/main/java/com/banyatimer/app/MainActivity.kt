@@ -111,6 +111,66 @@ private class SessionStore(activity: Activity) : SQLiteOpenHelper(activity, "ban
         val planned = scalar("SELECT COALESCE(SUM((heat_minutes + rest_minutes) * completed_rounds),0) FROM sessions")
         return "Sessions: $total · Rounds: $rounds · Planned minutes: $planned · Last 7 days: $weekly · Last 30 days: $monthly"
     }
+    fun recordRoundEvent(sessionStartedAt: Long, round: Int, phase: String, outcome: String, occurredAt: Long = System.currentTimeMillis()) {
+        require(sessionStartedAt > 0L && round in 1..12 && phase in setOf("heat", "rest") && outcome in setOf("completed", "skipped"))
+        val values = android.content.ContentValues().apply {
+            put("event_key", "$sessionStartedAt:$round:$phase")
+            put("session_started_at", sessionStartedAt); put("round_number", round)
+            put("phase", phase); put("outcome", outcome); put("occurred_at", occurredAt)
+        }
+        writableDatabase.insertWithOnConflict("session_round_events", null, values, SQLiteDatabase.CONFLICT_IGNORE)
+    }
+    fun roundHistory(): List<String> {
+        val rows = mutableListOf<String>()
+        readableDatabase.rawQuery("SELECT occurred_at,round_number,phase,outcome FROM session_round_events ORDER BY occurred_at DESC LIMIT 60", null).use { c ->
+            while (c.moveToNext()) {
+                val date = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(c.getLong(0)))
+                rows += date + " · Round " + c.getInt(1) + " · " + c.getString(2) + " · " + c.getString(3)
+            }
+        }
+        return rows
+    }
+    fun sessionReport(): String {
+        val db = readableDatabase
+        fun scalar(sql: String): Long = db.rawQuery(sql, null).use { c -> if (c.moveToFirst()) c.getLong(0) else 0L }
+        val total = scalar("SELECT COUNT(*) FROM sessions")
+        val completedRounds = scalar("SELECT COALESCE(SUM(completed_rounds),0) FROM sessions")
+        val events = scalar("SELECT COUNT(*) FROM session_round_events")
+        val observations = scalar("SELECT COUNT(*) FROM session_observations")
+        val latest = db.rawQuery("SELECT started_at,completed_rounds,rounds FROM sessions ORDER BY started_at DESC LIMIT 1", null).use { c ->
+            if (c.moveToFirst()) DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(c.getLong(0))) + " · " + c.getInt(1) + "/" + c.getInt(2) + " rounds" else "—"
+        }
+        return "Session report\nSessions: $total\nCompleted rounds: $completedRounds\nRecorded phase events: $events\nJournal entries: $observations\nLatest session: $latest"
+    }
+    fun personalRecords(): String {
+        val db = readableDatabase
+        fun scalar(sql: String): Long = db.rawQuery(sql, null).use { c -> if (c.moveToFirst()) c.getLong(0) else 0L }
+        return "Personal records\nMost completed rounds: " + scalar("SELECT COALESCE(MAX(completed_rounds),0) FROM sessions") +
+            "\nLongest configured heat phase: " + scalar("SELECT COALESCE(MAX(heat_minutes),0) FROM sessions") +
+            " min\nLongest configured rest phase: " + scalar("SELECT COALESCE(MAX(rest_minutes),0) FROM sessions") +
+            " min\nMost planned session time: " + scalar("SELECT COALESCE(MAX((heat_minutes + rest_minutes) * completed_rounds),0) FROM sessions") + " min"
+    }
+    fun integrityReport(): String {
+        val db = readableDatabase
+        val result = db.rawQuery("PRAGMA integrity_check", null).use { c -> if (c.moveToFirst()) c.getString(0) else "No result" }
+        val unmatched = db.rawQuery("SELECT COUNT(*) FROM session_round_events e WHERE NOT EXISTS (SELECT 1 FROM sessions s WHERE s.started_at=e.session_started_at)", null).use { c -> if (c.moveToFirst()) c.getLong(0) else 0L }
+        return "SQLite integrity: $result\nUnmatched round-event session keys: $unmatched"
+    }
+    fun storageUsage(): String {
+        val db = readableDatabase
+        val pages = db.rawQuery("PRAGMA page_count", null).use { c -> if (c.moveToFirst()) c.getLong(0) else 0L }
+        val size = db.rawQuery("PRAGMA page_size", null).use { c -> if (c.moveToFirst()) c.getLong(0) else 0L }
+        val kb = pages * size / 1024L
+        return if (kb >= 1024L) (kb / 1024L).toString() + " MB (" + kb + " KB)" else kb.toString() + " KB"
+    }
+    fun clearHistory() {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            db.delete("session_round_events", null, null); db.delete("session_observations", null, null); db.delete("sessions", null, null)
+            db.setTransactionSuccessful()
+        } finally { db.endTransaction() }
+    }
     fun exportData(json: Boolean): String {
         val db = readableDatabase
         val sessions = mutableListOf<List<String>>()
@@ -339,11 +399,25 @@ class MainActivity : Activity() {
         content.addView(actionButton(tr("Search sessions", "Найти сеансы")) { refreshHistory(searchInput.text.toString()) })
         content.addView(actionButton(tr("Export CSV", "Экспорт CSV")) { requestExport("text/csv", "banyatimer-sessions.csv") })
         content.addView(actionButton(tr("Export JSON", "Экспорт JSON")) { requestExport("application/json", "banyatimer-sessions.json") })
+        content.addView(actionButton(tr("Session report", "Отчёт о сеансах")) { showInfo(tr("Session report", "Отчёт о сеансах"), store.sessionReport()) })
+        content.addView(actionButton(tr("Personal records", "Личные рекорды")) { showInfo(tr("Personal records", "Личные рекорды"), store.personalRecords()) })
+        content.addView(actionButton(tr("Round-by-round history", "История по заходам")) { showInfo(tr("Round-by-round history", "История по заходам"), store.roundHistory().joinToString("\\n").ifBlank { tr("No phase events recorded yet.", "События этапов пока не записаны.") }) })
+        content.addView(actionButton(tr("Check database integrity", "Проверить целостность базы")) { showInfo(tr("Database integrity", "Целостность базы"), store.integrityReport()) })
+        content.addView(actionButton(tr("Local storage usage", "Использование памяти")) { showInfo(tr("Local storage", "Локальное хранилище"), store.storageUsage()) })
+        content.addView(actionButton(tr("Clear all session data", "Удалить все данные сеансов")) {
+            android.app.AlertDialog.Builder(this).setTitle(tr("Clear session data?", "Удалить данные сеансов?"))
+                .setMessage(tr("This permanently deletes session history, round events and journal entries on this device. Export a backup first if you need to keep them.", "Это навсегда удалит историю сеансов, события заходов и записи журнала на этом устройстве. Сначала экспортируйте данные, если хотите их сохранить."))
+                .setNegativeButton(tr("Cancel", "Отмена"), null)
+                .setPositiveButton(tr("Delete", "Удалить")) { _, _ -> store.clearHistory(); refreshHistory(); statusLabel.text = tr("Local session data cleared.", "Локальные данные сеансов удалены.") }.show()
+        })
         content.addView(TextView(this).apply { text = tr("Session dates are shown chronologically. Search accepts a date timestamp fragment or round count.", "Даты сеансов показаны в хронологическом порядке. Поиск поддерживает фрагмент временной метки или число заходов."); textSize = 12f; setTextColor(0xFF755B50.toInt()) })
         historyLabel = TextView(this).apply { textSize = 14f; setTextColor(0xFF604A41.toInt()); setPadding(4, 4, 4, 20) }
         content.addView(historyLabel)
     }
 
+    private fun showInfo(title: String, message: String) {
+        android.app.AlertDialog.Builder(this).setTitle(title).setMessage(message).setPositiveButton(tr("Close", "Закрыть"), null).show()
+    }
     private fun sectionTitle(text: String) = TextView(this).apply { this.text = text; textSize = 19f; setTextColor(0xFF5D3024.toInt()); setPadding(0, 22, 0, 8) }
     private fun numberInput(label: String, value: String) = EditText(this).apply {
         hint = label
