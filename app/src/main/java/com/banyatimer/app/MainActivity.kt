@@ -229,6 +229,15 @@ class MainActivity : Activity() {
             finishSession()
             return
         }
+        if (sessionPrefs.getBoolean("recovery_warning_pending", false)) {
+            sessionPrefs.edit().remove("recovery_warning_pending").apply()
+            updateTimer(sessionState.remainingMs)
+            statusLabel.text = tr(
+                "Timer paused because saved timing data was invalid. Please review and resume.",
+                "Таймер приостановлен из-за некорректных сохранённых данных. Проверьте и возобновите его."
+            )
+            return
+        }
         if (sessionState.isRunning) {
             val before = sessionState
             sessionState = SessionClock.reconcile(sessionState, System.currentTimeMillis())
