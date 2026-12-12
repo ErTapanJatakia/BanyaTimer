@@ -480,7 +480,7 @@ internal class SessionStore(context: android.content.Context) : SQLiteOpenHelper
 
 class MainActivity : Activity() {
     private val settingsPrefs by lazy { getSharedPreferences("banyatimer_settings", MODE_PRIVATE) }
-    private val ru get() = settingsPrefs.getString("language", Locale.getDefault().language) == "ru"
+    private val ru get() = LanguagePreferencePolicy.isRussian(settingsPrefs.getString("language", null), Locale.getDefault())
     private val themeName get() = settingsPrefs.getString("theme", "light") ?: "light"
     private val darkTheme get() = themeName == "dark"
     private val accentColor get() = when (themeName) { "dark" -> 0xFFFFB36B.toInt(); "forest" -> 0xFF476451.toInt(); else -> 0xFF8A432D.toInt() }
@@ -1362,7 +1362,7 @@ class MainActivity : Activity() {
             sessionPrefs.edit().remove("completion_pending").remove("completion_key").commit()
             completionDetails = SessionCompletionStatsFormatter.format(
                 store.completionStats(completed.startedAtEpochMs),
-                settingsPrefs.getString("language", "en") == "ru"
+                LanguagePreferencePolicy.isRussian(settingsPrefs.getString("language", null), Locale.getDefault())
             )
         }
         sessionState = SessionClock.create(heatMinutes, restMinutes, rounds)
