@@ -326,19 +326,15 @@ internal class SessionStore(context: android.content.Context) : SQLiteOpenHelper
         val databaseBytes = databaseFile.length().coerceAtLeast(0L)
         val walBytes = java.io.File(databaseFile.path + "-wal").length().coerceAtLeast(0L)
         val shmBytes = java.io.File(databaseFile.path + "-shm").length().coerceAtLeast(0L)
-        val totalBytes = databaseBytes + walBytes + shmBytes
+        val totalBytes = StorageUsagePolicy.totalBytes(databaseBytes, walBytes, shmBytes)
         val pages = readableDatabase.rawQuery("PRAGMA page_count", null).use { c -> if (c.moveToFirst()) c.getLong(0) else 0L }
         val pageSize = readableDatabase.rawQuery("PRAGMA page_size", null).use { c -> if (c.moveToFirst()) c.getLong(0) else 0L }
         val availableBytes = android.os.StatFs(contextForStorage.filesDir.absolutePath).availableBytes
-        fun size(bytes: Long): String = when {
-            bytes >= 1024L * 1024L -> String.format(Locale.ROOT, "%.2f MB", bytes / (1024.0 * 1024.0))
-            bytes >= 1024L -> String.format(Locale.ROOT, "%.1f KB", bytes / 1024.0)
-            else -> "$bytes B"
-        }
+        fun size(bytes: Long): String = StorageUsagePolicy.formatBytes(bytes)
         return if (russian) {
-            "Локальное хранилище SQLite (без настроек и файлов приложения)\nБаза данных: ${size(databaseBytes)}\nЖурнал WAL: ${size(walBytes)}\nОбщий файл БД и журналов: ${size(totalBytes)}\nСтраницы SQLite: $pages × ${size(pageSize)}\nСвободно на разделе данных: ${size(availableBytes)}"
+            "Локальное хранилище SQLite (без настроек и файлов приложения)\\nБаза данных: ${size(databaseBytes)}\\nЖурнал WAL: ${size(walBytes)}\\nОбщая память SHM: ${size(shmBytes)}\\nОбщий объём файлов БД: ${size(totalBytes)}\\nСтраницы SQLite: $pages × ${size(pageSize)}\\nСвободно на разделе данных: ${size(availableBytes)}"
         } else {
-            "Local SQLite storage (excludes preferences and app files)\nDatabase: ${size(databaseBytes)}\nWAL journal: ${size(walBytes)}\nDatabase + journal footprint: ${size(totalBytes)}\nSQLite pages: $pages × ${size(pageSize)}\nAvailable on data partition: ${size(availableBytes)}"
+            "Local SQLite storage (excludes preferences and app files)\\nDatabase: ${size(databaseBytes)}\\nWAL journal: ${size(walBytes)}\\nShared-memory file: ${size(shmBytes)}\\nTotal database footprint: ${size(totalBytes)}\\nSQLite pages: $pages × ${size(pageSize)}\\nAvailable on data partition: ${size(availableBytes)}"
         }
     }
     fun backupData(): String {
