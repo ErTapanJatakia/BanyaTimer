@@ -617,12 +617,6 @@ class MainActivity : Activity() {
             "environment" to environmentPage.first,
             "settings" to settingsPage.first
         )
-        val pageContents = linkedMapOf(
-            "home" to homePage.second,
-            "history" to historyPage.second,
-            "environment" to environmentPage.second,
-            "settings" to settingsPage.second
-        )
         var content = homePage.second
         val navBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
