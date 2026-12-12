@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class TemperatureReadingPolicyTest {
-    private val now = 1_000_000L
+    private val now = 10_000_000L
     private fun reading(ageMs: Long, source: String = "manual") =
         TemperatureReading(now - ageMs, 22f, source)
 
