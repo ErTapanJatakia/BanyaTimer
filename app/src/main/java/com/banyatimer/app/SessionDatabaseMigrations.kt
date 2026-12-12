@@ -8,6 +8,7 @@ object SessionDatabaseMigrations {
     const val VERSION = 5
 
     fun statements(fromVersion: Int, toVersion: Int): List<String> {
+        require(fromVersion >= 0 && toVersion >= 0) { "Database versions cannot be negative" }
         require(fromVersion <= toVersion) { "Database downgrade is not a migration" }
         require(toVersion <= VERSION) { "Database version $toVersion is newer than this application" }
         val statements = mutableListOf<String>()
