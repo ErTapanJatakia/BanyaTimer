@@ -557,7 +557,14 @@ class MainActivity : Activity() {
         root.addView(scroll, scrollParams)
         setContentView(root)
 
-        content.addView(ImageView(this).apply {\n            setImageResource(R.mipmap.ic_launcher)\n            contentDescription = tr("BanyaTimer app logo", "Логотип приложения БаняТаймер")\n            scaleType = android.widget.ImageView.ScaleType.FIT_CENTER\n            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES\n            layoutParams = LinearLayout.LayoutParams((112 * resources.displayMetrics.density).toInt(), (112 * resources.displayMetrics.density).toInt()).apply { gravity = Gravity.CENTER; bottomMargin = (4 * resources.displayMetrics.density).toInt() }\n        })\n        content.addView(TextView(this).apply { text = tr("BanyaTimer", "БаняТаймер"); textSize = 30f; setTextColor(accentColor); gravity = Gravity.CENTER; setPadding(0, 8, 0, 4) })
+        content.addView(ImageView(this).apply {
+            setImageResource(R.mipmap.ic_launcher)
+            contentDescription = tr("BanyaTimer app logo", "Логотип приложения БаняТаймер")
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+            layoutParams = LinearLayout.LayoutParams((112 * resources.displayMetrics.density).toInt(), (112 * resources.displayMetrics.density).toInt()).apply { gravity = Gravity.CENTER; bottomMargin = (4 * resources.displayMetrics.density).toInt() }
+        })
+        content.addView(TextView(this).apply { text = tr("BanyaTimer", "БаняТаймер"); textSize = 30f; setTextColor(accentColor); gravity = Gravity.CENTER; setPadding(0, 8, 0, 4) })
         content.addView(TextView(this).apply { text = tr("A calmer, safer session rhythm", "Спокойный ритм банного сеанса"); textSize = 15f; gravity = Gravity.CENTER; setTextColor(secondaryTextColor) })
         phaseLabel = TextView(this).apply { textSize = 20f; gravity = Gravity.CENTER; setPadding(0, 26, 0, 4); setTextColor(accentColor) }
         content.addView(phaseLabel)
