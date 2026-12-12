@@ -1,5 +1,6 @@
 package com.banyatimer.app
 
+import android.Manifest
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -10,6 +11,7 @@ import android.media.AudioAttributes
 import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
+import android.content.pm.PackageManager
 import java.util.Locale
 
 object TimerAlerts {
@@ -95,6 +97,12 @@ object TimerAlerts {
         customSound: Uri?
     ) {
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val runtimePermissionGranted = Build.VERSION.SDK_INT < 33 ||
+            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        val appNotificationsEnabled = Build.VERSION.SDK_INT < 24 || manager.areNotificationsEnabled()
+        if (!NotificationDeliveryPolicy.shouldPost(
+                Build.VERSION.SDK_INT, runtimePermissionGranted, appNotificationsEnabled
+            )) return
         val soundUri = customSound ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
         // Android notification channels are immutable after creation. Include the chosen
         // sound URI in the channel identity so a newly selected sound takes effect.
