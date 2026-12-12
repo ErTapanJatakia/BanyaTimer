@@ -822,11 +822,26 @@ class MainActivity : Activity() {
                 alertPrefs.edit().putBoolean("notifications_enabled", checked).apply() }
         })
         content.addView(Switch(this).apply {
-            text = tr("Cooling and hydration prompts", "Напоминания об отдыхе и воде")
-            isChecked = alertPrefs.getBoolean("reminders_enabled", true)
+            text = tr("Cooling break reminders", "Напоминания об охлаждении")
+            isChecked = ReminderPreferencesPolicy.isEnabled(
+                if (alertPrefs.contains("cooling_reminders_enabled")) alertPrefs.getBoolean("cooling_reminders_enabled", true) else null,
+                alertPrefs.getBoolean("reminders_enabled", true)
+            )
             setOnCheckedChangeListener { control, checked ->
                 if (settingsPrefs.getBoolean("haptics_enabled", true)) control.performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK)
-                alertPrefs.edit().putBoolean("reminders_enabled", checked).apply() }
+                alertPrefs.edit().putBoolean("cooling_reminders_enabled", checked).apply()
+            }
+        })
+        content.addView(Switch(this).apply {
+            text = tr("Hydration reminders", "Напоминания о воде")
+            isChecked = ReminderPreferencesPolicy.isEnabled(
+                if (alertPrefs.contains("hydration_reminders_enabled")) alertPrefs.getBoolean("hydration_reminders_enabled", true) else null,
+                alertPrefs.getBoolean("reminders_enabled", true)
+            )
+            setOnCheckedChangeListener { control, checked ->
+                if (settingsPrefs.getBoolean("haptics_enabled", true)) control.performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK)
+                alertPrefs.edit().putBoolean("hydration_reminders_enabled", checked).apply()
+            }
         })
         content.addView(Switch(this).apply {
             text = tr("Sound alerts", "Звуковые сигналы")

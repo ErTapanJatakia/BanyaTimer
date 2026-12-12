@@ -1,5 +1,6 @@
 package com.banyatimer.app
 
+import android.Manifest
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -10,6 +11,7 @@ import android.media.AudioAttributes
 import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
+import android.content.pm.PackageManager
 import java.util.Locale
 
 object TimerAlerts {
@@ -24,20 +26,30 @@ object TimerAlerts {
     fun showPhase(context: Context, isHeat: Boolean, round: Int, total: Int) {
         val p = context.getSharedPreferences("banyatimer_alerts", Context.MODE_PRIVATE)
         val ru = language(context) == "ru"
-        val reminders = p.getBoolean("reminders_enabled", true)
+        val legacyReminders = p.getBoolean("reminders_enabled", true)
+        val coolingEnabled = ReminderPreferencesPolicy.isEnabled(
+            if (p.contains("cooling_reminders_enabled")) p.getBoolean("cooling_reminders_enabled", true) else null,
+            legacyReminders
+        )
+        val hydrationEnabled = ReminderPreferencesPolicy.isEnabled(
+            if (p.contains("hydration_reminders_enabled")) p.getBoolean("hydration_reminders_enabled", true) else null,
+            legacyReminders
+        )
         val title = if (isHeat) {
             if (ru) "Пора в парную" else "Heat round"
         } else {
-            if (ru) "Время охладиться" else "Cooling break"
+            if (coolingEnabled) {
+                if (ru) "Время охладиться" else "Cooling break"
+            } else {
+                if (ru) "Время отдыха" else "Rest phase"
+            }
         }
-        val body = if (!reminders) {
-            if (ru) "Заход $round из $total" else "Round $round of $total"
-        } else if (isHeat) {
+        val body = if (isHeat) {
             if (ru) "Заход $round из $total. Прислушивайтесь к самочувствию."
             else "Round $round of $total. Listen to how you feel."
         } else {
-            if (ru) "Отдохните, охладитесь и выпейте воды."
-            else "Rest, cool down and drink water."
+            ReminderPreferencesPolicy.restPrompt(coolingEnabled, hydrationEnabled, ru)
+                .ifBlank { if (ru) "Заход $round из $total" else "Round $round of $total" }
         }
         announceIfEnabled(context, p, title, body, ru)
         if (!p.getBoolean("notifications_enabled", true)) return
@@ -85,6 +97,12 @@ object TimerAlerts {
         customSound: Uri?
     ) {
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val runtimePermissionGranted = Build.VERSION.SDK_INT < 33 ||
+            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        val appNotificationsEnabled = Build.VERSION.SDK_INT < 24 || manager.areNotificationsEnabled()
+        if (!NotificationDeliveryPolicy.shouldPost(
+                Build.VERSION.SDK_INT, runtimePermissionGranted, appNotificationsEnabled
+            )) return
         val soundUri = customSound ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
         // Android notification channels are immutable after creation. Include the chosen
         // sound URI in the channel identity so a newly selected sound takes effect.
