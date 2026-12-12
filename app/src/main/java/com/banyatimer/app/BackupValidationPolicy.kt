@@ -34,17 +34,31 @@ internal object BackupValidationPolicy {
         }
     }
 
+    fun validateObservationSessionReference(
+        sessionStartedAt: Long?,
+        knownSessionStarts: Set<Long>
+    ) {
+        validateObservationSessionTimestamp(sessionStartedAt)
+        require(sessionStartedAt == null || sessionStartedAt in knownSessionStarts) {
+            "Observation references a session that is missing from the backup"
+        }
+    }
+
     fun acceptRoundEvent(
         key: String,
         sessionStartedAt: Long,
         round: Int,
         phase: String,
-        seen: MutableSet<String>
+        seen: MutableSet<String>,
+        knownSessionStarts: Set<Long>? = null
     ) {
         require(sessionStartedAt > 0L && round in 1..12 && phase in setOf("heat", "rest")) {
             "Invalid round event identity"
         }
         validateFieldLength(key, 128, "Round event key")
+        require(knownSessionStarts == null || sessionStartedAt in knownSessionStarts) {
+            "Round event references a session that is missing from the backup"
+        }
         require(key == "$sessionStartedAt:$round:$phase") {
             "Round event key does not match its session, round and phase"
         }
