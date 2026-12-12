@@ -234,12 +234,14 @@ internal class SessionStore(context: android.content.Context) : SQLiteOpenHelper
             } else break
         }
     }
-    fun roundHistory(): List<String> {
+    fun roundHistory(russian: Boolean = false): List<String> {
         val rows = mutableListOf<String>()
+        val locale = if (russian) Locale.forLanguageTag("ru") else Locale.ENGLISH
+        val dateFormat = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT, locale)
         readableDatabase.rawQuery("SELECT occurred_at,round_number,phase,outcome FROM session_round_events ORDER BY occurred_at DESC LIMIT 60", null).use { c ->
             while (c.moveToNext()) {
-                val date = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(c.getLong(0)))
-                rows += date + " · Round " + c.getInt(1) + " · " + c.getString(2) + " · " + c.getString(3)
+                val date = dateFormat.format(Date(c.getLong(0)))
+                rows += SessionRoundHistoryFormatter.format(date, c.getInt(1), c.getString(2), c.getString(3), russian)
             }
         }
         return rows
@@ -1035,7 +1037,7 @@ class MainActivity : Activity() {
         content.addView(actionButton(tr("Session report", "Отчёт о сеансах")) { showInfo(tr("Session report", "Отчёт о сеансах"), store.sessionReport(ru)) })
         content.addView(actionButton(tr("Personal records", "Личные рекорды")) { showInfo(tr("Personal records", "Личные рекорды"), store.personalRecords(ru)) })
         content.addView(actionButton(tr("Compare last two sessions", "Сравнить два последних сеанса")) { showInfo(tr("Session comparison", "Сравнение сеансов"), store.compareRecentSessions(ru)) })
-        content.addView(actionButton(tr("Round-by-round history", "История по заходам")) { showInfo(tr("Round-by-round history", "История по заходам"), store.roundHistory().joinToString("\n").ifBlank { tr("No phase events recorded yet.", "События этапов пока не записаны.") }) })
+        content.addView(actionButton(tr("Round-by-round history", "История по заходам")) { showInfo(tr("Round-by-round history", "История по заходам"), store.roundHistory(ru).joinToString("\n").ifBlank { tr("No phase events recorded yet.", "События этапов пока не записаны.") }) })
         content.addView(actionButton(tr("Check database integrity", "Проверить целостность базы")) { showInfo(tr("Database integrity", "Целостность базы"), store.integrityReport(ru, sessionState.startedAtEpochMs.takeIf { it > 0L })) })
         content.addView(actionButton(tr("Local storage usage", "Использование памяти")) { showInfo(tr("Local storage", "Локальное хранилище"), store.storageUsage(ru)) })
         content.addView(actionButton(tr("Clear all session data", "Удалить все данные сеансов")) {
