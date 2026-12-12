@@ -33,7 +33,10 @@ internal class SecureLocalStorage(
     fun encryptValue(value: String): String {
         val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(Cipher.ENCRYPT_MODE, secretKey())
-        val encrypted = cipher.iv + cipher.doFinal(value.toByteArray(StandardCharsets.UTF_8))
+        val encrypted = SecureCiphertextEnvelope.pack(
+            cipher.iv,
+            cipher.doFinal(value.toByteArray(StandardCharsets.UTF_8))
+        )
         return VALUE_PREFIX + Base64.encodeToString(encrypted, Base64.NO_WRAP)
     }
 
@@ -42,12 +45,10 @@ internal class SecureLocalStorage(
         require(value.startsWith(VALUE_PREFIX)) { "Value is not encrypted with this storage format." }
         return try {
             val bytes = Base64.decode(value.removePrefix(VALUE_PREFIX), Base64.NO_WRAP)
-            require(bytes.size > IV_LENGTH + TAG_LENGTH_BYTES) { "Encrypted value is truncated" }
-            val iv = bytes.copyOfRange(0, IV_LENGTH)
-            val ciphertext = bytes.copyOfRange(IV_LENGTH, bytes.size)
+            val (iv, ciphertextAndTag) = SecureCiphertextEnvelope.unpack(bytes)
             val cipher = Cipher.getInstance(TRANSFORMATION)
             cipher.init(Cipher.DECRYPT_MODE, secretKey(), GCMParameterSpec(TAG_LENGTH_BITS, iv))
-            cipher.doFinal(ciphertext).toString(StandardCharsets.UTF_8)
+            cipher.doFinal(ciphertextAndTag).toString(StandardCharsets.UTF_8)
         } catch (error: Exception) {
             throw IllegalStateException("Secure local data could not be decrypted. It has been preserved; no data was overwritten.", error)
         }
@@ -79,8 +80,6 @@ internal class SecureLocalStorage(
         private const val VALUE_PREFIX = "enc:v1:"
         private const val ANDROID_KEYSTORE = "AndroidKeyStore"
         private const val TRANSFORMATION = "AES/GCM/NoPadding"
-        private const val IV_LENGTH = 12
         private const val TAG_LENGTH_BITS = 128
-        private const val TAG_LENGTH_BYTES = TAG_LENGTH_BITS / 8
     }
 }
