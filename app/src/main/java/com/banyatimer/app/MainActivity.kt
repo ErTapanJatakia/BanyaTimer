@@ -114,10 +114,15 @@ internal class SessionStore(context: android.content.Context) : SQLiteOpenHelper
     }
     fun recent(filter: String = ""): List<String> {
         val rows = mutableListOf<String>()
-        val query = filter.trim()
+        val query = filter.trim().lowercase(Locale.ROOT)
+        val pattern = "%$query%"
         readableDatabase.rawQuery(
-            "SELECT started_at,heat_minutes,rest_minutes,rounds,completed_rounds FROM sessions WHERE (? = '' OR CAST(started_at AS TEXT) LIKE ? OR CAST(rounds AS TEXT) LIKE ? OR CAST(completed_rounds AS TEXT) LIKE ?) ORDER BY started_at DESC LIMIT 100",
-            arrayOf(query, "%$query%", "%$query%", "%$query%")
+            "SELECT started_at,heat_minutes,rest_minutes,rounds,completed_rounds FROM sessions " +
+                "WHERE (? = '' OR CAST(started_at AS TEXT) LIKE ? OR " +
+                "lower(date(started_at / 1000, 'unixepoch', 'localtime')) LIKE ? OR " +
+                "CAST(rounds AS TEXT) LIKE ? OR CAST(completed_rounds AS TEXT) LIKE ?) " +
+                "ORDER BY started_at DESC LIMIT 100",
+            arrayOf(query, pattern, pattern, pattern, pattern)
         ).use { c ->
             while (c.moveToNext()) {
                 val date = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(c.getLong(0)))
@@ -954,7 +959,7 @@ class MainActivity : Activity() {
         }
         content.addView(monthCalendar)
         content.addView(selectedDayLabel)
-        val searchInput = EditText(this).apply { hint = tr("Search by date timestamp or round count", "Поиск по дате или числу заходов"); setSingleLine(true); textSize = 14f }
+        val searchInput = EditText(this).apply { hint = tr("Search by date (YYYY-MM-DD), timestamp or round count", "Поиск по дате (ГГГГ-ММ-ДД), времени или числу заходов"); setSingleLine(true); textSize = 14f }
         content.addView(searchInput)
         content.addView(actionButton(tr("Search sessions", "Найти сеансы")) { refreshHistory(searchInput.text.toString()) })
         val deleteSessionSpinner = android.widget.Spinner(this).apply {
