@@ -13,8 +13,8 @@ internal object TemperatureIntelligence {
         val samples = input.asSequence()
             .filter { it.recordedAtEpochMs >= 0L && it.celsius.isFinite() && it.celsius in -30f..100f }
             .sortedBy { it.recordedAtEpochMs }
-            .takeLast(MAX_SAMPLES)
             .toList()
+            .takeLast(MAX_SAMPLES)
         if (samples.isEmpty()) return if (russian)
             "Анализ температуры\nПока нет корректных сохранённых показаний. Добавьте измерения вручную или с совместимого датчика."
         else
