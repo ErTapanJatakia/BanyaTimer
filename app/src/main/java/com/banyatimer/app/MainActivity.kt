@@ -1013,7 +1013,7 @@ class MainActivity : Activity() {
                 settingsPrefs.edit().putFloat("temperature_reference_lower_c", lower!!).putFloat("temperature_reference_upper_c", upper!!).apply()
                 val position = PersonalTemperatureBandPolicy.classify(store.latestTemperatureCelsius(), band)
                 statusLabel.text = tr("Personal comparison: ", "Личное сравнение: ") + PersonalTemperatureBandPolicy.describe(position, ru) +
-                    "\\n" + store.latestTemperatureReadingContext(ru) +
+                    "\n" + store.latestTemperatureReadingContext(ru) +
                     tr(". This compares only with your own reference values; it is not a safety or medical assessment.", ". Это сравнение только с вашими значениями, а не оценка безопасности или медицинская рекомендация.")
             }
         })
@@ -1023,7 +1023,7 @@ class MainActivity : Activity() {
             val band = PersonalTemperatureBand(lower, upper)
             val position = PersonalTemperatureBandPolicy.classify(store.latestTemperatureCelsius(), band)
             statusLabel.text = PersonalTemperatureBandPolicy.describe(position, ru) +
-                "\\n" + store.latestTemperatureReadingContext(ru) +
+                "\n" + store.latestTemperatureReadingContext(ru) +
                 tr(". Personal comparison only—not a safety assessment or medical advice.", ". Только личное сравнение, не оценка безопасности и не медицинская рекомендация.")
         })
         content.addView(actionButton(tr("Clear personal range", "Очистить личный диапазон")) {
