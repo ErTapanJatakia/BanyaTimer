@@ -12,11 +12,6 @@ object VoiceAnnouncements {
 
     fun speak(context: Context, text: String, locale: Locale) {
         if (text.isBlank()) return
-        val current = engine
-        if (current != null && ready) {
-            speakNow(current, text, locale)
-            return
-        }
         synchronized(this) {
             val active = engine
             if (active != null && ready) {
@@ -24,24 +19,45 @@ object VoiceAnnouncements {
                 return
             }
             pending = text to locale
-            if (engine == null) {
-                engine = TextToSpeech(context.applicationContext) { status ->
-                    val tts = engine ?: return@TextToSpeech
-                    ready = status == TextToSpeech.SUCCESS
-                    if (ready) {
-                        val queued = pending
-                        pending = null
-                        if (queued != null) speakNow(tts, queued.first, queued.second)
+            if (active == null) {
+                val holder = arrayOfNulls<TextToSpeech>(1)
+                val created = TextToSpeech(context.applicationContext) { status ->
+                    val tts = holder[0] ?: return@TextToSpeech
+                    val queued = synchronized(this) {
+                        if (engine !== tts) return@TextToSpeech
+                        ready = status == TextToSpeech.SUCCESS
+                        if (ready) pending.also { pending = null } else {
+                            pending = null
+                            null
+                        }
+                    }
+                    if (status == TextToSpeech.SUCCESS) {
+                        queued?.let { speakNow(tts, it.first, it.second) }
+                    } else {
+                        runCatching { tts.shutdown() }
+                        synchronized(this) {
+                            if (engine === tts) engine = null
+                            ready = false
+                        }
                     }
                 }
+                holder[0] = created
+                engine = created
             }
         }
     }
 
     private fun speakNow(tts: TextToSpeech, text: String, locale: Locale) {
-        val availability = tts.isLanguageAvailable(locale)
-        if (availability < TextToSpeech.LANG_AVAILABLE) return
-        tts.language = locale
-        tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "banyatimer-${System.currentTimeMillis()}")
+        val selected = VoiceAnnouncementPolicy.localeCandidates(locale).firstNotNullOfOrNull { candidate ->
+            val availability = runCatching { tts.isLanguageAvailable(candidate) }
+                .getOrDefault(TextToSpeech.LANG_NOT_SUPPORTED)
+            if (availability >= TextToSpeech.LANG_AVAILABLE) candidate else null
+        } ?: return
+        val languageResult = runCatching { tts.setLanguage(selected) }
+            .getOrDefault(TextToSpeech.LANG_NOT_SUPPORTED)
+        if (languageResult < TextToSpeech.LANG_AVAILABLE) return
+        runCatching {
+            tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "banyatimer-${System.nanoTime()}")
+        }
     }
 }
