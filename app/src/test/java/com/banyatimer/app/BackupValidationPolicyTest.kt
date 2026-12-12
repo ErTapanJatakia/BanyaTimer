@@ -125,4 +125,72 @@ class BackupValidationPolicyTest {
     fun rejectsOverlongRoundEventKey() {
         BackupValidationPolicy.acceptRoundEvent("x".repeat(129), 123L, 2, "heat", mutableSetOf())
     }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsZeroBackupSchemaVersion() {
+        BackupValidationPolicy.validateEnvelope(0, "1.0.0")
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsNegativeBackupSchemaVersion() {
+        BackupValidationPolicy.validateEnvelope(-1, "1.0.0")
+    }
+
+    @Test fun acceptsSemanticVersionWithPatchAndMinorUpdates() {
+        BackupValidationPolicy.validateEnvelope(1, "1.12.345")
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsVersionWithSuffixOrWhitespace() {
+        BackupValidationPolicy.validateEnvelope(1, "1.0.0-beta")
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsVersionWithMissingComponent() {
+        BackupValidationPolicy.validateEnvelope(1, "1.0")
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsNegativeSessionStartTimestamp() {
+        BackupValidationPolicy.acceptSessionStart(-1L, mutableSetOf())
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsNonPositiveMaximumFieldLength() {
+        BackupValidationPolicy.validateFieldLength("", 0, "Observation value")
+    }
+
+    @Test fun acceptsCompletionKeyAtMaximumLength() {
+        BackupValidationPolicy.acceptCompletionKey("c".repeat(128), mutableSetOf())
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsCompletionKeyBeyondMaximumLength() {
+        BackupValidationPolicy.acceptCompletionKey("c".repeat(129), mutableSetOf())
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsNegativeObservationSessionTimestamp() {
+        BackupValidationPolicy.validateObservationSessionTimestamp(-1L)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsRoundEventKeyWithWrongTimestamp() {
+        BackupValidationPolicy.acceptRoundEvent("124:2:heat", 123L, 2, "heat", mutableSetOf())
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsRoundEventKeyWithWrongRound() {
+        BackupValidationPolicy.acceptRoundEvent("123:3:heat", 123L, 2, "heat", mutableSetOf())
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsRoundEventKeyWithWrongPhase() {
+        BackupValidationPolicy.acceptRoundEvent("123:2:rest", 123L, 2, "heat", mutableSetOf())
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsNegativeRoundEventTimestamp() {
+        BackupValidationPolicy.acceptRoundEvent("-1:2:heat", -1L, 2, "heat", mutableSetOf())
+    }
 }
