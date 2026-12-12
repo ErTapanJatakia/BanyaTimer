@@ -481,7 +481,7 @@ class MainActivity : Activity() {
     private val ru get() = settingsPrefs.getString("language", Locale.getDefault().language) == "ru"
     private val themeName get() = settingsPrefs.getString("theme", "light") ?: "light"
     private val darkTheme get() = themeName == "dark"
-    private val accentColor get() = when (themeName) { "dark" -> 0xFFFFB36B.toInt(); "forest" -> 0xFF9CCB8F.toInt(); else -> 0xFF8A432D.toInt() }
+    private val accentColor get() = when (themeName) { "dark" -> 0xFFFFB36B.toInt(); "forest" -> 0xFF476451.toInt(); else -> 0xFF8A432D.toInt() }
     private val primaryTextColor get() = if (darkTheme) 0xFFF4E9E0.toInt() else if (themeName == "forest") 0xFF20372A.toInt() else 0xFF38251F.toInt()
     private val secondaryTextColor get() = if (darkTheme) 0xFFD0BFB2.toInt() else if (themeName == "forest") 0xFF476451.toInt() else 0xFF755B50.toInt()
     private val backgroundColor get() = if (darkTheme) 0xFF211B18.toInt() else if (themeName == "forest") 0xFFF0F6EC.toInt() else 0xFFFFF8F0.toInt()

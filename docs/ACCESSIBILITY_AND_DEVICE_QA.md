@@ -14,7 +14,8 @@ This checklist distinguishes implemented safeguards and automated checks from ac
 
 ## Automated coverage
 
-`AdaptiveLayoutPolicyTest` verifies compact-phone width, wide-phone gutters, tablet width cap, minimum usable width, action-target height and invalid width rejection.
+- `AdaptiveLayoutPolicyTest` verifies compact-phone width, wide-phone gutters, tablet width cap, minimum usable width, action-target height and invalid width rejection.
+- `ThemeContrastPolicyTest` verifies WCAG contrast ratios for primary text, secondary text and large-text accents across light, dark and forest themes. The forest accent is intentionally darkened to meet the 3:1 large-text threshold; primary and secondary text are checked against the 4.5:1 normal-text threshold.
 
 ## Required physical acceptance (BT-071 / BT-072)
 
