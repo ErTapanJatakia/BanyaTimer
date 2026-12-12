@@ -86,6 +86,31 @@ class BackupValidationPolicyTest {
         assertEquals(setOf("123:2:heat"), keys)
     }
 
+    @Test fun acceptsRoundEventBoundaryRoundsAndBothPhases() {
+        BackupValidationPolicy.acceptRoundEvent("123:1:heat", 123L, 1, "heat", mutableSetOf())
+        BackupValidationPolicy.acceptRoundEvent("123:12:rest", 123L, 12, "rest", mutableSetOf())
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsRoundEventBelowMinimumRound() {
+        BackupValidationPolicy.acceptRoundEvent("123:0:heat", 123L, 0, "heat", mutableSetOf())
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsRoundEventAboveMaximumRound() {
+        BackupValidationPolicy.acceptRoundEvent("123:13:rest", 123L, 13, "rest", mutableSetOf())
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsUnknownRoundEventPhase() {
+        BackupValidationPolicy.acceptRoundEvent("123:2:cooldown", 123L, 2, "cooldown", mutableSetOf())
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsNonPositiveRoundEventTimestamp() {
+        BackupValidationPolicy.acceptRoundEvent("0:2:heat", 0L, 2, "heat", mutableSetOf())
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun rejectsMismatchedRoundEventKey() {
         BackupValidationPolicy.acceptRoundEvent("123:2:rest", 123L, 2, "heat", mutableSetOf())
@@ -94,5 +119,10 @@ class BackupValidationPolicyTest {
     @Test(expected = IllegalArgumentException::class)
     fun rejectsDuplicateRoundEventKey() {
         BackupValidationPolicy.acceptRoundEvent("123:2:heat", 123L, 2, "heat", mutableSetOf("123:2:heat"))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsOverlongRoundEventKey() {
+        BackupValidationPolicy.acceptRoundEvent("x".repeat(129), 123L, 2, "heat", mutableSetOf())
     }
 }
