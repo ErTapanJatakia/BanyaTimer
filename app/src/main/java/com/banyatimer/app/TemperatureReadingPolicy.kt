@@ -17,10 +17,12 @@ internal object TemperatureReadingPolicy {
     const val STALE_AFTER_MS = 30L * 60L * 1000L
     private const val FUTURE_TOLERANCE_MS = 5L * 60L * 1000L
 
+    /** Shared input guard for manual, sensor and BLE Celsius samples. */
+    fun isValidCelsius(value: Float): Boolean = value.isFinite() && value in -30f..100f
+
     fun freshness(reading: TemperatureReading?, nowEpochMs: Long): TemperatureReadingFreshness {
         if (reading == null || reading.recordedAtEpochMs <= 0L ||
-            !reading.celsius.isFinite() || reading.celsius !in -30f..100f ||
-            reading.source.isBlank() || nowEpochMs <= 0L
+            !isValidCelsius(reading.celsius) || reading.source.isBlank() || nowEpochMs <= 0L
         ) return TemperatureReadingFreshness.INVALID
 
         val age = nowEpochMs - reading.recordedAtEpochMs

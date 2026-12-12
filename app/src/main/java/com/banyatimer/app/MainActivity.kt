@@ -956,7 +956,14 @@ class MainActivity : Activity() {
                     override fun onSensorChanged(event: SensorEvent) {
                         sensorManager.unregisterListener(this)
                         ambientListener = null
-                        val value = event.values.firstOrNull() ?: return
+                        val value = event.values.firstOrNull()
+                        if (value == null || !TemperatureReadingPolicy.isValidCelsius(value)) {
+                            statusLabel.text = tr(
+                                "The built-in sensor returned an invalid or out-of-range value; nothing was saved.",
+                                "Встроенный датчик вернул некорректное значение или значение вне диапазона; запись не сохранена."
+                            )
+                            return
+                        }
                         store.recordObservation(sessionState.startedAtEpochMs.takeIf { it > 0L }, "temperature", String.format(Locale.US, "%.1f °C", value), "built-in ambient sensor")
                         statusLabel.text = tr(String.format(Locale.US, "Ambient reading saved: %.1f °C", value), String.format(Locale.US, "Показание сохранено: %.1f °C", value))
                         refreshHistory()

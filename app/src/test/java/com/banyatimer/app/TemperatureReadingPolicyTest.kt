@@ -31,6 +31,20 @@ class TemperatureReadingPolicyTest {
         assertEquals("Встроенный датчик температуры", TemperatureReadingPolicy.sourceLabel("built-in ambient sensor", true))
     }
 
+    @Test fun celsiusValidationAcceptsInclusiveRecordingBounds() {
+        assertEquals(true, TemperatureReadingPolicy.isValidCelsius(-30f))
+        assertEquals(true, TemperatureReadingPolicy.isValidCelsius(100f))
+        assertEquals(true, TemperatureReadingPolicy.isValidCelsius(23.5f))
+    }
+
+    @Test fun celsiusValidationRejectsNonFiniteAndOutOfRangeValues() {
+        assertEquals(false, TemperatureReadingPolicy.isValidCelsius(Float.NaN))
+        assertEquals(false, TemperatureReadingPolicy.isValidCelsius(Float.POSITIVE_INFINITY))
+        assertEquals(false, TemperatureReadingPolicy.isValidCelsius(Float.NEGATIVE_INFINITY))
+        assertEquals(false, TemperatureReadingPolicy.isValidCelsius(-30.01f))
+        assertEquals(false, TemperatureReadingPolicy.isValidCelsius(100.01f))
+    }
+
     @Test fun freshnessLabelsAreLocalized() {
         assertEquals("Stale reading", TemperatureReadingPolicy.freshnessLabel(TemperatureReadingFreshness.STALE))
         assertEquals("Устаревшее показание", TemperatureReadingPolicy.freshnessLabel(TemperatureReadingFreshness.STALE, true))
