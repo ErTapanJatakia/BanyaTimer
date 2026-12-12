@@ -545,6 +545,7 @@ class MainActivity : Activity() {
     private lateinit var store: SessionStore
     private var timer: CountDownTimer? = null
     private var sessionState = SessionClock.create(10, 5, 3)
+    private var activePage = "home"
     private var heatMinutes = 10
     private var restMinutes = 5
     private var rounds = 3
@@ -588,20 +589,65 @@ class MainActivity : Activity() {
             setPadding(if (largeScreen) 28 else 16, if (largeScreen) 24 else 12, if (largeScreen) 28 else 16, if (largeScreen) 24 else 12)
             setBackgroundColor(backgroundColor)
         }
-        val scroll = ScrollView(this)
-        val content = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_HORIZONTAL
-        }
-        scroll.addView(content)
         val availableWidthDp = AdaptiveLayoutPolicy.contentWidthDp(resources.configuration.screenWidthDp, largeScreen)
         val scrollWidth = if (largeScreen || resources.configuration.screenWidthDp >= 480) availableWidthDp else ViewGroup.LayoutParams.MATCH_PARENT
-        val scrollParams = LinearLayout.LayoutParams(
-            if (scrollWidth == ViewGroup.LayoutParams.MATCH_PARENT) scrollWidth else (scrollWidth * resources.displayMetrics.density).toInt(),
-            0, 1f
+        fun createPage(): Pair<ScrollView, LinearLayout> {
+            val pageContent = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER_HORIZONTAL
+            }
+            val pageScroll = ScrollView(this).apply {
+                isFillViewport = true
+                addView(pageContent)
+            }
+            val pageParams = LinearLayout.LayoutParams(
+                if (scrollWidth == ViewGroup.LayoutParams.MATCH_PARENT) scrollWidth else (scrollWidth * resources.displayMetrics.density).toInt(),
+                0, 1f
+            ).apply { gravity = Gravity.CENTER_HORIZONTAL }
+            root.addView(pageScroll, pageParams)
+            return pageScroll to pageContent
+        }
+        val homePage = createPage()
+        val historyPage = createPage()
+        val environmentPage = createPage()
+        val settingsPage = createPage()
+        val pageScrolls = linkedMapOf(
+            "home" to homePage.first,
+            "history" to historyPage.first,
+            "environment" to environmentPage.first,
+            "settings" to settingsPage.first
         )
-        root.addView(scroll, scrollParams)
+        var content = homePage.second
+        val navBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(0, (6 * resources.displayMetrics.density).toInt(), 0, 0)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+        }
+        val navButtons = linkedMapOf<String, Button>()
+        val navLabels = linkedMapOf(
+            "home" to tr("Home", "Главная"),
+            "history" to tr("History", "История"),
+            "environment" to tr("Environment", "Условия"),
+            "settings" to tr("Settings", "Настройки")
+        )
+        navLabels.forEach { (destination, label) ->
+            val button = Button(this).apply {
+                text = label
+                textSize = 12f
+                isAllCaps = false
+                minWidth = 0
+                minHeight = (52 * resources.displayMetrics.density).toInt()
+                contentDescription = label
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+                setOnClickListener { activePage = destination; selectPage(destination, pageScrolls, navButtons) }
+            }
+            navButtons[destination] = button
+            navBar.addView(button, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        }
+        root.addView(navBar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         setContentView(root)
+        selectPage(activePage, pageScrolls, navButtons)
 
         content.addView(ImageView(this).apply {
             setImageResource(R.mipmap.ic_launcher)
@@ -630,7 +676,7 @@ class MainActivity : Activity() {
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
             if (Build.VERSION.SDK_INT >= 19) accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         }
-        content.addView(statusLabel)
+        root.addView(statusLabel, root.childCount - 1, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 
         val controls = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
         controls.addView(actionButton(tr("Start", "Старт")) { startTimer() })
@@ -689,14 +735,14 @@ class MainActivity : Activity() {
             hint = tr("Sequence name (up to 32 characters)", "Название последовательности (до 32 символов)")
             setSingleLine(true)
         }
-        val phaseTypeSpinner = android.widget.Spinner(this).apply {
+        val phaseTypeSpinner = accessibleSpinner().apply {
             adapter = android.widget.ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item,
                 listOf(tr("Heat", "Парная"), tr("Rest", "Отдых")))
         }
         val phaseMinutesInput = numberInput(tr("Phase duration (1–60 minutes)", "Длительность этапа (1–60 минут)"), "5")
         val draftPhases = mutableListOf<CustomSessionPhase>()
         val draftLabel = TextView(this).apply { textSize = 14f; setTextColor(secondaryTextColor); setPadding(4, 6, 4, 10) }
-        val sequenceSpinner = android.widget.Spinner(this)
+        val sequenceSpinner = accessibleSpinner()
         val sequencePreview = TextView(this).apply { textSize = 14f; setTextColor(secondaryTextColor); setPadding(4, 6, 4, 10) }
         fun refreshSequenceChoices() {
             val saved = sequenceStore.all()
@@ -796,7 +842,7 @@ class MainActivity : Activity() {
             setSingleLine(true)
             textSize = 15f
         }
-        val profileSpinner = android.widget.Spinner(this)
+        val profileSpinner = accessibleSpinner()
         fun refreshProfileChoices() {
             val names = profileStore.all().map { it.name }
             profileSpinner.adapter = android.widget.ArrayAdapter(
@@ -841,6 +887,7 @@ class MainActivity : Activity() {
                 }.show()
         })
         content.addView(Switch(this).apply {
+            minHeight = (52 * resources.displayMetrics.density).toInt()
             text = tr("Guided session prompts", "Подсказки по ходу сеанса")
             isChecked = settingsPrefs.getBoolean("guided_mode", false)
             setOnCheckedChangeListener { control, checked ->
@@ -849,6 +896,7 @@ class MainActivity : Activity() {
                 statusLabel.text = phaseStatus()
             }
         })
+        content = settingsPage.second
         content.addView(sectionTitle(tr("Hydration", "Вода и восстановление")))
         content.addView(TextView(this).apply {
             text = tr("Use each rest interval to cool down and drink water. Avoid alcohol; leave the steam room if you feel unwell.", "Во время отдыха охладитесь и выпейте воды. Избегайте алкоголя; выйдите из парной, если почувствуете недомогание.")
@@ -859,6 +907,7 @@ class MainActivity : Activity() {
         content.addView(sectionTitle(tr("Alerts & reminders", "Сигналы и напоминания")))
         val alertPrefs = getSharedPreferences("banyatimer_alerts", MODE_PRIVATE)
         content.addView(Switch(this).apply {
+            minHeight = (52 * resources.displayMetrics.density).toInt()
             text = tr("Background timer notifications", "Уведомления таймера в фоне")
             isChecked = alertPrefs.getBoolean("notifications_enabled", true)
             setOnCheckedChangeListener { control, checked ->
@@ -866,6 +915,7 @@ class MainActivity : Activity() {
                 alertPrefs.edit().putBoolean("notifications_enabled", checked).apply() }
         })
         content.addView(Switch(this).apply {
+            minHeight = (52 * resources.displayMetrics.density).toInt()
             text = tr("Cooling break reminders", "Напоминания об охлаждении")
             isChecked = ReminderPreferencesPolicy.isEnabled(
                 if (alertPrefs.contains("cooling_reminders_enabled")) alertPrefs.getBoolean("cooling_reminders_enabled", true) else null,
@@ -877,6 +927,7 @@ class MainActivity : Activity() {
             }
         })
         content.addView(Switch(this).apply {
+            minHeight = (52 * resources.displayMetrics.density).toInt()
             text = tr("Hydration reminders", "Напоминания о воде")
             isChecked = ReminderPreferencesPolicy.isEnabled(
                 if (alertPrefs.contains("hydration_reminders_enabled")) alertPrefs.getBoolean("hydration_reminders_enabled", true) else null,
@@ -888,6 +939,7 @@ class MainActivity : Activity() {
             }
         })
         content.addView(Switch(this).apply {
+            minHeight = (52 * resources.displayMetrics.density).toInt()
             text = tr("Sound alerts", "Звуковые сигналы")
             isChecked = alertPrefs.getBoolean("audio_enabled", true)
             setOnCheckedChangeListener { control, checked ->
@@ -895,6 +947,7 @@ class MainActivity : Activity() {
                 alertPrefs.edit().putBoolean("audio_enabled", checked).apply() }
         })
         content.addView(Switch(this).apply {
+            minHeight = (52 * resources.displayMetrics.density).toInt()
             text = tr("Vibration alerts", "Вибросигналы")
             isChecked = alertPrefs.getBoolean("vibration_enabled", true)
             setOnCheckedChangeListener { control, checked ->
@@ -902,6 +955,7 @@ class MainActivity : Activity() {
                 alertPrefs.edit().putBoolean("vibration_enabled", checked).apply() }
         })
         content.addView(Switch(this).apply {
+            minHeight = (52 * resources.displayMetrics.density).toInt()
             text = tr("Voice announcements", "Голосовые объявления")
             isChecked = alertPrefs.getBoolean("voice_enabled", false)
             setOnCheckedChangeListener { control, checked ->
@@ -942,6 +996,7 @@ class MainActivity : Activity() {
             textSize = 12f
             setTextColor(secondaryTextColor)
         })
+        content = environmentPage.second
         content.addView(sectionTitle(tr("Session environment & journal", "Условия и журнал сеанса")))
         content.addView(TextView(this).apply { text = tr("Do not keep a phone or tablet in a hot steam room to obtain readings. Use a purpose-built external thermometer for sustained monitoring.", "Не оставляйте телефон или планшет в горячей парной ради измерений. Для постоянного контроля используйте специальный внешний термометр."); textSize = 13f; setTextColor(secondaryTextColor); setPadding(4, 2, 4, 8) })
         temperatureInput = numberInput(tr("Temperature °C", "Температура °C"), "")
@@ -1067,8 +1122,10 @@ class MainActivity : Activity() {
             statusLabel.text = tr("Venik activity recorded.", "Использование веника записано.")
             refreshHistory()
         })
+        content = settingsPage.second
         content.addView(sectionTitle(tr("Appearance, language & accessibility", "Внешний вид, язык и доступность")))
         content.addView(Switch(this).apply {
+            minHeight = (52 * resources.displayMetrics.density).toInt()
             text = tr("Use Russian language", "Использовать русский язык")
             isChecked = ru
             setOnCheckedChangeListener { control, checked ->
@@ -1077,7 +1134,7 @@ class MainActivity : Activity() {
                 buildScreen(); refreshHistory(); updateTimer(sessionState.remainingMs)
             }
         })
-        val themeSpinner = android.widget.Spinner(this)
+        val themeSpinner = accessibleSpinner()
         themeSpinner.adapter = android.widget.ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, listOf(tr("Light", "Светлая"), tr("Dark", "Тёмная"), tr("Forest", "Лесная")))
         themeSpinner.setSelection(when (themeName) { "dark" -> 1; "forest" -> 2; else -> 0 })
         themeSpinner.contentDescription = tr("Colour theme", "Цветовая тема")
@@ -1093,6 +1150,7 @@ class MainActivity : Activity() {
         }
         content.addView(themeSpinner)
         content.addView(Switch(this).apply {
+            minHeight = (52 * resources.displayMetrics.density).toInt()
             text = tr("Large countdown display", "Крупный таймер")
             isChecked = settingsPrefs.getBoolean("large_countdown", false)
             setOnCheckedChangeListener { control, checked ->
@@ -1102,6 +1160,7 @@ class MainActivity : Activity() {
             }
         })
         content.addView(Switch(this).apply {
+            minHeight = (52 * resources.displayMetrics.density).toInt()
             text = tr("Haptic feedback for controls", "Тактильный отклик кнопок")
             isChecked = settingsPrefs.getBoolean("haptics_enabled", true)
             setOnCheckedChangeListener { control, checked ->
@@ -1111,6 +1170,7 @@ class MainActivity : Activity() {
         content.addView(sectionTitle(tr("Display & alert controls", "Экран и громкость сигналов")))
         val displayPrefs = getSharedPreferences("banyatimer_display", MODE_PRIVATE)
         content.addView(Switch(this).apply {
+            minHeight = (52 * resources.displayMetrics.density).toInt()
             text = tr("Keep screen awake during a running session", "Не выключать экран во время сеанса")
             isChecked = displayPrefs.getBoolean("keep_awake", true)
             setOnCheckedChangeListener { control, checked ->
@@ -1123,6 +1183,13 @@ class MainActivity : Activity() {
         })
         content.addView(TextView(this).apply { text = tr("Android controls notification volume globally. BanyaTimer does not change device volume automatically.", "Android управляет общей громкостью уведомлений. BanyaTimer не меняет громкость устройства автоматически."); textSize = 12f; setTextColor(secondaryTextColor) })
         content.addView(actionButton(tr("Device compatibility report", "Отчёт о совместимости устройства")) { showInfo(tr("Device compatibility", "Совместимость устройства"), DeviceDiagnostics.buildReport(this)) })
+        content.addView(actionButton(tr("How does BanyaTimer process your data?", "Как БаняТаймер обрабатывает ваши данные?")) {
+            showInfo(tr("How does BanyaTimer process your data?", "Как БаняТаймер обрабатывает ваши данные?"), privacyNoticeText())
+        })
+        content.addView(actionButton(tr("Accessibility statement · WCAG 2.2 AA", "Заявление о доступности · WCAG 2.2 AA")) {
+            showInfo(tr("Accessibility statement", "Заявление о доступности"), accessibilityStatementText())
+        })
+        content = historyPage.second
         content.addView(sectionTitle(tr("Session statistics", "Статистика сеансов")))
         val analyticsLabel = TextView(this).apply { textSize = 14f; setTextColor(secondaryTextColor) }
         content.addView(analyticsLabel)
@@ -1144,7 +1211,7 @@ class MainActivity : Activity() {
         val searchInput = EditText(this).apply { hint = tr("Search by date (YYYY-MM-DD), timestamp or round count", "Поиск по дате (ГГГГ-ММ-ДД), времени или числу заходов"); setSingleLine(true); textSize = 14f }
         content.addView(searchInput)
         content.addView(actionButton(tr("Search sessions", "Найти сеансы")) { refreshHistory(searchInput.text.toString()) })
-        val deleteSessionSpinner = android.widget.Spinner(this).apply {
+        val deleteSessionSpinner = accessibleSpinner().apply {
             contentDescription = tr("Completed session to delete", "Завершённый сеанс для удаления")
         }
         var deletableSessions = emptyList<Pair<Long, String>>()
@@ -1202,6 +1269,126 @@ class MainActivity : Activity() {
         content.addView(historyLabel)
     }
 
+    private fun selectPage(destination: String, pages: Map<String, ScrollView>, buttons: Map<String, Button>) {
+        val selected = if (destination in pages) destination else "home"
+        pages.forEach { (name, page) -> page.visibility = if (name == selected) View.VISIBLE else View.GONE }
+        buttons.forEach { (name, button) ->
+            button.isSelected = name == selected
+            button.setTextColor(if (name == selected) accentColor else secondaryTextColor)
+            button.contentDescription = (if (name == selected) tr("Selected: ", "Выбрано: ") else "") + button.text
+        }
+    }
+
+    private fun privacyNoticeText(): String = if (ru) """
+Как БаняТаймер обрабатывает ваши данные?
+Версия приложения: 1.0.0 · Последняя проверка: 12 декабря 2026 г.
+
+Кратко
+БаняТаймер работает офлайн, не требует учётной записи и не содержит рекламы, аналитики или поведенческого отслеживания. Приложение не запрашивает разрешение на доступ в Интернет и не отправляет ваши записи владельцу приложения или удалённому серверу.
+
+Что может храниться на устройстве
+• Настройки таймера, язык, тема, параметры уведомлений и отображения.
+• Профили сеансов, пользовательские последовательности этапов и состояние активного таймера.
+• Даты завершённых сеансов, число заходов и события этапов.
+• Заметки, записи температуры, влажности и использования веника.
+• Локальные диагностические сведения о версии приложения, экране, уведомлениях и ограничениях фоновой работы.
+
+Где и как хранятся данные
+История сеансов, наблюдения и события этапов хранятся в локальной базе SQLite в закрытом хранилище приложения. Общие настройки находятся в закрытых настройках Android. Состояние таймера, профили, пользовательские последовательности и текстовые значения наблюдений защищаются AES-256-GCM с ключами Android Keystore. Метаданные наблюдений, временные метки, записи завершённых сеансов, события этапов и общие настройки не шифруются отдельным ключом приложения; они полагаются на изоляцию Android для приложения. Это не сквозное шифрование.
+
+Разрешения и функции устройства
+• Уведомления — необязательные локальные сигналы таймера и напоминания.
+• Вибрация — тактильная обратная связь и сигналы, если включены.
+• Bluetooth — разрешения запрашиваются только при запуске пользователем поиска совместимого внешнего термометра. На Android 6–11 системное разрешение местоположения может требоваться платформой для BLE-сканирования; приложение не использует его для определения или сохранения местоположения.
+• Встроенный датчик температуры воздуха — используется только при наличии соответствующего датчика; разрешение не требуется. Температура батареи/процессора не используется как температура помещения.
+• Перезагрузка устройства — локальный сигнал восстанавливается после перезагрузки.
+• Голосовые объявления — короткий текст передаётся выбранному системному движку Android Text-to-Speech; поведение сети зависит от этого движка и его настроек.
+
+Резервные копии, экспорт и удаление
+Экспорт CSV/JSON и резервное копирование выполняются только по вашему действию через системный выбор файлов. После сохранения или передачи файл находится вне контроля приложения. Восстановление заменяет текущие записи после подтверждения и проверки данных. Историю, отдельный сеанс и связанные записи можно удалить в приложении. Экспортированные файлы удаляются вами отдельно. Очистка данных приложения или удаление приложения удаляет его локальные данные.
+
+Хранение и контакт
+Данные остаются на устройстве до удаления пользователем, очистки данных приложения или его удаления. По вопросам конфиденциальности используйте контактный канал, опубликованный в официальной карточке приложения.
+""" .trimIndent() else """
+How does BanyaTimer process your data?
+App version: 1.0.0 · Last reviewed: 12 December 2026
+
+In brief
+BanyaTimer works offline, requires no account, and contains no advertising, analytics SDK or behavioural tracking. The app does not request Internet permission and does not send your records to the app owner or a remote server.
+
+What may be stored on your device
+• Timer settings, language, theme, notification and display preferences.
+• Session profiles, custom phase sequences and active-timer state.
+• Completed-session dates, round counts and phase events.
+• Notes, temperature and humidity observations, and venik-use entries.
+• Local compatibility diagnostics such as app version, display characteristics, notification state and background-delivery restrictions.
+
+Where data is stored and how it is protected
+Session history, observations and phase events are stored in a local SQLite database in the app-private sandbox. General preferences are held in Android app-private preferences. Active timer state, saved profiles, custom sequences and user-entered observation values are protected with AES-256-GCM using keys held by Android Keystore. Observation metadata, timestamps, completed-session records, phase events and general preferences are not separately encrypted with an app-managed key; they rely on Android's app sandbox. This is not end-to-end encryption.
+
+Permissions and device features
+• Notifications are optional local timer and reminder alerts.
+• Vibration is used for enabled tactile feedback and alerts.
+• Bluetooth permissions are requested only when you start a search for a compatible external thermometer. On Android 6–11, the platform may require location permission for BLE scanning; the app does not use that permission to determine or store your location.
+• A built-in ambient-temperature sensor is used only when the device exposes one; no permission is required. Battery/CPU temperature is never treated as room temperature.
+• A local alarm is re-armed after device reboot.
+• Voice announcements send short phase/round text to the Android Text-to-Speech engine selected on your device; that engine's network behaviour depends on its own implementation and settings.
+
+Backups, exports and deletion
+CSV/JSON export and backup happen only when you choose them through Android's document picker. Once saved or shared, exported files are outside the app's control. Restore replaces current records only after confirmation and validation. You can delete all session history or an individual session and its linked records in the app. Exported files must be deleted separately. Clearing app data or uninstalling the app removes its local app data.
+
+Retention and contact
+Records remain on your device until you delete them, clear app data or uninstall the app. For privacy questions, use the contact channel published with the official app listing.
+""".trimIndent()
+
+    private fun accessibilityStatementText(): String = if (ru) """
+Заявление о доступности
+Приложение: БаняТаймер для Android · Версия 1.0.0
+Стандарт: Руководство по доступности веб-контента WCAG 2.2, уровень AA
+Дата заявления: 12 декабря 2026 г.
+
+Статус соответствия
+Приложение находится в процессе улучшения доступности. На дату заявления соответствие WCAG 2.2 AA не подтверждено независимым аудитом или полным тестированием на физических устройствах. Поэтому приложение следует считать частично соответствующим требованиям до завершения проверки.
+
+Что уже реализовано
+• Четыре основных раздела с нижней навигацией: Главная, История, Условия и Настройки.
+• Кнопки и числовые поля имеют минимальную высоту около 52 dp; системное масштабирование текста не отключается.
+• Основной, вторичный текст и акцентные цвета встроенных тем проверяются автоматическими тестами контрастности.
+• Элементы управления имеют описательные подписи; заголовки разделов размечаются как заголовки для средств доступности на поддерживаемых версиях Android.
+• Обратный отсчёт не объявляется каждую секунду; сообщения о состоянии используют вежливое обновление области доступности.
+
+Известные ограничения и проверки
+Проверка TalkBack, порядка фокуса, видимости фокуса, крупного системного шрифта, альбомной ориентации, планшетов, виджета и плитки быстрых настроек на физических устройствах ещё не завершена. Автоматические тесты контрастности не заменяют ручную проверку. Некоторые системные элементы (выбор файлов, Bluetooth, уведомления и синтез речи) зависят от версии Android и производителя устройства.
+
+Обратная связь
+Если вы столкнулись с барьером доступности, сообщите модель устройства, версию Android, язык, используемую функцию и шаги воспроизведения через контактный канал в официальной карточке приложения. Мы используем эти сведения для исправления проблем.
+
+Это заявление описывает известные возможности и ограничения версии 1.0.0; оно не является сертификатом соответствия WCAG.
+""" .trimIndent() else """
+Accessibility statement
+App: BanyaTimer for Android · Version 1.0.0
+Standard: Web Content Accessibility Guidelines (WCAG) 2.2, Level AA
+Statement date: 12 December 2026
+
+Conformance status
+Accessibility improvements are in progress. As of this statement, conformance with WCAG 2.2 AA has not been established through an independent audit or complete physical-device testing. The app should therefore be regarded as partially conformant pending completion of the stated checks.
+
+Current accessibility measures
+• Four primary destinations with persistent bottom navigation: Home, History, Environment and Settings.
+• Buttons and numeric fields have a minimum height of approximately 52 dp; system font scaling is not disabled.
+• Automated contrast regression tests cover primary text, secondary text and accent colours in the built-in themes.
+• Controls expose descriptive labels; section headings are exposed semantically on supported Android versions.
+• The countdown is not announced every second; status messages use a polite accessibility live region.
+
+Known limitations and testing still required
+TalkBack testing, logical focus order, visible focus, large system text, landscape layout, tablet layouts, widget and Quick Settings tile testing on physical devices are not yet complete. Automated contrast tests do not replace manual review. Some system surfaces (file picker, Bluetooth, notifications and speech synthesis) vary by Android version and device manufacturer.
+
+Feedback
+If you encounter an accessibility barrier, report the device model, Android version, language, feature used and reproducible steps through the contact channel published with the official app listing. Reports will be used to prioritise corrections.
+
+This statement describes the known capabilities and limitations of version 1.0.0; it is not a WCAG conformance certificate.
+""".trimIndent()
+
     private fun showInfo(title: String, message: String) {
         android.app.AlertDialog.Builder(this).setTitle(title).setMessage(message).setPositiveButton(tr("Close", "Закрыть"), null).show()
     }
@@ -1225,6 +1412,10 @@ class MainActivity : Activity() {
         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
         if (Build.VERSION.SDK_INT >= 28) isAccessibilityHeading = true
     }
+    private fun accessibleSpinner() = android.widget.Spinner(this).apply {
+        minimumHeight = (52 * resources.displayMetrics.density).toInt()
+    }
+
     private fun numberInput(label: String, value: String) = EditText(this).apply {
         hint = label
         setText(value)

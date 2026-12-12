@@ -3,13 +3,14 @@
 **App:** BanyaTimer for Android  
 **Version:** V1.0.0 (version code 1)  
 **Owner:** Er. Tapan Jatakia  
-**Licence:** All Rights Reserved
+**Licence:** All Rights Reserved  
+**Last reviewed:** 12 December 2026
 
 ## 1. Privacy approach
 
 BanyaTimer is designed to work offline without an account. The app does not require registration and does not include advertising, third-party analytics, behavioural tracking, or a cloud account. Core timer operation and session history remain on the device.
 
-The app does not intentionally transmit session records, journal entries, temperature readings, humidity readings, saved profiles, or device diagnostics to the app owner or a remote service.
+The app does not intentionally transmit session records, journal entries, temperature readings, humidity readings, saved profiles, or device diagnostics to the app owner or a remote service. The Android manifest does not declare the INTERNET permission; the app has no in-app network client or remote account flow in the current V1 source.
 
 ## 2. Data stored on the device
 
