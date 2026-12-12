@@ -997,7 +997,7 @@ class MainActivity : Activity() {
             if (band == null || !band.isValid()) {
                 statusLabel.text = tr("Enter two valid values between -30 and 100 °C; lower must be below upper.", "Введите две корректные величины от -30 до 100 °C; нижняя граница должна быть меньше верхней.")
             } else {
-                settingsPrefs.edit().putFloat("temperature_reference_lower_c", lower).putFloat("temperature_reference_upper_c", upper).apply()
+                settingsPrefs.edit().putFloat("temperature_reference_lower_c", lower!!).putFloat("temperature_reference_upper_c", upper!!).apply()
                 val position = PersonalTemperatureBandPolicy.classify(store.latestTemperatureCelsius(), band)
                 statusLabel.text = tr("Personal comparison: ", "Личное сравнение: ") + PersonalTemperatureBandPolicy.describe(position, ru) +
                     tr(". This compares only with your own reference values; it is not a safety or medical assessment.", ". Это сравнение только с вашими значениями, а не оценка безопасности или медицинская рекомендация.")
