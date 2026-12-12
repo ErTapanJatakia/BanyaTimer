@@ -1413,7 +1413,7 @@ This statement describes the known capabilities and limitations of version 1.0.0
         if (Build.VERSION.SDK_INT >= 28) isAccessibilityHeading = true
     }
     private fun accessibleSpinner() = android.widget.Spinner(this).apply {
-        minHeight = (52 * resources.displayMetrics.density).toInt()
+        minimumHeight = (52 * resources.displayMetrics.density).toInt()
     }
 
     private fun numberInput(label: String, value: String) = EditText(this).apply {
