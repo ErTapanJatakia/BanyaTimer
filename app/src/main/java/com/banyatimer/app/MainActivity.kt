@@ -511,6 +511,8 @@ class MainActivity : Activity() {
     private lateinit var humidityInput: EditText
     private lateinit var notesInput: EditText
     private var ambientListener: SensorEventListener? = null
+    private var bleThermometerClient: BleTemperatureClient? = null
+    private val BLE_PERMISSION_REQUEST = 5104
     private var pendingExport: String? = null
     private lateinit var heatLabelInput: EditText
     private lateinit var restLabelInput: EditText
@@ -909,6 +911,17 @@ class MainActivity : Activity() {
         } else {
             content.addView(TextView(this).apply { text = tr("No built-in ambient temperature sensor. Manual entry remains available.", "Встроенный датчик температуры воздуха не найден. Ручной ввод доступен."); textSize = 13f })
         }
+        content.addView(actionButton(tr("Find Bluetooth thermometer", "Найти Bluetooth-термометр")) {
+            startBleThermometerFlow()
+        })
+        content.addView(TextView(this).apply {
+            text = tr(
+                "Bluetooth support currently targets thermometers advertising the Bluetooth SIG Environmental Sensing Service (0x181A) and readable Temperature characteristic (0x2A6E). Proprietary devices may not be compatible.",
+                "Bluetooth поддерживает термометры со стандартной службой Environmental Sensing (0x181A) и доступной характеристикой Temperature (0x2A6E). Устройства с закрытым протоколом могут быть несовместимы."
+            )
+            textSize = 12f
+            setTextColor(secondaryTextColor)
+        })
         humidityInput = numberInput(tr("Humidity %", "Влажность %"), "")
         humidityInput.hint = tr("Humidity % (manual)", "Влажность % (вручную)")
         content.addView(humidityInput)
@@ -1109,6 +1122,50 @@ class MainActivity : Activity() {
         setOnClickListener {
             if (settingsPrefs.getBoolean("haptics_enabled", true)) performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
             action()
+        }
+    }
+
+    private fun startBleThermometerFlow() {
+        val required = if (Build.VERSION.SDK_INT >= 31) {
+            arrayOf("android.permission.BLUETOOTH_SCAN", "android.permission.BLUETOOTH_CONNECT")
+        } else {
+            arrayOf("android.permission.ACCESS_FINE_LOCATION")
+        }
+        val missing = required.filter { checkSelfPermission(it) != android.content.pm.PackageManager.PERMISSION_GRANTED }
+        if (missing.isNotEmpty()) {
+            requestPermissions(missing.toTypedArray(), BLE_PERMISSION_REQUEST)
+            statusLabel.text = tr("Bluetooth permission is needed only while searching for an external thermometer.", "Разрешение Bluetooth требуется только при поиске внешнего термометра.")
+            return
+        }
+        bleThermometerClient?.close()
+        bleThermometerClient = BleTemperatureClient(
+            this,
+            onStatus = { message -> if (::statusLabel.isInitialized) statusLabel.text = message },
+            onReading = { value, source ->
+                store.recordObservation(
+                    sessionState.startedAtEpochMs.takeIf { it > 0L },
+                    "temperature",
+                    String.format(Locale.US, "%.2f °C", value),
+                    source
+                )
+                statusLabel.text = tr(
+                    String.format(Locale.US, "Bluetooth temperature saved: %.2f °C", value),
+                    String.format(Locale.US, "Показание Bluetooth сохранено: %.2f °C", value)
+                )
+                refreshHistory()
+            }
+        ).also { it.start() }
+    }
+
+    @Deprecated("Deprecated by Android; retained for API 23–35 compatibility")
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == BLE_PERMISSION_REQUEST) {
+            if (grantResults.isNotEmpty() && grantResults.all { it == android.content.pm.PackageManager.PERMISSION_GRANTED }) {
+                startBleThermometerFlow()
+            } else {
+                statusLabel.text = tr("Bluetooth permission was not granted. Manual and built-in sensor readings remain available.", "Разрешение Bluetooth не предоставлено. Ручной ввод и встроенный датчик остаются доступными.")
+            }
         }
     }
 
@@ -1504,6 +1561,8 @@ class MainActivity : Activity() {
     override fun onPause() {
         ambientListener?.let { (getSystemService(SENSOR_SERVICE) as SensorManager).unregisterListener(it) }
         ambientListener = null
+        bleThermometerClient?.close()
+        bleThermometerClient = null
         if (::statusLabel.isInitialized) persistSessionState()
         super.onPause()
     }
