@@ -1,0 +1,22 @@
+package com.banyatimer.app
+
+import java.util.Locale
+
+/** Pure, overflow-safe calculations for the local SQLite storage diagnostic. */
+internal object StorageUsagePolicy {
+    fun totalBytes(databaseBytes: Long, walBytes: Long, sharedMemoryBytes: Long): Long {
+        require(databaseBytes >= 0L && walBytes >= 0L && sharedMemoryBytes >= 0L)
+        return listOf(databaseBytes, walBytes, sharedMemoryBytes).fold(0L) { total, value ->
+            if (Long.MAX_VALUE - total < value) Long.MAX_VALUE else total + value
+        }
+    }
+
+    fun formatBytes(bytes: Long): String {
+        require(bytes >= 0L)
+        return when {
+            bytes >= 1024L * 1024L -> String.format(Locale.ROOT, "%.2f MB", bytes / (1024.0 * 1024.0))
+            bytes >= 1024L -> String.format(Locale.ROOT, "%.1f KB", bytes / 1024.0)
+            else -> "$bytes B"
+        }
+    }
+}
