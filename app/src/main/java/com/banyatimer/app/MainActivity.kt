@@ -606,10 +606,18 @@ class MainActivity : Activity() {
         restLabelInput = EditText(this).apply { hint = tr("Rest phase label (optional)", "Название отдыха (необязательно)"); setText(settingsPrefs.getString("rest_label", "")); setSingleLine(true) }
         content.addView(heatLabelInput); content.addView(restLabelInput)
         content.addView(actionButton(tr("Save phase labels", "Сохранить названия этапов")) {
-            settingsPrefs.edit().putString("heat_label", heatLabelInput.text.toString().trim().take(32))
-                .putString("rest_label", restLabelInput.text.toString().trim().take(32)).apply()
-            updateTimer(sessionState.remainingMs)
-            statusLabel.text = tr("Phase labels saved.", "Названия этапов сохранены.")
+            val heatLabel = PhaseLabelPolicy.validate(heatLabelInput.text.toString())
+            val restLabel = PhaseLabelPolicy.validate(restLabelInput.text.toString())
+            if (heatLabel == null || restLabel == null) {
+                statusLabel.text = tr(
+                    "Labels must be 32 characters or fewer and cannot contain control characters.",
+                    "Названия должны содержать не более 32 символов и не могут содержать управляющие символы."
+                )
+            } else {
+                settingsPrefs.edit().putString("heat_label", heatLabel).putString("rest_label", restLabel).apply()
+                updateTimer(sessionState.remainingMs)
+                statusLabel.text = tr("Phase labels saved.", "Названия этапов сохранены.")
+            }
         })
         heatInput = numberInput(tr("Heat minutes", "Минуты в парной"), heatMinutes.toString())
         restInput = numberInput(tr("Rest minutes", "Минуты отдыха"), restMinutes.toString())
