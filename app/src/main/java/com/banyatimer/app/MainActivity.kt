@@ -103,6 +103,22 @@ internal class SessionStore(context: android.content.Context) : SQLiteOpenHelper
         }
         writableDatabase.insertOrThrow("session_observations", null, values)
     }
+    fun temperatureIntelligenceSummary(russian: Boolean = false): String {
+        val samples = mutableListOf<TemperatureSample>()
+        readableDatabase.rawQuery(
+            "SELECT recorded_at,value_text FROM session_observations WHERE kind = 'temperature' ORDER BY recorded_at DESC LIMIT 100",
+            null
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                val text = observationValue(cursor.getString(1))
+                val match = Regex("[-+]?(?:\\d+(?:[.,]\\d*)?|[.,]\\d+)").find(text) ?: continue
+                val value = match.value.replace(',', '.').toFloatOrNull() ?: continue
+                if (value.isFinite() && value in -30f..100f) samples += TemperatureSample(cursor.getLong(0), value)
+            }
+        }
+        return TemperatureIntelligence.summarize(samples, russian)
+    }
+
     fun recentObservations(): List<String> {
         val rows = mutableListOf<String>()
         readableDatabase.rawQuery("SELECT recorded_at,kind,value_text,source FROM session_observations ORDER BY recorded_at DESC LIMIT 12", null).use { c ->
@@ -933,6 +949,17 @@ class MainActivity : Activity() {
             text = tr(
                 "Bluetooth support currently targets thermometers advertising the Bluetooth SIG Environmental Sensing Service (0x181A) and readable Temperature characteristic (0x2A6E). Proprietary devices may not be compatible.",
                 "Bluetooth поддерживает термометры со стандартной службой Environmental Sensing (0x181A) и доступной характеристикой Temperature (0x2A6E). Устройства с закрытым протоколом могут быть несовместимы."
+            )
+            textSize = 12f
+            setTextColor(secondaryTextColor)
+        })
+        content.addView(actionButton(tr("Temperature insights", "Анализ температуры")) {
+            statusLabel.text = store.temperatureIntelligenceSummary(ru)
+        })
+        content.addView(TextView(this).apply {
+            text = tr(
+                "Insights describe your saved readings only. They are not safety thresholds or medical advice; temperature alone cannot determine whether a session is safe.",
+                "Анализ описывает только сохранённые показания. Это не пороговые значения безопасности и не медицинская рекомендация; по одной температуре нельзя определить безопасность сеанса."
             )
             textSize = 12f
             setTextColor(secondaryTextColor)

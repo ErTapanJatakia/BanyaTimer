@@ -1,0 +1,52 @@
+package com.banyatimer.app
+
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class TemperatureIntelligenceTest {
+    @Test fun emptyHistoryIsExplainedInEnglishAndRussian() {
+        assertTrue(TemperatureIntelligence.summarize(emptyList()).contains("No valid saved readings"))
+        assertTrue(TemperatureIntelligence.summarize(emptyList(), true).contains("Пока нет"))
+    }
+    @Test fun oneReadingDoesNotInventTrend() {
+        val result = TemperatureIntelligence.summarize(listOf(TemperatureSample(1L, 22.5f)))
+        assertTrue(result.contains("Readings: 1"))
+        assertTrue(result.contains("Save a few more"))
+        assertTrue(!result.contains("rising"))
+    }
+    @Test fun reportsRangeAndRisingTrend() {
+        val result = TemperatureIntelligence.summarize(listOf(TemperatureSample(1L, 20f), TemperatureSample(2L, 21f), TemperatureSample(3L, 22f)))
+        assertTrue(result.contains("Recorded range: 20.0–22.0 °C"))
+        assertTrue(result.contains("(rising)"))
+    }
+    @Test fun reportsFallingTrend() {
+        val result = TemperatureIntelligence.summarize(listOf(TemperatureSample(1L, 25f), TemperatureSample(2L, 24f), TemperatureSample(3L, 23f)))
+        assertTrue(result.contains("(falling)"))
+    }
+    @Test fun smallChangeIsReportedAsStable() {
+        val result = TemperatureIntelligence.summarize(listOf(TemperatureSample(1L, 22f), TemperatureSample(2L, 22.2f)))
+        assertTrue(result.contains("broadly stable"))
+    }
+    @Test fun filtersInvalidAndOutOfRangeSamples() {
+        val result = TemperatureIntelligence.summarize(listOf(TemperatureSample(1L, Float.NaN), TemperatureSample(2L, 101f), TemperatureSample(3L, 21f)))
+        assertTrue(result.contains("Readings: 1"))
+        assertTrue(!result.contains("101.0"))
+    }
+    @Test fun sortsChronologicallyBeforeTrendCalculation() {
+        val result = TemperatureIntelligence.summarize(listOf(TemperatureSample(3L, 23f), TemperatureSample(1L, 20f), TemperatureSample(2L, 21f)))
+        assertTrue(result.contains("(rising)"))
+        assertTrue(result.contains("Change from first to latest: +3.0 °C"))
+    }
+    @Test fun limitsSummaryToLatestHundredSamples() {
+        val values = (1L..105L).map { TemperatureSample(it, if (it == 105L) 25f else 20f) }
+        val result = TemperatureIntelligence.summarize(values)
+        assertTrue(result.contains("Readings: 100"))
+        assertTrue(result.contains("Latest: 25.0 °C"))
+        assertTrue(!result.contains("Readings: 105"))
+    }
+    @Test fun russianSummaryContainsLocalizedInsightLabelsAndDisclaimer() {
+        val result = TemperatureIntelligence.summarize(listOf(TemperatureSample(1L, 20f), TemperatureSample(2L, 22f)), true)
+        assertTrue(result.contains("Диапазон записей"))
+        assertTrue(result.contains("не оценка безопасности"))
+    }
+}
