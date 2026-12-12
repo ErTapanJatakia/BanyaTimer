@@ -407,7 +407,7 @@ internal class SessionStore(context: android.content.Context) : SQLiteOpenHelper
             BackupValidationPolicy.validateFieldLength(kind, 32, "Observation kind")
             BackupValidationPolicy.validateFieldLength(value, 2000, "Observation value")
             BackupValidationPolicy.validateFieldLength(source, 64, "Observation source")
-            BackupValidationPolicy.validateObservationSessionTimestamp(sessionStartedAt)
+            BackupValidationPolicy.validateObservationSessionReference(sessionStartedAt, sessionStartTimes)
             observationRows += android.content.ContentValues().apply {
                 if (sessionStartedAt == null) putNull("session_started_at") else put("session_started_at", sessionStartedAt)
                 put("recorded_at", recorded); put("kind", kind); put("value_text", observationCipher.encryptValue(value)); put("source", source)
@@ -420,7 +420,7 @@ internal class SessionStore(context: android.content.Context) : SQLiteOpenHelper
             val key = item.getString("event_key"); val occurred = item.getLong("occurred_at")
             require(outcome in setOf("completed", "skipped") && occurred > 0L) { "Invalid round event at index $i" }
             BackupValidationPolicy.validateFieldLength(key, 128, "Round event key")
-            BackupValidationPolicy.acceptRoundEvent(key, started, round, phase, eventKeys)
+            BackupValidationPolicy.acceptRoundEvent(key, started, round, phase, eventKeys, sessionStartTimes)
             eventRows += android.content.ContentValues().apply {
                 put("event_key", key); put("session_started_at", started); put("round_number", round)
                 put("phase", phase); put("outcome", outcome); put("occurred_at", occurred)
