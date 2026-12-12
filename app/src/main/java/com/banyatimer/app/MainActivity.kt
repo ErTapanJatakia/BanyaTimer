@@ -741,14 +741,14 @@ class MainActivity : Activity() {
             hint = tr("Sequence name (up to 32 characters)", "Название последовательности (до 32 символов)")
             setSingleLine(true)
         }
-        val phaseTypeSpinner = android.widget.Spinner(this).apply {
+        val phaseTypeSpinner = accessibleSpinner().apply {
             adapter = android.widget.ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item,
                 listOf(tr("Heat", "Парная"), tr("Rest", "Отдых")))
         }
         val phaseMinutesInput = numberInput(tr("Phase duration (1–60 minutes)", "Длительность этапа (1–60 минут)"), "5")
         val draftPhases = mutableListOf<CustomSessionPhase>()
         val draftLabel = TextView(this).apply { textSize = 14f; setTextColor(secondaryTextColor); setPadding(4, 6, 4, 10) }
-        val sequenceSpinner = android.widget.Spinner(this)
+        val sequenceSpinner = accessibleSpinner()
         val sequencePreview = TextView(this).apply { textSize = 14f; setTextColor(secondaryTextColor); setPadding(4, 6, 4, 10) }
         fun refreshSequenceChoices() {
             val saved = sequenceStore.all()
@@ -848,7 +848,7 @@ class MainActivity : Activity() {
             setSingleLine(true)
             textSize = 15f
         }
-        val profileSpinner = android.widget.Spinner(this)
+        val profileSpinner = accessibleSpinner()
         fun refreshProfileChoices() {
             val names = profileStore.all().map { it.name }
             profileSpinner.adapter = android.widget.ArrayAdapter(
@@ -1140,7 +1140,7 @@ class MainActivity : Activity() {
                 buildScreen(); refreshHistory(); updateTimer(sessionState.remainingMs)
             }
         })
-        val themeSpinner = android.widget.Spinner(this)
+        val themeSpinner = accessibleSpinner()
         themeSpinner.adapter = android.widget.ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, listOf(tr("Light", "Светлая"), tr("Dark", "Тёмная"), tr("Forest", "Лесная")))
         themeSpinner.setSelection(when (themeName) { "dark" -> 1; "forest" -> 2; else -> 0 })
         themeSpinner.contentDescription = tr("Colour theme", "Цветовая тема")
@@ -1217,7 +1217,7 @@ class MainActivity : Activity() {
         val searchInput = EditText(this).apply { hint = tr("Search by date (YYYY-MM-DD), timestamp or round count", "Поиск по дате (ГГГГ-ММ-ДД), времени или числу заходов"); setSingleLine(true); textSize = 14f }
         content.addView(searchInput)
         content.addView(actionButton(tr("Search sessions", "Найти сеансы")) { refreshHistory(searchInput.text.toString()) })
-        val deleteSessionSpinner = android.widget.Spinner(this).apply {
+        val deleteSessionSpinner = accessibleSpinner().apply {
             contentDescription = tr("Completed session to delete", "Завершённый сеанс для удаления")
         }
         var deletableSessions = emptyList<Pair<Long, String>>()
@@ -1418,6 +1418,10 @@ This statement describes the known capabilities and limitations of version 1.0.0
         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
         if (Build.VERSION.SDK_INT >= 28) isAccessibilityHeading = true
     }
+    private fun accessibleSpinner() = android.widget.Spinner(this).apply {
+        minHeight = (52 * resources.displayMetrics.density).toInt()
+    }
+
     private fun numberInput(label: String, value: String) = EditText(this).apply {
         hint = label
         setText(value)
