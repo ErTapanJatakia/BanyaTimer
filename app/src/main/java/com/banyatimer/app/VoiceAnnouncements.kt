@@ -20,21 +20,24 @@ object VoiceAnnouncements {
             }
             pending = text to locale
             if (active == null) {
-                val created = TextToSpeech(context.applicationContext) { status ->
-                    val tts = synchronized(this) {
-                        val current = engine
-                        if (current !== engine) return@synchronized null
+                lateinit var created: TextToSpeech
+                created = TextToSpeech(context.applicationContext) { status ->
+                    val queued = synchronized(this) {
+                        if (engine !== created) return@TextToSpeech
                         ready = status == TextToSpeech.SUCCESS
-                        val queued = if (ready) pending.also { pending = null } else null
-                        current to queued
+                        if (ready) pending.also { pending = null } else {
+                            pending = null
+                            null
+                        }
                     }
-                    val ttsEngine = createdEngine()
-                    if (status == TextToSpeech.SUCCESS && created != null && created.second != null) {
-                        speakNow(created.first, created.second!!.first, created.second!!.second)
-                    } else if (status != TextToSpeech.SUCCESS) {
-                        synchronized(this) { pending = null }
-                        runCatching { ttsEngine?.shutdown() }
-                        synchronized(this) { if (engine === ttsEngine) engine = null; ready = false }
+                    if (status == TextToSpeech.SUCCESS) {
+                        queued?.let { speakNow(created, it.first, it.second) }
+                    } else {
+                        runCatching { created.shutdown() }
+                        synchronized(this) {
+                            if (engine === created) engine = null
+                            ready = false
+                        }
                     }
                 }
                 engine = created
@@ -42,17 +45,14 @@ object VoiceAnnouncements {
         }
     }
 
-    // The platform callback is asynchronous; the engine reference is captured by the
-    // listener path above and this accessor avoids retaining an Activity context.
-    private fun createdEngine(): TextToSpeech? = engine
-
     private fun speakNow(tts: TextToSpeech, text: String, locale: Locale) {
-        val candidates = VoiceAnnouncementPolicy.localeCandidates(locale)
-        val selected = candidates.firstNotNullOfOrNull { candidate ->
-            val availability = runCatching { tts.isLanguageAvailable(candidate) }.getOrDefault(TextToSpeech.LANG_NOT_SUPPORTED)
+        val selected = VoiceAnnouncementPolicy.localeCandidates(locale).firstNotNullOfOrNull { candidate ->
+            val availability = runCatching { tts.isLanguageAvailable(candidate) }
+                .getOrDefault(TextToSpeech.LANG_NOT_SUPPORTED)
             if (availability >= TextToSpeech.LANG_AVAILABLE) candidate else null
         } ?: return
-        val languageResult = runCatching { tts.setLanguage(selected) }.getOrDefault(TextToSpeech.LANG_NOT_SUPPORTED)
+        val languageResult = runCatching { tts.setLanguage(selected) }
+            .getOrDefault(TextToSpeech.LANG_NOT_SUPPORTED)
         if (languageResult < TextToSpeech.LANG_AVAILABLE) return
         runCatching {
             tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "banyatimer-${System.nanoTime()}")
