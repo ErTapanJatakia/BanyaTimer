@@ -545,6 +545,7 @@ class MainActivity : Activity() {
     private lateinit var store: SessionStore
     private var timer: CountDownTimer? = null
     private var sessionState = SessionClock.create(10, 5, 3)
+    private var activePage = "home"
     private var heatMinutes = 10
     private var restMinutes = 5
     private var rounds = 3
@@ -588,20 +589,71 @@ class MainActivity : Activity() {
             setPadding(if (largeScreen) 28 else 16, if (largeScreen) 24 else 12, if (largeScreen) 28 else 16, if (largeScreen) 24 else 12)
             setBackgroundColor(backgroundColor)
         }
-        val scroll = ScrollView(this)
-        val content = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_HORIZONTAL
-        }
-        scroll.addView(content)
         val availableWidthDp = AdaptiveLayoutPolicy.contentWidthDp(resources.configuration.screenWidthDp, largeScreen)
         val scrollWidth = if (largeScreen || resources.configuration.screenWidthDp >= 480) availableWidthDp else ViewGroup.LayoutParams.MATCH_PARENT
-        val scrollParams = LinearLayout.LayoutParams(
-            if (scrollWidth == ViewGroup.LayoutParams.MATCH_PARENT) scrollWidth else (scrollWidth * resources.displayMetrics.density).toInt(),
-            0, 1f
+        fun createPage(): Pair<ScrollView, LinearLayout> {
+            val pageContent = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER_HORIZONTAL
+            }
+            val pageScroll = ScrollView(this).apply {
+                isFillViewport = true
+                addView(pageContent)
+            }
+            val pageParams = LinearLayout.LayoutParams(
+                if (scrollWidth == ViewGroup.LayoutParams.MATCH_PARENT) scrollWidth else (scrollWidth * resources.displayMetrics.density).toInt(),
+                0, 1f
+            ).apply { gravity = Gravity.CENTER_HORIZONTAL }
+            root.addView(pageScroll, pageParams)
+            return pageScroll to pageContent
+        }
+        val homePage = createPage()
+        val historyPage = createPage()
+        val environmentPage = createPage()
+        val settingsPage = createPage()
+        val pageScrolls = linkedMapOf(
+            "home" to homePage.first,
+            "history" to historyPage.first,
+            "environment" to environmentPage.first,
+            "settings" to settingsPage.first
         )
-        root.addView(scroll, scrollParams)
+        val pageContents = linkedMapOf(
+            "home" to homePage.second,
+            "history" to historyPage.second,
+            "environment" to environmentPage.second,
+            "settings" to settingsPage.second
+        )
+        var content = homePage.second
+        val navBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(0, (6 * resources.displayMetrics.density).toInt(), 0, 0)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+        }
+        val navButtons = linkedMapOf<String, Button>()
+        val navLabels = linkedMapOf(
+            "home" to tr("Home", "Главная"),
+            "history" to tr("History", "История"),
+            "environment" to tr("Environment", "Условия"),
+            "settings" to tr("Settings", "Настройки")
+        )
+        navLabels.forEach { (destination, label) ->
+            val button = Button(this).apply {
+                text = label
+                textSize = 12f
+                isAllCaps = false
+                minWidth = 0
+                minHeight = (52 * resources.displayMetrics.density).toInt()
+                contentDescription = label
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+                setOnClickListener { activePage = destination; selectPage(destination, pageScrolls, navButtons) }
+            }
+            navButtons[destination] = button
+            navBar.addView(button, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        }
+        root.addView(navBar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         setContentView(root)
+        selectPage(activePage, pageScrolls, navButtons)
 
         content.addView(ImageView(this).apply {
             setImageResource(R.mipmap.ic_launcher)
@@ -630,7 +682,7 @@ class MainActivity : Activity() {
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
             if (Build.VERSION.SDK_INT >= 19) accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         }
-        content.addView(statusLabel)
+        root.addView(statusLabel, root.childCount - 1, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 
         val controls = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
         controls.addView(actionButton(tr("Start", "Старт")) { startTimer() })
@@ -849,6 +901,7 @@ class MainActivity : Activity() {
                 statusLabel.text = phaseStatus()
             }
         })
+        content = settingsPage.second
         content.addView(sectionTitle(tr("Hydration", "Вода и восстановление")))
         content.addView(TextView(this).apply {
             text = tr("Use each rest interval to cool down and drink water. Avoid alcohol; leave the steam room if you feel unwell.", "Во время отдыха охладитесь и выпейте воды. Избегайте алкоголя; выйдите из парной, если почувствуете недомогание.")
@@ -942,6 +995,7 @@ class MainActivity : Activity() {
             textSize = 12f
             setTextColor(secondaryTextColor)
         })
+        content = environmentPage.second
         content.addView(sectionTitle(tr("Session environment & journal", "Условия и журнал сеанса")))
         content.addView(TextView(this).apply { text = tr("Do not keep a phone or tablet in a hot steam room to obtain readings. Use a purpose-built external thermometer for sustained monitoring.", "Не оставляйте телефон или планшет в горячей парной ради измерений. Для постоянного контроля используйте специальный внешний термометр."); textSize = 13f; setTextColor(secondaryTextColor); setPadding(4, 2, 4, 8) })
         temperatureInput = numberInput(tr("Temperature °C", "Температура °C"), "")
@@ -1067,6 +1121,7 @@ class MainActivity : Activity() {
             statusLabel.text = tr("Venik activity recorded.", "Использование веника записано.")
             refreshHistory()
         })
+        content = settingsPage.second
         content.addView(sectionTitle(tr("Appearance, language & accessibility", "Внешний вид, язык и доступность")))
         content.addView(Switch(this).apply {
             text = tr("Use Russian language", "Использовать русский язык")
@@ -1123,6 +1178,7 @@ class MainActivity : Activity() {
         })
         content.addView(TextView(this).apply { text = tr("Android controls notification volume globally. BanyaTimer does not change device volume automatically.", "Android управляет общей громкостью уведомлений. BanyaTimer не меняет громкость устройства автоматически."); textSize = 12f; setTextColor(secondaryTextColor) })
         content.addView(actionButton(tr("Device compatibility report", "Отчёт о совместимости устройства")) { showInfo(tr("Device compatibility", "Совместимость устройства"), DeviceDiagnostics.buildReport(this)) })
+        content = historyPage.second
         content.addView(sectionTitle(tr("Session statistics", "Статистика сеансов")))
         val analyticsLabel = TextView(this).apply { textSize = 14f; setTextColor(secondaryTextColor) }
         content.addView(analyticsLabel)
@@ -1200,6 +1256,16 @@ class MainActivity : Activity() {
         content.addView(TextView(this).apply { text = tr("Session dates are shown chronologically. Search accepts a date timestamp fragment or round count.", "Даты сеансов показаны в хронологическом порядке. Поиск поддерживает фрагмент временной метки или число заходов."); textSize = 12f; setTextColor(secondaryTextColor) })
         historyLabel = TextView(this).apply { textSize = 14f; setTextColor(secondaryTextColor); setPadding(4, 4, 4, 20) }
         content.addView(historyLabel)
+    }
+
+    private fun selectPage(destination: String, pages: Map<String, ScrollView>, buttons: Map<String, Button>) {
+        val selected = if (destination in pages) destination else "home"
+        pages.forEach { (name, page) -> page.visibility = if (name == selected) View.VISIBLE else View.GONE }
+        buttons.forEach { (name, button) ->
+            button.isSelected = name == selected
+            button.setTextColor(if (name == selected) accentColor else secondaryTextColor)
+            button.contentDescription = (if (name == selected) tr("Selected: ", "Выбрано: ") else "") + button.text
+        }
     }
 
     private fun showInfo(title: String, message: String) {
