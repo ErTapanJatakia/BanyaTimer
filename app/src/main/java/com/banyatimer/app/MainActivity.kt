@@ -797,31 +797,36 @@ class MainActivity : Activity() {
             text = tr("Background timer notifications", "Уведомления таймера в фоне")
             isChecked = alertPrefs.getBoolean("notifications_enabled", true)
             setOnCheckedChangeListener { control, checked ->
-                if (settingsPrefs.getBoolean("haptics_enabled", true)) control.performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK) alertPrefs.edit().putBoolean("notifications_enabled", checked).apply() }
+                if (settingsPrefs.getBoolean("haptics_enabled", true)) control.performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK)
+                alertPrefs.edit().putBoolean("notifications_enabled", checked).apply() }
         })
         content.addView(Switch(this).apply {
             text = tr("Cooling and hydration prompts", "Напоминания об отдыхе и воде")
             isChecked = alertPrefs.getBoolean("reminders_enabled", true)
             setOnCheckedChangeListener { control, checked ->
-                if (settingsPrefs.getBoolean("haptics_enabled", true)) control.performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK) alertPrefs.edit().putBoolean("reminders_enabled", checked).apply() }
+                if (settingsPrefs.getBoolean("haptics_enabled", true)) control.performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK)
+                alertPrefs.edit().putBoolean("reminders_enabled", checked).apply() }
         })
         content.addView(Switch(this).apply {
             text = tr("Sound alerts", "Звуковые сигналы")
             isChecked = alertPrefs.getBoolean("audio_enabled", true)
             setOnCheckedChangeListener { control, checked ->
-                if (settingsPrefs.getBoolean("haptics_enabled", true)) control.performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK) alertPrefs.edit().putBoolean("audio_enabled", checked).apply() }
+                if (settingsPrefs.getBoolean("haptics_enabled", true)) control.performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK)
+                alertPrefs.edit().putBoolean("audio_enabled", checked).apply() }
         })
         content.addView(Switch(this).apply {
             text = tr("Vibration alerts", "Вибросигналы")
             isChecked = alertPrefs.getBoolean("vibration_enabled", true)
             setOnCheckedChangeListener { control, checked ->
-                if (settingsPrefs.getBoolean("haptics_enabled", true)) control.performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK) alertPrefs.edit().putBoolean("vibration_enabled", checked).apply() }
+                if (settingsPrefs.getBoolean("haptics_enabled", true)) control.performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK)
+                alertPrefs.edit().putBoolean("vibration_enabled", checked).apply() }
         })
         content.addView(Switch(this).apply {
             text = tr("Voice announcements", "Голосовые объявления")
             isChecked = alertPrefs.getBoolean("voice_enabled", false)
             setOnCheckedChangeListener { control, checked ->
-                if (settingsPrefs.getBoolean("haptics_enabled", true)) control.performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK) alertPrefs.edit().putBoolean("voice_enabled", checked).apply() }
+                if (settingsPrefs.getBoolean("haptics_enabled", true)) control.performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK)
+                alertPrefs.edit().putBoolean("voice_enabled", checked).apply() }
         })
         content.addView(actionButton(tr("Choose notification sound", "Выбрать звук уведомления")) {
             val picker = Intent(android.media.RingtoneManager.ACTION_RINGTONE_PICKER).apply {
@@ -943,7 +948,8 @@ class MainActivity : Activity() {
             text = tr("Haptic feedback for controls", "Тактильный отклик кнопок")
             isChecked = settingsPrefs.getBoolean("haptics_enabled", true)
             setOnCheckedChangeListener { control, checked ->
-                if (settingsPrefs.getBoolean("haptics_enabled", true)) control.performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK) settingsPrefs.edit().putBoolean("haptics_enabled", checked).apply() }
+                if (settingsPrefs.getBoolean("haptics_enabled", true)) control.performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK)
+                settingsPrefs.edit().putBoolean("haptics_enabled", checked).apply() }
         })
         content.addView(sectionTitle(tr("Display & alert controls", "Экран и громкость сигналов")))
         val displayPrefs = getSharedPreferences("banyatimer_display", MODE_PRIVATE)
@@ -951,7 +957,8 @@ class MainActivity : Activity() {
             text = tr("Keep screen awake during a running session", "Не выключать экран во время сеанса")
             isChecked = displayPrefs.getBoolean("keep_awake", true)
             setOnCheckedChangeListener { control, checked ->
-                if (settingsPrefs.getBoolean("haptics_enabled", true)) control.performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK) displayPrefs.edit().putBoolean("keep_awake", checked).apply(); updateKeepScreenOn() }
+                if (settingsPrefs.getBoolean("haptics_enabled", true)) control.performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK)
+                displayPrefs.edit().putBoolean("keep_awake", checked).apply(); updateKeepScreenOn() }
         })
         content.addView(actionButton(tr("Open Android sound settings", "Открыть настройки звука Android")) {
             try { startActivity(Intent(android.provider.Settings.ACTION_SOUND_SETTINGS)) }
