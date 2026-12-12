@@ -403,10 +403,11 @@ internal class SessionStore(context: android.content.Context) : SQLiteOpenHelper
             val recorded = item.getLong("recorded_at")
             val sessionStartedAt = if (item.isNull("session_started_at")) null else item.getLong("session_started_at")
             val kind = item.getString("kind"); val value = item.getString("value"); val source = item.getString("source")
-            require(recorded > 0L && kind.isNotBlank() && value.isNotBlank() && source.isNotBlank()) { "Invalid observation record at index $i" }
-            BackupValidationPolicy.validateFieldLength(kind, 32, "Observation kind")
-            BackupValidationPolicy.validateFieldLength(value, 2000, "Observation value")
-            BackupValidationPolicy.validateFieldLength(source, 64, "Observation source")
+            try {
+                BackupValidationPolicy.validateObservationRecord(recorded, kind, value, source)
+            } catch (error: IllegalArgumentException) {
+                throw IllegalArgumentException("Invalid observation record at index $i: ${error.message}", error)
+            }
             BackupValidationPolicy.validateObservationSessionReference(sessionStartedAt, sessionStartTimes)
             observationRows += android.content.ContentValues().apply {
                 if (sessionStartedAt == null) putNull("session_started_at") else put("session_started_at", sessionStartedAt)
@@ -418,7 +419,11 @@ internal class SessionStore(context: android.content.Context) : SQLiteOpenHelper
             val started = item.getLong("session_started_at"); val round = item.getInt("round_number")
             val phase = item.getString("phase"); val outcome = item.getString("outcome")
             val key = item.getString("event_key"); val occurred = item.getLong("occurred_at")
-            require(outcome in setOf("completed", "skipped") && occurred > 0L) { "Invalid round event at index $i" }
+            try {
+                BackupValidationPolicy.validateRoundEventOutcome(outcome, occurred)
+            } catch (error: IllegalArgumentException) {
+                throw IllegalArgumentException("Invalid round event at index $i: ${error.message}", error)
+            }
             BackupValidationPolicy.validateFieldLength(key, 128, "Round event key")
             BackupValidationPolicy.acceptRoundEvent(key, started, round, phase, eventKeys, sessionStartTimes)
             eventRows += android.content.ContentValues().apply {
