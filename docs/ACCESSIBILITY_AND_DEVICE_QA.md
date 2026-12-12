@@ -1,33 +1,62 @@
-# Accessibility and Device QA Checklist
+# Accessibility Engineering and Device QA
 
-This checklist distinguishes implemented safeguards and automated checks from acceptance that requires a physical Android device. No physical-device, TalkBack, or contrast acceptance is implied by the code changes alone.
+**App:** BanyaTimer for Android  
+**Version:** 1.0.0 (version code 1)  
+**Target standard:** WCAG 2.2 Level AA, applied as an accessibility design and evaluation target for the native Android interface  
+**Last reviewed:** 12 December 2026
 
-## Implemented layout and accessibility safeguards
+## Status and scope
 
-- Main content uses a readable centered width on large displays and remains full-width on compact phones.
-- Intermediate-width devices use a consistent gutter; large-screen content is capped at 760dp.
-- Primary action rows distribute controls evenly so long English/Russian labels can wrap rather than force fixed-width overflow.
-- Buttons and numeric inputs use a 52dp minimum height.
-- Controls expose descriptive content descriptions; section headings are marked semantically on Android 9 and newer.
-- Timer countdown does not announce every second; status updates use a polite accessibility live region.
-- Android font scaling remains system-controlled.
+BanyaTimer is being improved toward WCAG 2.2 AA. The engineering safeguards below and automated tests are not, by themselves, proof of full conformance. TalkBack, visible focus, large-font, orientation, tablet, widget and Quick Settings acceptance on physical devices remain outstanding under BT-071 and BT-072. Until those checks are completed and documented, the app must be described as **partially conformant / conformance not yet established**.
+
+The current V1 interface is organised into four primary destinations: Home, History, Environment, and Settings. The bottom navigation remains available while moving between these destinations. The timer state and local records remain owned by the existing activity/session store; navigation changes the visible content and does not create a separate timer or database.
+
+## Implemented safeguards
+
+- Four persistent bottom-navigation destinations replace the single long scrolling screen.
+- Each destination has its own scrollable content area; the shared status area and navigation remain available.
+- Buttons and numeric inputs use a minimum target height of approximately 52 dp.
+- Android system font scaling remains enabled; the app does not force a fixed system font scale.
+- Responsive content width is capped on large displays, with intermediate-width gutters and wrapped action rows.
+- Controls expose descriptive content descriptions; section headings are exposed semantically on supported Android versions.
+- The countdown does not announce every second. Status changes use a polite accessibility live region.
+- Built-in light, dark and forest theme text/accent contrast is covered by automated policy tests.
+
+## WCAG 2.2 AA evaluation map
+
+| WCAG area | Native-app implementation / evaluation |
+|---|---|
+| 1.1 Text alternatives | Logo and non-text controls have meaningful descriptions where needed; verify decorative imagery is not redundantly announced. |
+| 1.3 Adaptable | Semantic section headings, logical content grouping and four named navigation destinations; verify TalkBack reading order. |
+| 1.4 Distinguishable | Automated contrast tests cover primary/secondary text and accent use in built-in themes; manual contrast and non-colour-only state checks remain. |
+| 2.1 Keyboard accessible | Android focus navigation and external keyboard operation require physical acceptance. |
+| 2.2 Enough time | Timer is user-controlled and phase status remains visible; evaluate whether any time-dependent task or alert creates an accessibility barrier. |
+| 2.4 Navigable | Persistent named bottom navigation and semantic headings; test focus order, destination names and focus visibility. |
+| 2.5 Input modalities | Touch targets are at least approximately 52 dp for primary buttons and numeric fields; test gestures and target spacing on devices. |
+| 3.1 Readable | English/Russian strings and user-controlled system font scaling; verify large text and long Russian labels. |
+| 3.2 Predictable | Navigation destinations and controls should retain consistent placement and behaviour; verify after theme/language changes. |
+| 3.3 Input assistance | Numeric fields provide descriptive hints and validation feedback; verify errors are understandable and discoverable with TalkBack. |
+| 4.1 Compatible | Native Android controls and accessibility semantics are used; verify with TalkBack and supported Android versions. |
 
 ## Automated coverage
 
-- `AdaptiveLayoutPolicyTest` verifies compact-phone width, wide-phone gutters, tablet width cap, minimum usable width, action-target height and invalid width rejection.
-- `ThemeContrastPolicyTest` verifies WCAG contrast ratios for primary text, secondary text and large-text accents across light, dark and forest themes. The forest accent is intentionally darkened to meet the 3:1 large-text threshold; primary and secondary text are checked against the 4.5:1 normal-text threshold.
+- AdaptiveLayoutPolicyTest checks compact-phone width, wide-phone gutters, tablet width cap, minimum usable width, action-target height and invalid width rejection.
+- ThemeContrastPolicyTest checks WCAG contrast ratios for primary text, secondary text and large-text accents across light, dark and forest themes.
+- The Android CI workflow runs the JVM regression suite and Android build. Passing CI does not establish assistive-technology conformance.
 
 ## Required physical acceptance (BT-071 / BT-072)
 
 - [ ] Compact phone portrait: all primary controls visible and tappable; no horizontal clipping.
-- [ ] Phone landscape: timer, controls and scrolling remain usable.
-- [ ] Tablet portrait and landscape: centered readable content; no stretched text or clipped buttons.
+- [ ] Phone landscape: timer, controls, page navigation and scrolling remain usable.
+- [ ] Tablet portrait and landscape: centered readable content; no stretched text or clipped controls.
 - [ ] English and Russian: long labels wrap without overlap or truncation.
 - [ ] Android display/font scaling at default, 1.3x and largest available setting.
-- [ ] TalkBack: logical focus order, meaningful labels, heading navigation and announced status changes.
+- [ ] TalkBack: logical focus order, meaningful labels, navigation destination announcements, heading navigation and status updates.
+- [ ] Keyboard/switch access: focus traversal, activation and visible focus indication.
 - [ ] Countdown does not generate noisy per-second spoken announcements.
-- [ ] Contrast and focus visibility checked in both light and dark themes.
+- [ ] Contrast and focus visibility checked in light, dark and forest themes.
 - [ ] Home-screen widget and Quick Settings tile checked with TalkBack and large display scaling.
 - [ ] Timer remains operable when the on-screen keyboard is open.
+- [ ] Privacy and accessibility documents can be opened and read with TalkBack and large text.
 
-Record device model, Android version, display size/font scale, language, result and reproducible defects before marking BT-071/BT-072 accepted.
+Record device model, Android version, display size/font scale, language, assistive technology, result and reproducible defects before marking BT-071/BT-072 accepted.
