@@ -119,19 +119,32 @@ internal class SessionStore(context: android.content.Context) : SQLiteOpenHelper
         return TemperatureIntelligence.summarize(samples, russian)
     }
 
-    fun latestTemperatureCelsius(): Float? {
+    fun latestTemperatureReading(): TemperatureReading? {
         readableDatabase.rawQuery(
-            "SELECT value_text FROM session_observations WHERE kind = 'temperature' ORDER BY recorded_at DESC LIMIT 20",
+            "SELECT recorded_at,value_text,source FROM session_observations WHERE kind = 'temperature' ORDER BY recorded_at DESC LIMIT 20",
             null
         ).use { cursor ->
             while (cursor.moveToNext()) {
-                val raw = observationValue(cursor.getString(0))
+                val raw = observationValue(cursor.getString(1))
                 val match = Regex("[-+]?(?:\\d+(?:[.,]\\d*)?|[.,]\\d+)").find(raw) ?: continue
                 val value = match.value.replace(',', '.').toFloatOrNull() ?: continue
-                if (value.isFinite() && value in -30f..100f) return value
+                if (value.isFinite() && value in -30f..100f) {
+                    return TemperatureReading(cursor.getLong(0), value, cursor.getString(2))
+                }
             }
         }
         return null
+    }
+
+    fun latestTemperatureCelsius(): Float? = latestTemperatureReading()?.celsius
+
+    fun latestTemperatureReadingContext(russian: Boolean = false): String {
+        val reading = latestTemperatureReading()
+        val freshness = TemperatureReadingPolicy.freshness(reading, System.currentTimeMillis())
+        val source = reading?.let { TemperatureReadingPolicy.sourceLabel(it.source, russian) }
+            ?: TemperatureReadingPolicy.sourceLabel("", russian)
+        return TemperatureReadingPolicy.freshnessLabel(freshness, russian) +
+            (if (reading != null) " · " + source else "")
     }
 
     fun recentObservations(): List<String> {
@@ -1000,6 +1013,7 @@ class MainActivity : Activity() {
                 settingsPrefs.edit().putFloat("temperature_reference_lower_c", lower!!).putFloat("temperature_reference_upper_c", upper!!).apply()
                 val position = PersonalTemperatureBandPolicy.classify(store.latestTemperatureCelsius(), band)
                 statusLabel.text = tr("Personal comparison: ", "Личное сравнение: ") + PersonalTemperatureBandPolicy.describe(position, ru) +
+                    "\n" + store.latestTemperatureReadingContext(ru) +
                     tr(". This compares only with your own reference values; it is not a safety or medical assessment.", ". Это сравнение только с вашими значениями, а не оценка безопасности или медицинская рекомендация.")
             }
         })
@@ -1009,6 +1023,7 @@ class MainActivity : Activity() {
             val band = PersonalTemperatureBand(lower, upper)
             val position = PersonalTemperatureBandPolicy.classify(store.latestTemperatureCelsius(), band)
             statusLabel.text = PersonalTemperatureBandPolicy.describe(position, ru) +
+                "\n" + store.latestTemperatureReadingContext(ru) +
                 tr(". Personal comparison only—not a safety assessment or medical advice.", ". Только личное сравнение, не оценка безопасности и не медицинская рекомендация.")
         })
         content.addView(actionButton(tr("Clear personal range", "Очистить личный диапазон")) {
