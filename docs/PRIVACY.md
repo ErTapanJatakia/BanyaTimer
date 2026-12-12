@@ -3,7 +3,8 @@
 **App:** BanyaTimer for Android  
 **Version:** V1.0.0 (version code 1)  
 **Owner:** Er. Tapan Jatakia  
-**Licence:** All Rights Reserved
+**Licence:** All Rights Reserved  
+**Last reviewed:** 12 December 2026
 
 ## 1. Privacy approach
 
