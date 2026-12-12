@@ -217,4 +217,41 @@ class BackupValidationPolicyTest {
     fun rejectsNegativeRoundEventTimestamp() {
         BackupValidationPolicy.acceptRoundEvent("-1:2:heat", -1L, 2, "heat", mutableSetOf())
     }
+
+    @Test fun failedRoundEventValidationDoesNotReserveItsIdentity() {
+        val keys = mutableSetOf<String>()
+        try {
+            BackupValidationPolicy.acceptRoundEvent("123:2:heat", 123L, 2, "rest", keys)
+        } catch (_: IllegalArgumentException) {
+            // Expected: a rejected record must not mutate the duplicate-detection set.
+        }
+        assertEquals(emptySet<String>(), keys)
+        BackupValidationPolicy.acceptRoundEvent("123:2:heat", 123L, 2, "heat", keys)
+        assertEquals(setOf("123:2:heat"), keys)
+    }
+
+    @Test fun duplicateSessionRejectionDoesNotChangeExistingStarts() {
+        val starts = mutableSetOf(100L, 200L)
+        try {
+            BackupValidationPolicy.acceptSessionStart(100L, starts)
+        } catch (_: IllegalArgumentException) {
+            // Expected duplicate.
+        }
+        assertEquals(setOf(100L, 200L), starts)
+    }
+
+    @Test fun acceptsObservationReferenceToNullForLegacyBackupRows() {
+        BackupValidationPolicy.validateObservationSessionReference(null, emptySet())
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsAppVersionWithLeadingWhitespace() {
+        BackupValidationPolicy.validateEnvelope(1, " 1.0.0")
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsAppVersionWithTrailingWhitespace() {
+        BackupValidationPolicy.validateEnvelope(1, "1.0.0 ")
+    }
+
 }
