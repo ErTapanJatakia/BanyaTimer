@@ -70,6 +70,52 @@ class BackupValidationPolicyTest {
         BackupValidationPolicy.acceptCompletionKey("duplicate", mutableSetOf("duplicate"))
     }
 
+    @Test fun acceptsObservationRecordAtAllFieldLengthBoundaries() {
+        BackupValidationPolicy.validateObservationRecord(
+            1L, "k".repeat(32), "v".repeat(2000), "s".repeat(64)
+        )
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsZeroObservationRecordTimestamp() {
+        BackupValidationPolicy.validateObservationRecord(0L, "temperature", "80", "manual")
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsBlankObservationRecordFields() {
+        BackupValidationPolicy.validateObservationRecord(1L, " ", "80", "manual")
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsOverlongObservationKind() {
+        BackupValidationPolicy.validateObservationRecord(1L, "k".repeat(33), "80", "manual")
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsOverlongObservationValue() {
+        BackupValidationPolicy.validateObservationRecord(1L, "temperature", "v".repeat(2001), "manual")
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsOverlongObservationSource() {
+        BackupValidationPolicy.validateObservationRecord(1L, "temperature", "80", "s".repeat(65))
+    }
+
+    @Test fun acceptsSupportedRoundEventOutcomes() {
+        BackupValidationPolicy.validateRoundEventOutcome("completed", 1L)
+        BackupValidationPolicy.validateRoundEventOutcome("skipped", Long.MAX_VALUE)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsUnknownRoundEventOutcome() {
+        BackupValidationPolicy.validateRoundEventOutcome("pending", 1L)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsNonPositiveRoundEventOccurrenceTime() {
+        BackupValidationPolicy.validateRoundEventOutcome("completed", 0L)
+    }
+
     @Test fun acceptsNullOrPositiveObservationSessionTimestamp() {
         BackupValidationPolicy.validateObservationSessionTimestamp(null)
         BackupValidationPolicy.validateObservationSessionTimestamp(1L)
