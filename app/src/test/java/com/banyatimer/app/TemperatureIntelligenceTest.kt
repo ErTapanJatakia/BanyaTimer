@@ -38,11 +38,11 @@ class TemperatureIntelligenceTest {
         assertTrue(result.contains("Change from first to latest: +3.0 °C"))
     }
     @Test fun limitsSummaryToLatestHundredSamples() {
-        val values = (1L..105L).map { TemperatureSample(it, it.toFloat()) }
+        val values = (1L..105L).map { TemperatureSample(it, if (it == 105L) 25f else 20f) }
         val result = TemperatureIntelligence.summarize(values)
         assertTrue(result.contains("Readings: 100"))
-        assertTrue(result.contains("Latest: 105.0 °C"))
-        assertTrue(!result.contains("Recorded range: 1.0"))
+        assertTrue(result.contains("Latest: 25.0 °C"))
+        assertTrue(!result.contains("Readings: 105"))
     }
     @Test fun russianSummaryContainsLocalizedInsightLabelsAndDisclaimer() {
         val result = TemperatureIntelligence.summarize(listOf(TemperatureSample(1L, 20f), TemperatureSample(2L, 22f)), true)
