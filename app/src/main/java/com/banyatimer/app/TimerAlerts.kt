@@ -15,9 +15,11 @@ import java.util.Locale
 object TimerAlerts {
     private const val ID = 5201
 
-    private fun language(context: Context): String =
-        context.getSharedPreferences("banyatimer_settings", Context.MODE_PRIVATE)
-            .getString("language", Locale.getDefault().language) ?: "en"
+    private fun language(context: Context): String {
+        val saved = context.getSharedPreferences("banyatimer_settings", Context.MODE_PRIVATE)
+            .getString("language", null)
+        return LanguagePreferencePolicy.resolve(saved, Locale.getDefault())
+    }
 
     fun showPhase(context: Context, isHeat: Boolean, round: Int, total: Int) {
         val p = context.getSharedPreferences("banyatimer_alerts", Context.MODE_PRIVATE)
