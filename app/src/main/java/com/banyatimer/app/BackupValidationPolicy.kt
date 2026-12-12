@@ -28,6 +28,21 @@ internal object BackupValidationPolicy {
         require(seen.add(key)) { "Duplicate completion key in backup" }
     }
 
+    fun validateObservationRecord(recordedAt: Long, kind: String, value: String, source: String) {
+        require(recordedAt > 0L && kind.isNotBlank() && value.isNotBlank() && source.isNotBlank()) {
+            "Invalid observation record"
+        }
+        validateFieldLength(kind, 32, "Observation kind")
+        validateFieldLength(value, 2000, "Observation value")
+        validateFieldLength(source, 64, "Observation source")
+    }
+
+    fun validateRoundEventOutcome(outcome: String, occurredAt: Long) {
+        require(outcome in setOf("completed", "skipped") && occurredAt > 0L) {
+            "Invalid round event outcome"
+        }
+    }
+
     fun validateObservationSessionTimestamp(sessionStartedAt: Long?) {
         require(sessionStartedAt == null || sessionStartedAt > 0L) {
             "Observation session timestamp must be positive when present"
