@@ -332,9 +332,9 @@ internal class SessionStore(context: android.content.Context) : SQLiteOpenHelper
         val availableBytes = android.os.StatFs(contextForStorage.filesDir.absolutePath).availableBytes
         fun size(bytes: Long): String = StorageUsagePolicy.formatBytes(bytes)
         return if (russian) {
-            "Локальное хранилище SQLite (без настроек и файлов приложения)\\nБаза данных: ${size(databaseBytes)}\\nЖурнал WAL: ${size(walBytes)}\\nОбщая память SHM: ${size(shmBytes)}\\nОбщий объём файлов БД: ${size(totalBytes)}\\nСтраницы SQLite: $pages × ${size(pageSize)}\\nСвободно на разделе данных: ${size(availableBytes)}"
+            "Локальное хранилище SQLite (без настроек и файлов приложения)\nБаза данных: ${size(databaseBytes)}\nЖурнал WAL: ${size(walBytes)}\nОбщая память SHM: ${size(shmBytes)}\nОбщий объём файлов БД: ${size(totalBytes)}\nСтраницы SQLite: $pages × ${size(pageSize)}\nСвободно на разделе данных: ${size(availableBytes)}"
         } else {
-            "Local SQLite storage (excludes preferences and app files)\\nDatabase: ${size(databaseBytes)}\\nWAL journal: ${size(walBytes)}\\nShared-memory file: ${size(shmBytes)}\\nTotal database footprint: ${size(totalBytes)}\\nSQLite pages: $pages × ${size(pageSize)}\\nAvailable on data partition: ${size(availableBytes)}"
+            "Local SQLite storage (excludes preferences and app files)\nDatabase: ${size(databaseBytes)}\nWAL journal: ${size(walBytes)}\nShared-memory file: ${size(shmBytes)}\nTotal database footprint: ${size(totalBytes)}\nSQLite pages: $pages × ${size(pageSize)}\nAvailable on data partition: ${size(availableBytes)}"
         }
     }
     fun backupData(): String {
