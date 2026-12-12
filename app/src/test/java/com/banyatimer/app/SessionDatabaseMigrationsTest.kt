@@ -20,6 +20,8 @@ class SessionDatabaseMigrationsTest {
         )
         assertTrue(statements[3].startsWith("CREATE TABLE IF NOT EXISTS session_observations"))
         assertTrue(statements[4].startsWith("CREATE INDEX IF NOT EXISTS idx_observations_session_time"))
+        assertTrue(statements[5].startsWith("CREATE TABLE IF NOT EXISTS session_round_events"))
+        assertTrue(statements[6].startsWith("CREATE INDEX IF NOT EXISTS idx_round_events_session_time"))
         assertTrue(statements.none { it.contains("DROP", ignoreCase = true) })
         assertTrue(statements.none { it.contains("DELETE", ignoreCase = true) })
     }
@@ -45,6 +47,23 @@ class SessionDatabaseMigrationsTest {
         assertTrue(statements[1].contains("idx_observations_session_time"))
         assertTrue(statements[2].contains("session_round_events"))
         assertTrue(statements[3].contains("idx_round_events_session_time"))
+    }
+
+    @Test fun versionFourUpgradeAddsOnlyRoundEventStorage() {
+        val statements = SessionDatabaseMigrations.statements(4, 5)
+        assertEquals(2, statements.size)
+        assertTrue(statements[0].contains("session_round_events"))
+        assertTrue(statements[1].contains("idx_round_events_session_time"))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun negativeSourceVersionIsRejected() {
+        SessionDatabaseMigrations.statements(-1, 5)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun negativeTargetVersionIsRejected() {
+        SessionDatabaseMigrations.statements(0, -1)
     }
 
     @Test(expected = IllegalArgumentException::class)
