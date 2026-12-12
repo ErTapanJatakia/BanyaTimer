@@ -12,7 +12,7 @@ internal object BackupPayloadReader {
             val remaining = maximumCharacters - result.length
             val count = reader.read(buffer, 0, minOf(buffer.size, remaining + 1))
             if (count < 0) break
-            require(count <= remaining) { "Backup exceeds the 5 MB safety limit" }
+            require(count <= remaining) { "Backup exceeds the supported size limit" }
             result.append(buffer, 0, count)
         }
         return result.toString()
