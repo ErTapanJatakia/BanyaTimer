@@ -1451,7 +1451,11 @@ class MainActivity : Activity() {
         if (requestCode == RESTORE_REQUEST) {
             if (resultCode == RESULT_OK && data?.data != null) {
                 try {
-                    val payload = contentResolver.openInputStream(data.data!!)?.use { input ->\n                        java.io.InputStreamReader(input, Charsets.UTF_8).use { reader ->\n                            BackupPayloadReader.read(reader, 5 * 1024 * 1024)\n                        }\n                    }
+                    val payload = contentResolver.openInputStream(data.data!!)?.use { input ->
+                        java.io.InputStreamReader(input, Charsets.UTF_8).use { reader ->
+                            BackupPayloadReader.read(reader, 5 * 1024 * 1024)
+                        }
+                    }
                         ?: throw IllegalArgumentException("Could not read selected backup")
                     android.app.AlertDialog.Builder(this)
                         .setTitle(tr("Replace local data?", "Заменить локальные данные?"))
