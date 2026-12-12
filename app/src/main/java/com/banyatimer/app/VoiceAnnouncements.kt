@@ -20,10 +20,11 @@ object VoiceAnnouncements {
             }
             pending = text to locale
             if (active == null) {
-                lateinit var created: TextToSpeech
-                created = TextToSpeech(context.applicationContext) { status ->
+                val holder = arrayOfNulls<TextToSpeech>(1)
+                val created = TextToSpeech(context.applicationContext) { status ->
+                    val tts = holder[0] ?: return@TextToSpeech
                     val queued = synchronized(this) {
-                        if (engine !== created) return@TextToSpeech
+                        if (engine !== tts) return@TextToSpeech
                         ready = status == TextToSpeech.SUCCESS
                         if (ready) pending.also { pending = null } else {
                             pending = null
@@ -31,15 +32,16 @@ object VoiceAnnouncements {
                         }
                     }
                     if (status == TextToSpeech.SUCCESS) {
-                        queued?.let { speakNow(created, it.first, it.second) }
+                        queued?.let { speakNow(tts, it.first, it.second) }
                     } else {
-                        runCatching { created.shutdown() }
+                        runCatching { tts.shutdown() }
                         synchronized(this) {
-                            if (engine === created) engine = null
+                            if (engine === tts) engine = null
                             ready = false
                         }
                     }
                 }
+                holder[0] = created
                 engine = created
             }
         }
