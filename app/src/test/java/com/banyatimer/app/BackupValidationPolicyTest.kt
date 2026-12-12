@@ -80,6 +80,17 @@ class BackupValidationPolicyTest {
         BackupValidationPolicy.validateObservationSessionTimestamp(0L)
     }
 
+    @Test fun acceptsLegacyUnlinkedAndKnownSessionObservations() {
+        val known = setOf(100L, 200L)
+        BackupValidationPolicy.validateObservationSessionReference(null, known)
+        BackupValidationPolicy.validateObservationSessionReference(100L, known)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsObservationReferencingMissingSession() {
+        BackupValidationPolicy.validateObservationSessionReference(300L, setOf(100L, 200L))
+    }
+
     @Test fun acceptsConsistentUniqueRoundEventIdentity() {
         val keys = mutableSetOf<String>()
         BackupValidationPolicy.acceptRoundEvent("123:2:heat", 123L, 2, "heat", keys)
@@ -124,6 +135,19 @@ class BackupValidationPolicyTest {
     @Test(expected = IllegalArgumentException::class)
     fun rejectsOverlongRoundEventKey() {
         BackupValidationPolicy.acceptRoundEvent("x".repeat(129), 123L, 2, "heat", mutableSetOf())
+    }
+
+    @Test fun acceptsRoundEventLinkedToKnownSession() {
+        BackupValidationPolicy.acceptRoundEvent(
+            "123:2:heat", 123L, 2, "heat", mutableSetOf(), setOf(123L)
+        )
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsRoundEventReferencingMissingSession() {
+        BackupValidationPolicy.acceptRoundEvent(
+            "123:2:heat", 123L, 2, "heat", mutableSetOf(), setOf(456L)
+        )
     }
 
     @Test(expected = IllegalArgumentException::class)
