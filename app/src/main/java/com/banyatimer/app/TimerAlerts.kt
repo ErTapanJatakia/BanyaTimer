@@ -116,7 +116,7 @@ object TimerAlerts {
             }
         }
         val notification = builder
-            .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+            .setSmallIcon(R.drawable.ic_banyatimer_mark)
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(Notification.BigTextStyle().bigText(body))
