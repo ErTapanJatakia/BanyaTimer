@@ -119,6 +119,21 @@ internal class SessionStore(context: android.content.Context) : SQLiteOpenHelper
         return TemperatureIntelligence.summarize(samples, russian)
     }
 
+    fun latestTemperatureCelsius(): Float? {
+        readableDatabase.rawQuery(
+            "SELECT value_text FROM session_observations WHERE kind = 'temperature' ORDER BY recorded_at DESC LIMIT 20",
+            null
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                val raw = observationValue(cursor.getString(0))
+                val match = Regex("[-+]?(?:\\d+(?:[.,]\\d*)?|[.,]\\d+)").find(raw) ?: continue
+                val value = match.value.replace(',', '.').toFloatOrNull() ?: continue
+                if (value.isFinite() && value in -30f..100f) return value
+            }
+        }
+        return null
+    }
+
     fun recentObservations(): List<String> {
         val rows = mutableListOf<String>()
         readableDatabase.rawQuery("SELECT recorded_at,kind,value_text,source FROM session_observations ORDER BY recorded_at DESC LIMIT 12", null).use { c ->
@@ -960,6 +975,52 @@ class MainActivity : Activity() {
             text = tr(
                 "Insights describe your saved readings only. They are not safety thresholds or medical advice; temperature alone cannot determine whether a session is safe.",
                 "Анализ описывает только сохранённые показания. Это не пороговые значения безопасности и не медицинская рекомендация; по одной температуре нельзя определить безопасность сеанса."
+            )
+            textSize = 12f
+            setTextColor(secondaryTextColor)
+        })
+        val personalRangeTitle = sectionTitle(tr("Your personal reference range (°C)", "Ваш личный ориентировочный диапазон (°C)"))
+        content.addView(personalRangeTitle)
+        val savedLower = settingsPrefs.getFloat("temperature_reference_lower_c", Float.NaN)
+        val savedUpper = settingsPrefs.getFloat("temperature_reference_upper_c", Float.NaN)
+        val lowerRangeInput = numberInput(tr("Lower °C", "Нижняя граница °C"), if (savedLower.isFinite()) savedLower.toString() else "")
+        val upperRangeInput = numberInput(tr("Upper °C", "Верхняя граница °C"), if (savedUpper.isFinite()) savedUpper.toString() else "")
+        val decimalInputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL or android.text.InputType.TYPE_NUMBER_FLAG_SIGNED
+        lowerRangeInput.inputType = decimalInputType
+        upperRangeInput.inputType = decimalInputType
+        content.addView(lowerRangeInput)
+        content.addView(upperRangeInput)
+        content.addView(actionButton(tr("Save personal range", "Сохранить личный диапазон")) {
+            val lower = lowerRangeInput.text.toString().trim().replace(',', '.').toFloatOrNull()
+            val upper = upperRangeInput.text.toString().trim().replace(',', '.').toFloatOrNull()
+            val band = if (lower != null && upper != null) PersonalTemperatureBand(lower, upper) else null
+            if (band == null || !band.isValid()) {
+                statusLabel.text = tr("Enter two valid values between -30 and 100 °C; lower must be below upper.", "Введите две корректные величины от -30 до 100 °C; нижняя граница должна быть меньше верхней.")
+            } else {
+                settingsPrefs.edit().putFloat("temperature_reference_lower_c", lower!!).putFloat("temperature_reference_upper_c", upper!!).apply()
+                val position = PersonalTemperatureBandPolicy.classify(store.latestTemperatureCelsius(), band)
+                statusLabel.text = tr("Personal comparison: ", "Личное сравнение: ") + PersonalTemperatureBandPolicy.describe(position, ru) +
+                    tr(". This compares only with your own reference values; it is not a safety or medical assessment.", ". Это сравнение только с вашими значениями, а не оценка безопасности или медицинская рекомендация.")
+            }
+        })
+        content.addView(actionButton(tr("Compare latest reading", "Сравнить последнее показание")) {
+            val lower = settingsPrefs.getFloat("temperature_reference_lower_c", Float.NaN)
+            val upper = settingsPrefs.getFloat("temperature_reference_upper_c", Float.NaN)
+            val band = PersonalTemperatureBand(lower, upper)
+            val position = PersonalTemperatureBandPolicy.classify(store.latestTemperatureCelsius(), band)
+            statusLabel.text = PersonalTemperatureBandPolicy.describe(position, ru) +
+                tr(". Personal comparison only—not a safety assessment or medical advice.", ". Только личное сравнение, не оценка безопасности и не медицинская рекомендация.")
+        })
+        content.addView(actionButton(tr("Clear personal range", "Очистить личный диапазон")) {
+            settingsPrefs.edit().remove("temperature_reference_lower_c").remove("temperature_reference_upper_c").apply()
+            lowerRangeInput.text.clear()
+            upperRangeInput.text.clear()
+            statusLabel.text = tr("Personal reference range cleared.", "Личный ориентировочный диапазон очищен.")
+        })
+        content.addView(TextView(this).apply {
+            text = tr(
+                "This optional range is defined by you. BanyaTimer does not recommend a temperature range or determine whether conditions are safe.",
+                "Этот необязательный диапазон задаёте вы сами. BanyaTimer не рекомендует температурные диапазоны и не определяет безопасность условий."
             )
             textSize = 12f
             setTextColor(secondaryTextColor)
