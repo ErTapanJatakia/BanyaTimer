@@ -1,6 +1,6 @@
 # BanyaTimer — Comprehensive Proposed Feature Register
 
-**Register scope:** BT-001–BT-085  
+**Register scope:** BT-001–BT-086  
 **Product version guard:** V1.0.0 / versionCode 1 remains unchanged until the owner explicitly confirms both RuStore upload and publication.  
 **Product ownership:** Proprietary software — All Rights Reserved.  
 **Status rule:** Percentages represent verified implementation progress, not priority or approval. A feature on an open PR is not treated as merged/released. “Proposed / unapproved” means it is not part of the authorised BT-001–BT-075 implementation scope.
@@ -108,6 +108,7 @@
 | BT-083 | Quick Settings Android API Compatibility | Guard native Quick Settings Tile APIs by supported Android version and use the modern PendingIntent launch overload on Android 14+, while retaining the compatible legacy overload for Android 7–13. | P1 | **100%** ▰▰▰▰▰▰▰▰▰▰ API-level guards and Android 14+ PendingIntent overload merged in PR #74; build/unit tests passed and Lint API/deprecation errors resolved; physical system-panel QA remains |
 | BT-084 | Home-screen Widget Accessibility Refinements | Localise widget status and action labels in English/Russian and provide 52dp interactive controls for more accessible touch interaction. | P1 | **100%** ▰▰▰▰▰▰▰▰▰▰ Bilingual widget resources and 52dp touch targets merged in PR #76; build/unit tests passed; advisory Lint reports zero errors and 51 warnings; physical launcher/widget QA remains |
 | BT-085 | Locale-aware Timer Number Formatting | Format numeric timer inputs and phase/round status using the app's selected English or Russian language, keeping displayed numbers consistent with the user's in-app language choice. | P1 | **100%** ▰▰▰▰▰▰▰▰▰▰ Integer formatting and localized phase-status resources merged in PR #78; build and unit tests passed; advisory Lint remains non-blocking; device locale verification pending |
+| BT-086 | Localised Formatted Status and History Messages | Present sequence/profile errors, personal temperature comparisons, history observations and backup feedback with properly formatted, bilingual English/Russian messages that follow the app's selected language. | P1 | **100%** ▰▰▰▰▰▰▰▰▰▰ Formatted placeholders and real line breaks merged in PR #80; CI build/unit tests passed; owner-led language/device verification remains within later QA |
 
 ## Temperature intelligence design notes (BT-076 — owner authorised 12 December 2026)\n0. The third increment is under review in PR #62: optional user-defined lower/upper reference values are saved in app-private settings; users can compare the latest valid saved reading or clear their range. No recommended default is supplied.\n1. The first increment is merged in PR #60: descriptive latest/range/trend summaries over up to 100 valid saved readings, with English/Russian output and a non-medical disclaimer.\n2. The second increment adds a pure policy for comparing a reading with a user-defined personal reference range. The comparison is strictly relative to the user's own values; it is not a recommended banya range, medical threshold or safety classification.\n3. A reference range must be finite, ordered and within the existing capture bounds. Missing, malformed or invalid readings/ranges produce an unavailable state.\n4. Insights use local data only; no network, account, new permission, cloud service or paid dependency is introduced.\n5. Never label a temperature as safe/unsafe or recommend exposure duration from temperature alone. Do not import dry-sauna thresholds as universal banya guidance.\n6. Preserve measurement source and sensor caveats. A phone without a genuine ambient sensor must never be represented as measuring room temperature.\n7. Any alerting remains opt-in and informational, and must not imply safety monitoring.\n\n## Temperature feature design notes (BT-014)
 1. **Manual entry is the guaranteed path** and must work on every supported phone/tablet without sensor permissions.
@@ -117,6 +118,8 @@
 5. Store the reading value/unit, timestamp, source type, and optional session/round association. Label the source visibly and identify stale readings.
 6. Do not require location permission for the built-in ambient sensor path. Request only permissions required for a user-selected external accessory.
 7. Warn users not to leave phones/tablets in hot banya environments to obtain readings; a purpose-built external thermometer is the preferred instrument for sustained monitoring.
+
+**Feature completion average:** 86.5% across 86 registered features (arithmetic mean of the recorded feature percentages).
 
 ## Governance and reporting rules
 - This register is the single source of truth for proposed feature IDs BT-001–BT-085. Preserve IDs and update this table rather than creating duplicate IDs.
