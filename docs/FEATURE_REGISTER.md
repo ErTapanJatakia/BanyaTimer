@@ -1,6 +1,6 @@
 # BanyaTimer — Comprehensive Proposed Feature Register
 
-**Register scope:** BT-001–BT-082  
+**Register scope:** BT-001–BT-083  
 **Product version guard:** V1.0.0 / versionCode 1 remains unchanged until the owner explicitly confirms both RuStore upload and publication.  
 **Product ownership:** Proprietary software — All Rights Reserved.  
 **Status rule:** Percentages represent verified implementation progress, not priority or approval. A feature on an open PR is not treated as merged/released. “Proposed / unapproved” means it is not part of the authorised BT-001–BT-075 implementation scope.
@@ -19,7 +19,7 @@
 
 ## Comprehensive register
 
-**Current verified engineering progress (register average):** 85.9% across 82 tracked items. BT-078 implementation is merged; owner-led physical accessibility self-assessment remains open under BT-071/BT-072.
+**Current verified engineering progress (register average):** 86.0% across 83 tracked items. BT-078 implementation is merged; owner-led physical accessibility self-assessment remains open under BT-071/BT-072.
 
 | ID | Proposed Feature | What it will do? | Priority | Implementation Status |
 |---|---|---|---|---|
@@ -105,6 +105,7 @@
 | BT-080 | In-App Privacy & Data Transparency | Make the existing privacy policy accessible inside the app and explain actual local data, encryption boundaries, permissions, exports, retention, deletion and system TTS/Bluetooth behaviour. | P1 | **100%** ▰▰▰▰▰▰▰▰▰▰ Detailed source-verified privacy notice and bilingual in-app disclosure merged in PR #67; document accessibility acceptance remains under BT-072 |
 | BT-081 | WCAG 2.2 AA Gold Reference Mark | Display the supplied gold WCAG 2.2 AA reference artwork in Settings with localized accessible text and an explicit owner-led self-assessment-in-progress qualifier; never imply certification or completed conformance. | P1 | **100%** ▰▰▰▰▰▰▰▰▰▰ Gold asset, bilingual accessible in-app presentation and explicit non-conformance qualifier merged in PR #69; PR CI passed |
 | BT-082 | Advisory Android Accessibility Lint in CI/CD | Run Android Lint as supplemental accessibility-oriented static analysis in the existing CI job, publish its outcome, and ensure findings or tool failures never block builds, pull requests or releases. | P1 | **100%** ▰▰▰▰▰▰▰▰▰▰ Non-blocking `:app:lintDebug` step and always-published advisory summary merged in PR #70; PR CI passed; existing build and unit-test gates remain blocking |
+| BT-083 | Quick Settings Android API Compatibility | Guard native Quick Settings Tile APIs by supported Android version and use the modern PendingIntent launch overload on Android 14+, while retaining the compatible legacy overload for Android 7–13. | P1 | **100%** ▰▰▰▰▰▰▰▰▰▰ API-level guards and Android 14+ PendingIntent overload merged in PR #74; build/unit tests passed and Lint API/deprecation errors resolved; physical system-panel QA remains |
 
 ## Temperature intelligence design notes (BT-076 — owner authorised 12 December 2026)\n0. The third increment is under review in PR #62: optional user-defined lower/upper reference values are saved in app-private settings; users can compare the latest valid saved reading or clear their range. No recommended default is supplied.\n1. The first increment is merged in PR #60: descriptive latest/range/trend summaries over up to 100 valid saved readings, with English/Russian output and a non-medical disclaimer.\n2. The second increment adds a pure policy for comparing a reading with a user-defined personal reference range. The comparison is strictly relative to the user's own values; it is not a recommended banya range, medical threshold or safety classification.\n3. A reference range must be finite, ordered and within the existing capture bounds. Missing, malformed or invalid readings/ranges produce an unavailable state.\n4. Insights use local data only; no network, account, new permission, cloud service or paid dependency is introduced.\n5. Never label a temperature as safe/unsafe or recommend exposure duration from temperature alone. Do not import dry-sauna thresholds as universal banya guidance.\n6. Preserve measurement source and sensor caveats. A phone without a genuine ambient sensor must never be represented as measuring room temperature.\n7. Any alerting remains opt-in and informational, and must not imply safety monitoring.\n\n## Temperature feature design notes (BT-014)
 1. **Manual entry is the guaranteed path** and must work on every supported phone/tablet without sensor permissions.
@@ -116,7 +117,7 @@
 7. Warn users not to leave phones/tablets in hot banya environments to obtain readings; a purpose-built external thermometer is the preferred instrument for sustained monitoring.
 
 ## Governance and reporting rules
-- This register is the single source of truth for proposed feature IDs BT-001–BT-082. Preserve IDs and update this table rather than creating duplicate IDs.
+- This register is the single source of truth for proposed feature IDs BT-001–BT-083. Preserve IDs and update this table rather than creating duplicate IDs.
 - In every BanyaTimer progress response, reproduce the complete single-table register with the five columns: **ID, Proposed Feature, What it will do?, Priority, Implementation Status**. Update progress bars only when supported by repository, CI or user-provided physical-test evidence.
 - **BT-076 is authorised by the owner on 12 December 2026** and may proceed under the same offline, free-only, privacy-preserving and All Rights Reserved constraints. Keep it separate from BT-014's measurement-capture scope.
 - Do not change app version name **1.0.0** or versionCode **1** until the owner explicitly confirms both RuStore upload and publication.
