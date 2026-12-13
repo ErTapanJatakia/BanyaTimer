@@ -9,7 +9,7 @@ import java.util.Locale
 object VoiceAnnouncements {
     @Volatile private var engine: TextToSpeech? = null
     @Volatile private var ready = false
-    @Volatile private var pending: Pair<String, Locale>? = null
+    @Volatile private var pending: Triple<String, Locale, Float>? = null
 
     fun speak(context: Context, text: String, locale: Locale, volume: Float = 1f) {
         if (text.isBlank()) return
@@ -19,7 +19,7 @@ object VoiceAnnouncements {
                 speakNow(active, text, locale, volume)
                 return
             }
-            pending = text to locale
+            pending = Triple(text, locale, volume.coerceIn(0f, 1f))
             if (active == null) {
                 val holder = arrayOfNulls<TextToSpeech>(1)
                 val created = TextToSpeech(context.applicationContext) { status ->
@@ -33,7 +33,7 @@ object VoiceAnnouncements {
                         }
                     }
                     if (status == TextToSpeech.SUCCESS) {
-                        queued?.let { speakNow(tts, it.first, it.second, volume) }
+                        queued?.let { speakNow(tts, it.first, it.second, it.third) }
                     } else {
                         runCatching { tts.shutdown() }
                         synchronized(this) {
