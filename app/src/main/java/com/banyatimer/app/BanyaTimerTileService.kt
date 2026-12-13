@@ -1,7 +1,7 @@
 package com.banyatimer.app
 
 import android.annotation.SuppressLint
-import androidx.annotation.RequiresApi
+import android.annotation.TargetApi
 import android.app.PendingIntent
 import android.content.Intent
 import android.os.Build
@@ -10,7 +10,7 @@ import android.service.quicksettings.TileService
 import java.util.Locale
 
 /** Native Quick Settings control backed by the same encrypted deadline state as the app. */
-@RequiresApi(Build.VERSION_CODES.N)
+@TargetApi(Build.VERSION_CODES.N)
 class BanyaTimerTileService : TileService() {
     override fun onStartListening() {
         super.onStartListening()
