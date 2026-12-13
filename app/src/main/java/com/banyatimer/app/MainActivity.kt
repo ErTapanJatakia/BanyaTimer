@@ -1462,9 +1462,9 @@ Records remain on your device until you delete them, clear app data or uninstall
 Что уже реализовано
 • Четыре основных раздела с нижней навигацией: Главная, История, Условия и Настройки.
 • Кнопки, переключатели, числовые и текстовые поля, а также списки выбора имеют минимальную высоту около 52 dp; масштабирование текста Android не отключается.
-• Текстовые поля имеют локализованные подсказки; списки выбора и навигация объявляют понятные подписи и выбранное состояние.
+• Текстовые поля имеют локализованные подсказки и сохраняют доступные имена после ввода; списки выбора и навигация объявляют понятные подписи и выбранное состояние.
 • Основные разделы имеют названия областей доступности на поддерживаемых версиях Android; заголовки разделов размечаются семантически.
-• Обновления статуса, календаря, предварительного просмотра последовательности и статистики объявляются вежливо; завершение поиска сообщается через общую область статуса без чтения всего списка истории; обратный отсчёт не объявляется каждую секунду.
+• Обновления статуса, календаря, предварительного просмотра последовательности и статистики объявляются вежливо; завершение поиска сообщается через общую область статуса без чтения всего списка истории; при получении фокуса таймер сообщает текущее оставшееся время, но не объявляет каждую секунду.
 • Основной, вторичный текст и акцентные цвета встроенных тем проверяются автоматическими тестами контрастности.
 
 Известные ограничения и проверки
@@ -1486,9 +1486,9 @@ An owner-led WCAG 2.2 AA self-assessment is in progress. A conformance claim wil
 Current accessibility measures
 • Four primary destinations with persistent bottom navigation: Home, History, Environment and Settings.
 • Buttons, switches, numeric/free-form text fields and selection controls have a minimum height of approximately 52 dp; Android system font scaling remains enabled.
-• Text fields expose localized hints; selection controls and navigation expose localized labels and selected state.
+• Text fields expose localized hints and retain accessible names after entry; selection controls and navigation expose localized labels and selected state.
 • Primary destinations expose named accessibility panes on supported Android versions; section headings are marked semantically.
-• Status, calendar results, custom-sequence previews and statistics use polite accessibility announcements; search completion is announced without reading the entire history list; the countdown is not announced every second.
+• Status, calendar results, custom-sequence previews and statistics use polite accessibility announcements; search completion is announced without reading the entire history list; the countdown exposes its current remaining-time value when focused and is not announced every second.
 • Automated contrast regression tests cover primary text, secondary text and accent colours in the built-in themes.
 
 Known limitations and testing still required
