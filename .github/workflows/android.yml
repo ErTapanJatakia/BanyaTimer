@@ -19,6 +19,7 @@ jobs:
     env:
       TRACER_APP_TOKEN: ${{ secrets.TRACER_APP_TOKEN }}
       TRACER_PLUGIN_TOKEN: ${{ secrets.TRACER_PLUGIN_TOKEN }}
+      SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
