@@ -71,7 +71,7 @@ jobs:
           else:
               lines.append("- XML report was not generated in this run.")
           with open(__import__('os').environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
-              summary.write("\\n".join(lines) + "\\n")
+              summary.write("\n".join(lines) + "\n")
           PY
       - name: Upload Android Lint reports (advisory)
         if: always()
