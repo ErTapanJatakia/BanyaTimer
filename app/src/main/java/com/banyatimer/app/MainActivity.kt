@@ -1456,7 +1456,7 @@ Records remain on your device until you delete them, clear app data or uninstall
 Дата заявления: 13 декабря 2026 г.
 
 Статус соответствия
-Приложение находится в процессе улучшения доступности. На дату заявления соответствие WCAG 2.2 AA не подтверждено независимым аудитом или полным тестированием на физических устройствах. Поэтому приложение следует считать частично соответствующим требованиям до завершения проверки.
+Владелец приложения проводит самостоятельную оценку соответствия WCAG 2.2 AA. Заявление о соответствии будет сделано только после завершения и документирования оценки применимых критериев на поддерживаемых версиях Android и конфигурациях устройств. До этого момента настоящее заявление не подтверждает соответствие или сертификацию.
 
 Что уже реализовано
 • Четыре основных раздела с нижней навигацией: Главная, История, Условия и Настройки.
@@ -1480,7 +1480,7 @@ Standard: Web Content Accessibility Guidelines (WCAG) 2.2, Level AA
 Statement date: 13 December 2026
 
 Conformance status
-Accessibility improvements are in progress. As of this statement, conformance with WCAG 2.2 AA has not been established through an independent audit or complete physical-device testing. The app should therefore be regarded as partially conformant pending completion of the stated checks.
+An owner-led WCAG 2.2 AA self-assessment is in progress. A conformance claim will be made only after the app owner completes and records the evaluation against applicable criteria across supported Android and device configurations. Until then, this statement does not claim conformance or certification.
 
 Current accessibility measures
 • Four primary destinations with persistent bottom navigation: Home, History, Environment and Settings.
