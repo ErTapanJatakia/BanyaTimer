@@ -100,9 +100,11 @@ For OOM heap dumps, do not assume sanitisation has removed user data until the a
 
 ## Current CI reference
 
-Workflow #307 passed on the earlier integration head `6927024ba1ffdce396cd107b2cd8db3b03f668c6`. Its signed artifact predates the subsequent privacy-copy and source-comment refinements and must **not** be treated as the final binary for the current PR head.
+Workflow #326 passed on PR #95 head `e6ecd7111541836cd2526bc989f3386cffbc8552`: build/tests, advisory lint and the isolated `qa` APK build completed successfully, and the `BanyaTimer-qa-diagnostics` artifact was uploaded. This proves QA artifact generation, not live Tracer/Sentry delivery or fatal-handler coexistence. The QA artifact is debug-key signed, expires after seven days and is not a RuStore release.
 
-PR-triggered workflow runs build/test and do not run the release-signing steps. After the latest PR-head CI run passes, run `workflow_dispatch` on `feat/bt-tracer-integration` to produce the final signed artifact. The repository's current GitHub workflow tooling in this session cannot dispatch that event.
+Workflow #307 passed on the earlier integration head `6927024ba1ffdce396cd107b2cd8db3b03f668c6` and produced a signed release artifact with v1/v2 signature and certificate-fingerprint checks. That binary predates the QA harness and later privacy/source refinements; it must **not** be treated as the final binary for the current PR head.
+
+PR-triggered workflow runs build/test and do not run the release-signing steps. The workflow supports `workflow_dispatch`, but the connected GitHub actions available here do not expose a dispatch operation. After the final PR head is approved for release validation, dispatch the workflow from GitHub Actions or merge the approved change to `main` so the repository's configured main-branch release workflow can run. Do not produce or approve a production artifact before runtime and privacy gates pass.
 
 ## Release guard
 
