@@ -152,8 +152,8 @@ object TimerAlerts {
             .build()
         try {
             manager.notify(ID, notification)
-        } catch (_: SecurityException) {
-            // Notification permission can be denied; timer state remains local.
+        } catch (_: Exception) {
+            // Notification delivery can fail independently; timer state and audio remain local.
         }
         if (audio) TimerAlertAudio.play(context, customSound, volumePercent, onAudioComplete)
         else onAudioComplete()
