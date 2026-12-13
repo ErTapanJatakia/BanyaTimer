@@ -1248,6 +1248,26 @@ class MainActivity : Activity() {
         content.addView(actionButton(tr("How does BanyaTimer process your data?", "Как БаняТаймер обрабатывает ваши данные?")) {
             showInfo(tr("How does BanyaTimer process your data?", "Как БаняТаймер обрабатывает ваши данные?"), privacyNoticeText())
         })
+        content.addView(ImageView(this).apply {
+            setImageResource(R.drawable.wcag_22_aa_gold)
+            contentDescription = tr(
+                "WCAG 2.2 AA reference logo. Owner-led self-assessment is in progress; conformance is not yet claimed.",
+                "Логотип стандарта WCAG 2.2 AA. Самооценка владельцем приложения продолжается; соответствие пока не заявляется."
+            )
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+            layoutParams = LinearLayout.LayoutParams(
+                (184 * resources.displayMetrics.density).toInt(),
+                (92 * resources.displayMetrics.density).toInt()
+            ).apply { gravity = Gravity.CENTER; topMargin = (12 * resources.displayMetrics.density).toInt() }
+        })
+        content.addView(TextView(this).apply {
+            text = tr("WCAG 2.2 AA · owner-led self-assessment in progress", "WCAG 2.2 AA · самооценка владельцем приложения продолжается")
+            textSize = 12f
+            setTextColor(secondaryTextColor)
+            gravity = Gravity.CENTER
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+        })
         content.addView(actionButton(tr("Accessibility statement · WCAG 2.2 AA", "Заявление о доступности · WCAG 2.2 AA")) {
             showInfo(tr("Accessibility statement", "Заявление о доступности"), accessibilityStatementText())
         })
