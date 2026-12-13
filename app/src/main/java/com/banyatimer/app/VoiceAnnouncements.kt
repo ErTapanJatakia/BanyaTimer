@@ -9,17 +9,17 @@ import java.util.Locale
 object VoiceAnnouncements {
     @Volatile private var engine: TextToSpeech? = null
     @Volatile private var ready = false
-    @Volatile private var pending: Pair<String, Locale>? = null
+    @Volatile private var pending: Triple<String, Locale, Float>? = null
 
-    fun speak(context: Context, text: String, locale: Locale) {
+    fun speak(context: Context, text: String, locale: Locale, volume: Float = 1f) {
         if (text.isBlank()) return
         synchronized(this) {
             val active = engine
             if (active != null && ready) {
-                speakNow(active, text, locale)
+                speakNow(active, text, locale, volume)
                 return
             }
-            pending = text to locale
+            pending = Triple(text, locale, volume.coerceIn(0f, 1f))
             if (active == null) {
                 val holder = arrayOfNulls<TextToSpeech>(1)
                 val created = TextToSpeech(context.applicationContext) { status ->
@@ -33,7 +33,7 @@ object VoiceAnnouncements {
                         }
                     }
                     if (status == TextToSpeech.SUCCESS) {
-                        queued?.let { speakNow(tts, it.first, it.second) }
+                        queued?.let { speakNow(tts, it.first, it.second, it.third) }
                     } else {
                         runCatching { tts.shutdown() }
                         synchronized(this) {
@@ -48,7 +48,7 @@ object VoiceAnnouncements {
         }
     }
 
-    private fun speakNow(tts: TextToSpeech, text: String, locale: Locale) {
+    private fun speakNow(tts: TextToSpeech, text: String, locale: Locale, volume: Float) {
         // Declare speech/navigation audio semantics and let Android's audio policy route it
         // through the user's active output (including paired Bluetooth audio devices).
         // No Bluetooth discovery, connection, or device-selection permission is needed.
@@ -69,7 +69,7 @@ object VoiceAnnouncements {
             .getOrDefault(TextToSpeech.LANG_NOT_SUPPORTED)
         if (languageResult < TextToSpeech.LANG_AVAILABLE) return
         runCatching {
-            tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "banyatimer-${System.nanoTime()}")
+            tts.speak(text, TextToSpeech.QUEUE_FLUSH, android.os.Bundle().apply { putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, volume.coerceIn(0f, 1f)) }, "banyatimer-${System.nanoTime()}")
         }
     }
 }

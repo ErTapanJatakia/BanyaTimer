@@ -23,7 +23,7 @@ object TimerAlerts {
         return LanguagePreferencePolicy.resolve(saved, Locale.getDefault())
     }
 
-    fun showPhase(context: Context, isHeat: Boolean, round: Int, total: Int) {
+    fun showPhase(context: Context, isHeat: Boolean, round: Int, total: Int, onAudioComplete: () -> Unit = {}) {
         val p = context.getSharedPreferences("banyatimer_alerts", Context.MODE_PRIVATE)
         val ru = language(context) == "ru"
         val legacyReminders = p.getBoolean("reminders_enabled", true)
@@ -52,20 +52,20 @@ object TimerAlerts {
                 .ifBlank { if (ru) "Заход $round из $total" else "Round $round of $total" }
         }
         announceIfEnabled(context, p, title, body, ru)
-        if (!p.getBoolean("notifications_enabled", true)) return
+        if (!p.getBoolean("notifications_enabled", true)) { onAudioComplete(); return }
         post(context, title, body, p.getBoolean("audio_enabled", true),
-            p.getBoolean("vibration_enabled", true), selectedSound(p))
+            p.getBoolean("vibration_enabled", true), selectedSound(p), p.getInt("volume_percent", AlertVolumePolicy.DEFAULT_PERCENT), onAudioComplete)
     }
 
-    fun showCompleted(context: Context, rounds: Int) {
+    fun showCompleted(context: Context, rounds: Int, onAudioComplete: () -> Unit = {}) {
         val p = context.getSharedPreferences("banyatimer_alerts", Context.MODE_PRIVATE)
         val ru = language(context) == "ru"
         val title = if (ru) "Сеанс завершён" else "Session complete"
         val body = if (ru) "Завершено заходов: $rounds" else "$rounds rounds completed"
         announceIfEnabled(context, p, title, body, ru)
-        if (!p.getBoolean("notifications_enabled", true)) return
+        if (!p.getBoolean("notifications_enabled", true)) { onAudioComplete(); return }
         post(context, title, body, p.getBoolean("audio_enabled", true),
-            p.getBoolean("vibration_enabled", true), selectedSound(p))
+            p.getBoolean("vibration_enabled", true), selectedSound(p), p.getInt("volume_percent", AlertVolumePolicy.DEFAULT_PERCENT), onAudioComplete)
     }
 
     private fun announceIfEnabled(
@@ -78,7 +78,8 @@ object TimerAlerts {
         if (preferences.getBoolean("voice_enabled", false)) {
             VoiceAnnouncements.speak(
                 context, "$title. $body",
-                if (russian) Locale.forLanguageTag("ru") else Locale.forLanguageTag("en")
+                if (russian) Locale.forLanguageTag("ru") else Locale.forLanguageTag("en"),
+                AlertVolumePolicy.gain(preferences.getInt("volume_percent", AlertVolumePolicy.DEFAULT_PERCENT))
             )
         }
     }
@@ -94,7 +95,9 @@ object TimerAlerts {
         body: String,
         audio: Boolean,
         vibration: Boolean,
-        customSound: Uri?
+        customSound: Uri?,
+        volumePercent: Int,
+        onAudioComplete: () -> Unit
     ) {
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val runtimePermissionGranted = Build.VERSION.SDK_INT < 33 ||
@@ -102,11 +105,13 @@ object TimerAlerts {
         val appNotificationsEnabled = Build.VERSION.SDK_INT < 24 || manager.areNotificationsEnabled()
         if (!NotificationDeliveryPolicy.shouldPost(
                 Build.VERSION.SDK_INT, runtimePermissionGranted, appNotificationsEnabled
-            )) return
-        val soundUri = customSound ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
-        // Android notification channels are immutable after creation. Include the chosen
-        // sound URI in the channel identity so a newly selected sound takes effect.
-        val channel = TimerAlertChannelPolicy.channelId(soundUri?.toString(), audio, vibration)
+            )) {
+            onAudioComplete()
+            return
+        }
+        // Playback is app-owned so its gain can be controlled independently. Keep the
+        // notification itself silent to avoid duplicate sound and immutable channel volume.
+        val channel = TimerAlertChannelPolicy.channelId(null, false, vibration)
         if (Build.VERSION.SDK_INT >= 26 && manager.getNotificationChannel(channel) == null) {
             val attrs = AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_NOTIFICATION)
@@ -115,7 +120,7 @@ object TimerAlerts {
             val ch = NotificationChannel(channel, "BanyaTimer timer alerts", NotificationManager.IMPORTANCE_HIGH).apply {
                 description = "Phase changes, cooling breaks and session completion"
                 enableVibration(vibration)
-                setSound(if (audio) soundUri else null, attrs)
+                setSound(null, attrs)
             }
             manager.createNotificationChannel(ch)
         }
@@ -129,7 +134,7 @@ object TimerAlerts {
             Notification.Builder(context, channel)
         } else {
             Notification.Builder(context).apply {
-                setSound(if (audio) soundUri else null)
+                setSound(null)
                 setVibrate(if (vibration) longArrayOf(0L, 250L, 150L, 250L) else longArrayOf(0L))
             }
         }
@@ -147,8 +152,10 @@ object TimerAlerts {
             .build()
         try {
             manager.notify(ID, notification)
-        } catch (_: SecurityException) {
-            // Notification permission can be denied; timer state remains local.
+        } catch (_: Exception) {
+            // Notification delivery can fail independently; timer state and audio remain local.
         }
+        if (audio) TimerAlertAudio.play(context, customSound, volumePercent, onAudioComplete)
+        else onAudioComplete()
     }
 }
