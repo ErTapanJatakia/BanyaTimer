@@ -2,7 +2,7 @@
 
 **Review date:** 12 December 2026  
 **Repository baseline:** `b6353624953fd00caad7af098f6a9810c7567ce9` (PR #58 merge)  
-**Scope:** BT-066 Secure Local Storage and BT-075 RuStore release-readiness  
+**Scope:** BT-066 Secure Local Storage, BT-075 RuStore release-readiness and RuStore Tracer diagnostics integration  
 **Review type:** Source/configuration review; not an independent penetration test or device assessment.
 
 ## Executive result
@@ -81,3 +81,18 @@ CSV/JSON exports and user-created backup files contain readable data so they can
 ## Release decision
 
 **Engineering status: conditional / not yet release-cleared.** The reminder batch is merged and CI validation for that PR passed. The latest main-branch CI run after the merge must complete successfully before its build can be treated as the current release candidate. BT-066 remains partially complete until the high-priority cryptographic regression coverage and agreed hardening are addressed. Physical phone/tablet and OEM notification validation remain tracked separately under BT-071/BT-072 and the relevant feature rows.
+
+
+## SEC-06 — RuStore Tracer diagnostic data and credential handling
+**Priority:** Medium  
+RuStore Tracer is integrated for technical crash/ANR reporting, crash-free metrics, native crash diagnostics, OOM heap dumps, disk-usage analysis and production profiling. The integration adds Android INTERNET permission. Core timer and user-history features remain local/offline; Tracer is not used for advertising or behavioural analytics.
+
+- Tracer `appToken` and `pluginToken` are supplied only through GitHub Actions secrets / local Gradle environment properties. They must never be committed to the repository, printed in CI logs, or embedded in source.
+- The app token is necessarily embedded by the Tracer Gradle plugin as SDK configuration in the built application; treat it as a client identifier rather than a server-side secret.
+- The plugin token is used by the build plugin for mapping/native-symbol uploads and must remain CI-only.
+- Debug uploads are disabled. Release mapping and native-symbol upload is enabled only when both owner-managed secrets are configured. Upload failure is configured as non-fatal so Tracer availability cannot block the Android build.
+- OOM heap dumps use Tracer's documented sanitisation/rebuild process before upload. They remain diagnostic data and are disclosed in the privacy notice.
+- Tracer documents 90-day retention for crash events. Verify current vendor terms and project settings before public release.
+- The Sentry DSN supplied by the owner is not used by the native Android Tracer SDK integration; do not add a second Sentry SDK or duplicate event pipeline.
+
+**Owner action before CI activation:** rotate the app and plugin tokens that were pasted into the conversation, then add the replacement values as repository Actions secrets named `TRACER_APP_TOKEN` and `TRACER_PLUGIN_TOKEN`. Never put the replacement values in a GitHub file or issue.
