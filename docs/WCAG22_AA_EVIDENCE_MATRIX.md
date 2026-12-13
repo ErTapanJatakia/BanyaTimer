@@ -93,7 +93,7 @@ A WCAG 2.2 Level AA claim requires all applicable Level A and Level AA criteria 
 
 Use `docs/ACCESSIBILITY_AND_DEVICE_QA.md` for the concise physical test sequence. Record, at minimum: device model, Android version, screen size/orientation, system font/display scale, app language, theme, assistive technology/version, criterion(s) exercised, pass/fail/N/A, and reproducible issue details.
 
-**Current disposition:** engineering foundations and automated regression coverage are implemented; several criteria have code evidence, several are candidate N/A, and physical/assistive-technology criteria remain open. Do not mark BT-072 complete or claim WCAG 2.2 AA conformance until the owner has reviewed the applicability decisions, completed the required device checks and recorded the final criterion-level results.
+**Owner-reported update (13 December 2026):** the owner reports that the physical-device and accessibility checks performed from their end passed. The device/configuration matrix and criterion-level pass/N/A results have not yet been transcribed into this evidence matrix. Keep those evidence fields explicit; do not infer coverage for configurations or criteria not documented. The owner should complete applicability decisions and criterion-level evidence before publishing a formal WCAG 2.2 AA conformance statement.
 
 ## Normative references
 
