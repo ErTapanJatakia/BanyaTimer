@@ -13,6 +13,6 @@ internal object AdaptiveLayoutPolicy {
 
     fun useCompactNavigation(screenWidthDp: Int, fontScale: Float): Boolean {
         require(screenWidthDp > 0 && fontScale > 0f)
-        return screenWidthDp < 420 || fontScale >= 1.5f
+        return screenWidthDp < 480 || fontScale >= 1.5f
     }
 }
