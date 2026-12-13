@@ -119,7 +119,7 @@ Do not change `versionName = "1.0.0"` or `versionCode = 1` until the owner expli
 - [x] Add the official Tracer Maven repository and SDK Gradle plugin (1.6.0).
 - [x] Add the stable Sentry Android SDK (8.59.0) without a second Gradle plugin; keep DSN out of source control.
 - [x] Initialise Sentry from the existing Application class only when the CI-injected `TRACER_SENTRY_DSN` is present.
-- [x] Disable Sentry ANR, NDK/native, auto-session, performance, screenshot, view-hierarchy and automatic-breadcrumb collection to minimise overlap with Tracer.
+- [x] Disable Sentry ANR, NDK/native, auto-session, screenshot, view-hierarchy and automatic-breadcrumb collection; no performance-tracing sample rate is configured in the reviewed app source, with effective SDK/project settings still requiring verification.
 - [x] Integrate crash/ANR, crash-free, native-crash, OOM heap-dump, disk-usage, sampling-profiler and Systrace modules.
 - [x] Register the BanyaTimer Application class and enable Tracer configuration.
 - [x] Keep debug uploads disabled; release mapping/native-symbol uploads require CI secrets.
