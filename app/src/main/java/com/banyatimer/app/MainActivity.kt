@@ -1403,7 +1403,7 @@ Records remain on your device until you delete them, clear app data or uninstall
 • Кнопки, переключатели, числовые и текстовые поля, а также списки выбора имеют минимальную высоту около 52 dp; масштабирование текста Android не отключается.
 • Текстовые поля имеют локализованные подсказки; списки выбора и навигация объявляют понятные подписи и выбранное состояние.
 • Основные разделы имеют названия областей доступности на поддерживаемых версиях Android; заголовки разделов размечаются семантически.
-• Обновления статуса, календаря, предварительного просмотра последовательности, истории и статистики объявляются вежливо; обратный отсчёт не объявляется каждую секунду.
+• Обновления статуса, календаря, предварительного просмотра последовательности и статистики объявляются вежливо; завершение поиска сообщается через общую область статуса без чтения всего списка истории; обратный отсчёт не объявляется каждую секунду.
 • Основной, вторичный текст и акцентные цвета встроенных тем проверяются автоматическими тестами контрастности.
 
 Известные ограничения и проверки
@@ -1427,7 +1427,7 @@ Current accessibility measures
 • Buttons, switches, numeric/free-form text fields and selection controls have a minimum height of approximately 52 dp; Android system font scaling remains enabled.
 • Text fields expose localized hints; selection controls and navigation expose localized labels and selected state.
 • Primary destinations expose named accessibility panes on supported Android versions; section headings are marked semantically.
-• Status, calendar results, custom-sequence previews, history and statistics use polite accessibility announcements; the countdown is not announced every second.
+• Status, calendar results, custom-sequence previews and statistics use polite accessibility announcements; search completion is announced without reading the entire history list; the countdown is not announced every second.
 • Automated contrast regression tests cover primary text, secondary text and accent colours in the built-in themes.
 
 Known limitations and testing still required
