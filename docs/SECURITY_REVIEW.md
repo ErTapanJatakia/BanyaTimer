@@ -1,9 +1,9 @@
 # BanyaTimer V1.0.0 — Security Engineering Review
 
-**Review date:** 12 December 2026  
-**Repository baseline:** `b6353624953fd00caad7af098f6a9810c7567ce9` (PR #58 merge)  
+**Review date:** 14 December 2026  
+**Repository baseline:** PR #95 integration branch, head `6927024ba1ffdce396cd107b2cd8db3b03f668c6` (open; not merged)  
 **Scope:** BT-066 Secure Local Storage, BT-075 RuStore release-readiness and RuStore Tracer diagnostics integration  
-**Review type:** Source/configuration review; not an independent penetration test or device assessment.
+**Review type:** Source/configuration review and GitHub Actions evidence review; not an independent penetration test, live telemetry validation or device assessment.
 
 ## Executive result
 
@@ -62,9 +62,9 @@ CSV/JSON exports and user-created backup files contain readable data so they can
 - [x] Application ID fixed to `com.banyatimer.app`.
 - [x] V1.0.0 / versionCode 1 guardrail documented.
 - [x] CI release workflow configured for secret-backed signing and certificate fingerprint verification.
-- [x] A signed release APK was generated and signature-verified in the previously confirmed main CI run #174.
+- [x] Integration-branch workflow #307 built a signed release APK; `apksigner` verified v1 and v2 signatures, and the workflow's expected certificate fingerprint comparison passed.
 - [x] Bilingual listing draft and privacy/data-handling notice exist.
-- [ ] Reconfirm the signed APK from the latest post-PR-#58 main-branch CI run before release handoff.
+- [x] Integration-branch signed release artifact and signing evidence confirmed in workflow #307; this does not make the unmerged PR a production release.
 - [ ] Owner download/retention and final binary identity check.
 - [ ] Final icon/listing asset review and screenshots, if required by RuStore.
 - [ ] RuStore owner submission and moderation.
@@ -94,8 +94,27 @@ RuStore Tracer is integrated for technical crash/ANR reporting, crash-free metri
 - OOM heap dumps use Tracer's documented sanitisation/rebuild process before upload. They remain diagnostic data and are disclosed in the privacy notice.
 - Tracer documents 90-day retention for crash events. Verify current vendor terms and project settings before public release.
 - Sentry Android SDK 8.59.0 is integrated as a separate, complementary JVM-fatal-crash destination. It is initialised manually from the same Application class only when `TRACER_SENTRY_DSN` is present; the DSN is supplied through GitHub Actions and is not committed.
-- Sentry ANR detection, NDK/native reporting, automatic sessions, performance tracing, screenshots, view hierarchies and automatic breadcrumbs are disabled to avoid duplicating Tracer's diagnostics and reduce data collection.
-- JVM fatal crashes are intentionally reported to both Tracer and Sentry. Verify uncaught-exception-handler chaining and controlled event delivery in CI/device validation before release.
+- Sentry ANR detection, NDK/native reporting, automatic sessions, screenshots, view hierarchies and automatic breadcrumbs are explicitly disabled in the Application configuration. No Sentry tracing sample rate is configured in the reviewed source; verify the effective SDK/project configuration before making a stronger claim that every performance-collection path is disabled.
+- The intended design is for JVM fatal crashes to be reported to both Tracer and Sentry. Source inspection confirms both SDK configurations are present, but it does not prove their uncaught-exception-handler chaining or event delivery. Those remain unverified runtime gates.
 - Sentry's DSN is a client-side project identifier, not an authentication secret; repository secret storage is used to keep configuration out of source control. Sentry's project retention and access controls must be reviewed separately.
 
-**Owner action before CI activation:** rotate the app and plugin tokens that were pasted into the conversation, then add the replacement values as repository Actions secrets named `TRACER_APP_TOKEN` and `TRACER_PLUGIN_TOKEN`. Never put the replacement values in a GitHub file or issue.
+**CI status (workflow #307):** GitHub Actions injected masked values for `TRACER_APP_TOKEN`, `TRACER_PLUGIN_TOKEN` and `TRACER_SENTRY_DSN`; the integration build, tests and signed release packaging passed. This does not prove that the previously exposed Tracer app/plugin tokens were rotated. Confirm rotation separately and keep replacement values only in repository Actions secrets. Do not put credentials or DSN values in source, issues or chat.
+
+
+## SEC-07 — Runtime verification remains a release gate
+**Priority:** High
+
+Workflow #307 (13 December 2026) completed successfully on `feat/bt-tracer-integration` at `6927024ba1ffdce396cd107b2cd8db3b03f668c6`. The build and unit tests passed, the advisory Android Lint job passed, the three expected diagnostic configuration values were injected as masked environment variables, the signed release APK was produced, APK Signature Schemes v1 and v2 verified, and the workflow's expected signing-certificate fingerprint comparison passed. The signed artifact is `BanyaTimer-release-signed` (artifact ID `16694691290`).
+
+This evidence establishes build/package integrity for the tested commit. It does **not** establish that a Tracer or Sentry event reached its vendor dashboard, that both uncaught-exception handlers coexist correctly, or that vendor-side payload/access/retention settings match the disclosure.
+
+**Required closure evidence:**
+- Controlled Tracer diagnostic event visible in the intended Tracer project.
+- Controlled Sentry JVM fatal-crash event visible in the intended Sentry project.
+- Demonstrated exception-handler coexistence (or a documented and tested alternative integration strategy).
+- Actual event payload inspection for user content, identifiers, device/app metadata and accidental sensitive values.
+- Vendor project access and retention settings checked against the privacy notice.
+- Confirmation that previously exposed Tracer tokens have been rotated.
+- Confirm no test-only crash trigger or diagnostic harness is included in the production release.
+
+Do not mark BT-087 100%, merge PR #95, or describe the app as release-cleared until these gates have evidence. Keep V1.0.0 / versionCode 1 and All Rights Reserved unchanged.
