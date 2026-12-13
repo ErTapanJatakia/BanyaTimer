@@ -126,13 +126,13 @@ Do not change `versionName = "1.0.0"` or `versionCode = 1` until the owner expli
 - [x] Make Tracer upload failures non-blocking for build/release workflows.
 - [x] Update the in-app bilingual privacy notice and repository privacy policy to disclose diagnostic collection and retention.
 - [ ] Owner rotates exposed Tracer app/plugin tokens and stores replacements in GitHub Actions secrets `TRACER_APP_TOKEN` and `TRACER_PLUGIN_TOKEN`.
-- [x] `TRACER_SENTRY_DSN` is present as a GitHub Actions secret; masked injection confirmed in integration-branch workflow #307.
-- [x] Clean integration-branch build and unit tests passed with Tracer/Sentry configuration available (workflow #307, commit `6927024ba1ffdce396cd107b2cd8db3b03f668c6`).
+- [x] `TRACER_SENTRY_DSN` was present as a masked GitHub Actions environment value in workflow #307; this confirms configuration availability, not credential rotation or event delivery.
+- [x] Earlier integration-head build, unit tests, advisory lint and signed release packaging passed in workflow #307, commit `6927024ba1ffdce396cd107b2cd8db3b03f668c6`; this predates the isolated QA harness.
 - [x] Android Lint advisory job passed in workflow #307; it remains non-blocking.
 - [x] Signed release APK built in workflow #307; `apksigner` verified APK Signature Schemes v1 and v2, and the workflow's expected signing-certificate SHA-256 fingerprint check passed.
 - [x] Earlier integration-head signed release artifact uploaded as `BanyaTimer-release-signed` (artifact ID `16694691290`; expires 27 December 2026). This artifact predates subsequent in-app privacy-copy and source-comment refinements; it is not the final current-head binary.
-- [ ] Install the isolated QA artifact `BanyaTimer-qa-diagnostics`; verify Tracer event in the `qa` environment and Sentry event in the `qa` environment.
-- [ ] Confirm one isolated QA uncaught JVM exception appears in both vendor dashboards; record event identifiers and inspect payloads.
+- [x] CI builds and uploads the isolated QA artifact `BanyaTimer-qa-diagnostics` (workflow #326, PR head `e6ecd7111541836cd2526bc989f3386cffbc8552`). Runtime installation and vendor event verification remain pending.
+- [ ] Confirm one isolated QA uncaught JVM exception appears in both vendor dashboards; record event identifiers and inspect payloads. The harness is present in the QA APK; CI does not execute this runtime test.
 - [ ] Verify a controlled JVM fatal-crash event arrives in Sentry and confirm that ANR/native/performance/replay features remain disabled there.
 - [ ] Review both vendors' event payloads, access controls, IP handling and retention settings before RuStore release.
 - [ ] Complete the controlled runtime tests in [TRACER_SENTRY_RUNTIME_VALIDATION.md](TRACER_SENTRY_RUNTIME_VALIDATION.md); no deliberate crash may be triggered in a production build.
