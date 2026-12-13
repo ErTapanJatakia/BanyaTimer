@@ -1568,7 +1568,7 @@ class MainActivity : Activity() {
 
     private fun privacyNoticeText(): String = if (ru) """
 Как БаняТаймер обрабатывает ваши данные?
-Версия приложения: 1.0.0 · Последняя проверка: 13 декабря 2026 г.
+Версия приложения: 1.0.0 · Последняя проверка: 14 декабря 2026 г.
 
 Кратко
 Основные функции БаняТаймера — таймер, история сеансов, заметки, профили, экспорт и резервное копирование — работают локально и офлайн. Для технической диагностики подключён RuStore Tracer. При наличии сети он может отправлять технические отчёты о сбоях и ANR, метрики стабильности, сведения о нативных сбоях, выборочные данные профилирования и ограниченные технические сведения об устройстве и приложении. История сеансов, заметки, профили и записи температуры/влажности не отправляются как пользовательские данные приложения. Дамп памяти при OOM проходит предусмотренную Tracer очистку перед отправкой; он всё равно может содержать техническую информацию. По документации Tracer хранит события о сбоях 90 дней. Реклама и поведенческое отслеживание отсутствуют.
@@ -1614,7 +1614,7 @@ class MainActivity : Activity() {
 По вопросам обработки данных или настоящего уведомления свяжитесь с ответственным за вопросы конфиденциальности.
 """ .trimIndent() else """
 How does BanyaTimer process your Data?
-App version: 1.0.0 · Last reviewed: 13 December 2026
+App version: 1.0.0 · Last reviewed: 14 December 2026
 
 In brief
 BanyaTimer's core timer, history, notes, profiles, export and backup features remain local and work offline. RuStore Tracer is integrated for technical reliability diagnostics. When network connectivity is available, it may transmit crash/ANR reports, crash-free metrics, native-crash diagnostics, sampled profiler data and limited technical app/device metadata. Session history, notes, profiles and temperature/humidity records are not sent as BanyaTimer business data. OOM heap dumps undergo Tracer's documented sanitisation step before upload, but may still contain technical diagnostic information. Tracer documents 90-day retention for crash events. The app has no advertising or behavioural tracking.
@@ -1663,7 +1663,7 @@ For questions about data handling or this notice, contact the privacy contact ab
 Заявление о доступности
 Приложение: БаняТаймер для Android · Версия 1.0.0
 Стандарт оценки: Руководство по доступности веб-контента WCAG 2.2, уровень AA
-Дата заявления: 13 декабря 2026 г.
+Дата заявления: 14 декабря 2026 г.
 
 Наше обязательство
 Мы стремимся сделать БаняТаймер удобным для людей с различными потребностями в доступности. Доступность является постоянной частью проектирования, разработки и тестирования. WCAG 2.2 уровня AA используется как ориентир для проектирования и оценки. Изображение стандарта является справочным знаком и не означает, что W3C или WAI проверили, одобрили или сертифицировали приложение.
