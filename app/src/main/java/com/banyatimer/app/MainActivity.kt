@@ -708,7 +708,7 @@ class MainActivity : Activity() {
                     android.util.TypedValue.COMPLEX_UNIT_SP
                 )
             }
-            contentDescription = tr("Session countdown", "Обратный отсчёт сеанса")
+            contentDescription = AccessibilitySemanticsPolicy.countdownContentDescription(text.toString(), ru)
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
             if (Build.VERSION.SDK_INT >= 19) accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_NONE
         }
@@ -1372,6 +1372,8 @@ class MainActivity : Activity() {
             val isCurrentDestination = name == selected
             button.isSelected = isCurrentDestination
             button.setTextColor(if (isCurrentDestination) accentColor else secondaryTextColor)
+            // Selection is communicated through text weight as well as colour and spoken state.
+            button.typeface = if (isCurrentDestination) android.graphics.Typeface.DEFAULT_BOLD else android.graphics.Typeface.DEFAULT
             button.contentDescription = AccessibilitySemanticsPolicy.navigationContentDescription(
                 button.text.toString(),
                 isCurrentDestination,
@@ -1561,6 +1563,8 @@ This statement describes the known capabilities and limitations of version 1.0.0
         textSize: Float = 16f
     ) = EditText(this).apply {
         hint = label
+        // Keep the accessible name available after the hint disappears when text is entered.
+        contentDescription = label
         setTextColor(primaryTextColor)
         setHintTextColor(secondaryTextColor)
         this.textSize = textSize
@@ -1947,6 +1951,8 @@ This statement describes the known capabilities and limitations of version 1.0.0
         phaseLabel.text = getString(R.string.timer_phase_status, phaseName, phaseCounter, formatNumber(sessionState.currentRound), formatNumber(sessionState.rounds))
         phaseLabel.contentDescription = phaseLabel.text
         timerLabel.text = String.format(Locale.getDefault(), "%02d:%02d", ms / 60_000, (ms / 1000) % 60)
+        // Expose the current value when focused without announcing every visual tick.
+        timerLabel.contentDescription = AccessibilitySemanticsPolicy.countdownContentDescription(timerLabel.text.toString(), ru)
     }
 
     private fun refreshHistory(filter: String = "") {
