@@ -1,6 +1,7 @@
 package com.banyatimer.app
 
-import android.annotation.TargetApi
+import android.annotation.SuppressLint
+import androidx.annotation.RequiresApi
 import android.app.PendingIntent
 import android.content.Intent
 import android.os.Build
@@ -9,7 +10,7 @@ import android.service.quicksettings.TileService
 import java.util.Locale
 
 /** Native Quick Settings control backed by the same encrypted deadline state as the app. */
-@TargetApi(Build.VERSION_CODES.N)
+@RequiresApi(Build.VERSION_CODES.N)
 class BanyaTimerTileService : TileService() {
     override fun onStartListening() {
         super.onStartListening()
@@ -72,6 +73,8 @@ class BanyaTimerTileService : TileService() {
             )
             startActivityAndCollapse(pendingIntent)
         } else {
+            // The Intent overload is required for API 24–33; API 34+ uses PendingIntent above.
+            @SuppressLint("StartActivityAndCollapseDeprecated")
             @Suppress("DEPRECATION")
             startActivityAndCollapse(intent)
         }
