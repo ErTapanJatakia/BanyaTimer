@@ -1241,7 +1241,10 @@ class MainActivity : Activity() {
         content.addView(selectedDayLabel)
         val searchInput = textInput(tr("Search by date (YYYY-MM-DD), timestamp or round count", "Поиск по дате (ГГГГ-ММ-ДД), времени или числу заходов"), textSize = 14f)
         content.addView(searchInput)
-        content.addView(actionButton(tr("Search sessions", "Найти сеансы")) { refreshHistory(searchInput.text.toString()) })
+        content.addView(actionButton(tr("Search sessions", "Найти сеансы")) {
+            refreshHistory(searchInput.text.toString())
+            statusLabel.text = tr("Search complete.", "Поиск завершён.")
+        })
         val deleteSessionSpinner = accessibleSpinner(tr("Completed session to delete", "Завершённый сеанс для удаления"))
         var deletableSessions = emptyList<Pair<Long, String>>()
         fun refreshDeletableSessions() {
@@ -1299,7 +1302,6 @@ class MainActivity : Activity() {
             setTextColor(secondaryTextColor)
             setPadding(4, 4, 4, 20)
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
-            if (Build.VERSION.SDK_INT >= 19) accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         }
         content.addView(historyLabel)
     }
