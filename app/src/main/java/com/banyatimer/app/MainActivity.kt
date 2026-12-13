@@ -2016,9 +2016,19 @@ This statement describes the known capabilities and limitations of version 1.0.0
                         .setNegativeButton(tr("Cancel", "Отмена"), null)
                         .setPositiveButton(tr("Restore", "Восстановить")) { _, _ ->
                             try { statusLabel.text = store.restoreBackup(payload); refreshHistory() }
-                            catch (e: Exception) { statusLabel.text = trFormat("Backup rejected: %1\$s", "Резервная копия отклонена: %1\$s", e.message ?: "invalid data") }
+                            catch (_: Exception) {
+                                statusLabel.text = tr(
+                                    "Backup rejected. Select a valid BanyaTimer backup file and check that its data is intact and compatible with this app version.",
+                                    "Резервная копия отклонена. Выберите корректную резервную копию BanyaTimer и убедитесь, что данные не повреждены и совместимы с этой версией приложения."
+                                )
+                            }
                         }.show()
-                } catch (e: Exception) { statusLabel.text = trFormat("Could not read backup: %1\$s", "Не удалось прочитать резервную копию: %1\$s", e.message ?: "file error") }
+                } catch (_: Exception) {
+                    statusLabel.text = tr(
+                        "Could not read the backup. Check that the selected file is readable JSON and no larger than 5 MB, then try again.",
+                        "Не удалось прочитать резервную копию. Убедитесь, что выбран читаемый файл JSON размером не более 5 МБ, и повторите попытку."
+                    )
+                }
             } else statusLabel.text = tr("Restore cancelled.", "Восстановление отменено.")
         }
         if (requestCode == EXPORT_REQUEST) {
