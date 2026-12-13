@@ -19,7 +19,8 @@ The app also provides:
 - Buttons, switches, numeric and free-form text inputs, and selection controls use a minimum target height of approximately 52 dp.
 - Text inputs use descriptive localized hints; selection controls and navigation destinations expose localized labels.
 - Each primary destination has an accessibility pane title on supported Android versions; the current navigation destination exposes selected/current-section state.
-- Android system font scaling without an app-imposed maximum, responsive content widths and wrapped action rows for different screen sizes.
+- Android system font scaling without an app-imposed maximum, responsive content widths, wrapped action rows, and two-row bottom navigation on narrow screens or at large font scales.
+- The countdown text auto-sizes on Android 8.0+ to reduce clipping at larger text settings.
 - Semantic section headings on supported Android versions.
 - Polite accessibility live regions announce meaningful changes to status, calendar results, custom-sequence previews and statistics. Search completion is announced through the shared status region without reading the entire history list; the countdown does not announce every second.
 - Automated contrast regression tests for primary text, secondary text and accent colours in the built-in light, dark and forest themes.
@@ -73,7 +74,8 @@ WCAG разработан для веб-контента. Его принцип�
 - Кнопки, переключатели, числовые и текстовые поля, а также списки выбора имеют минимальную высоту около 52 dp.
 - Текстовые поля используют локализованные подсказки; списки выбора и навигация имеют понятные подписи и объявляют выбранное состояние.
 - Основные разделы имеют названия областей доступности на поддерживаемых версиях Android; заголовки размечаются семантически.
-- Системное масштабирование шрифта Android не ограничивается приложением; ширина содержимого адаптируется, а строки действий переносятся.
+- Системное масштабирование шрифта Android не ограничивается приложением; ширина содержимого адаптируется, строки действий переносятся, а нижняя навигация переходит в два ряда на узких экранах или при крупном шрифте.
+- На Android 8.0 и новее размер цифр таймера автоматически подстраивается, чтобы уменьшить риск обрезки.
 - Изменения статуса, календаря, предварительного просмотра последовательности и статистики объявляются вежливо. Завершение поиска сообщается без чтения всего списка истории; обратный отсчёт не объявляется каждую секунду.
 - Автоматические тесты проверяют контрастность основного, вторичного текста и акцентных цветов встроенных тем.
 - Автоматические регрессионные тесты контрастности основного и вторичного текста и акцентных цветов светлой, тёмной и лесной тем.
