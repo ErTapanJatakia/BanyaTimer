@@ -11,13 +11,4 @@
     <string name="rest_phase_short">Rest</string>
     <string name="widget_countdown_placeholder">--:--</string>
     <string name="widget_name">BanyaTimer</string><string name="widget_heat">Heat</string><string name="widget_rest">Rest</string><string name="widget_ready">Ready to start</string><string name="widget_paused">Paused</string><string name="widget_complete">Session complete</string><string name="widget_round">Round %1$d of %2$d</string><string name="widget_phase">Phase %1$d of %2$d</string><string name="widget_start">Start / Resume</string><string name="widget_pause">Pause</string><string name="widget_open">Open app</string>
-    <string name="timer_phase_status">%1$s · %2$s %3$s/%4$s</string>
-    <string name="sequence_not_saved_en">Sequence not saved: %1$s</string>
-    <string name="sequence_not_applied_en">Sequence not applied: %1$s</string>
-    <string name="profile_not_saved_en">Profile not saved: %1$s</string>
-    <string name="temperature_personal_comparison_en">Personal comparison: %1$s\n%2$s\nThis compares only with your own reference values; it is not a safety or medical assessment.</string>
-    <string name="temperature_latest_comparison_en">%1$s\n%2$s\nPersonal comparison only—not a safety assessment or medical advice.</string>
-    <string name="history_with_observations_en">%1$s\n\nRecent observations\n%2$s</string>
-    <string name="backup_rejected_en">Backup rejected: %1$s</string>
-    <string name="backup_read_failed_en">Could not read backup: %1$s</string>
-</resources>
+    <string name="timer_phase_status">%1$s · %2$s %3$s/%4$s</string></resources>
