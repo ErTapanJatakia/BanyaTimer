@@ -3,7 +3,7 @@
 ## Engineering and build
 - [x] Application ID fixed: `com.banyatimer.app`.
 - [x] Version fixed: `1.0.0`, version code `1`.
-- [x] Offline-first scope; no network permission or runtime service dependencies.
+- [x] Offline-first core scope; RuStore Tracer technical diagnostics use Android INTERNET permission and the Tracer service.
 - [x] Release signing workflow checks the expected certificate fingerprint.
 - [x] Latest recorded main-branch GitHub Actions build and unit-test job passed (Run #11).
 - [x] Signed APK artifact generated, signature verified and uploaded as a CI artifact (Run #11).
@@ -113,3 +113,16 @@ Do not change `versionName = "1.0.0"` or `versionCode = 1` until the owner expli
 - [x] Add interactive calendar date selection with daily session lookup.
 - [x] Add a simple comparison of the two latest completed sessions.
 - [ ] Complete TalkBack, contrast, font scaling, phone/tablet and physical-device QA.
+
+
+## RuStore Tracer diagnostics integration
+- [x] Add the official Tracer Maven repository and SDK Gradle plugin (1.6.0).
+- [x] Integrate crash/ANR, crash-free, native-crash, OOM heap-dump, disk-usage, sampling-profiler and Systrace modules.
+- [x] Register the BanyaTimer Application class and enable Tracer configuration.
+- [x] Keep debug uploads disabled; release mapping/native-symbol uploads require CI secrets.
+- [x] Make Tracer upload failures non-blocking for build/release workflows.
+- [x] Update the in-app bilingual privacy notice and repository privacy policy to disclose diagnostic collection and retention.
+- [ ] Owner rotates exposed Tracer app/plugin tokens and stores replacements in GitHub Actions secrets `TRACER_APP_TOKEN` and `TRACER_PLUGIN_TOKEN`.
+- [ ] Run clean CI build and unit tests with rotated secrets configured.
+- [ ] Confirm BanyaTimer appears in Tracer project and verify a controlled test event/diagnostic report.
+- [ ] Review Tracer event payloads and project retention/access controls before RuStore release.
