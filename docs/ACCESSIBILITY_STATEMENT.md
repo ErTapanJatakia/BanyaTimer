@@ -21,7 +21,7 @@ The app also provides:
 - Each primary destination has an accessibility pane title on supported Android versions; the current navigation destination exposes selected/current-section state.
 - Android system font scaling without an app-imposed maximum, responsive content widths and wrapped action rows for different screen sizes.
 - Semantic section headings on supported Android versions.
-- Polite accessibility live regions announce meaningful changes to status, calendar results, custom-sequence previews and refreshed history/statistics; the countdown does not announce every second.
+- Polite accessibility live regions announce meaningful changes to status, calendar results, custom-sequence previews and statistics. Search completion is announced through the shared status region without reading the entire history list; the countdown does not announce every second.
 - Automated contrast regression tests for primary text, secondary text and accent colours in the built-in light, dark and forest themes.
 - English and Russian interface text.
 
@@ -70,11 +70,12 @@ WCAG разработан для веб-контента. Его принцип�
 В версии 1.0.0 предусмотрены четыре основных раздела — Главная, История, Условия и Настройки — с постоянной нижней навигацией. Каждый раздел имеет собственную прокручиваемую область. Состояние таймера и локальные записи сохраняются при переходе между разделами.
 
 Также предусмотрены:
-- Основные кнопки и числовые поля с минимальной высотой около 52 dp.
-- Системное масштабирование шрифта Android без установленного приложением ограничения.
-- Адаптивная ширина содержимого и перенос строк в рядах кнопок.
-- Описательные подписи элементов управления и семантические заголовки разделов на поддерживаемых версиях Android.
-- Вежливая область сообщений о состоянии; обратный отсчёт не объявляется каждую секунду.
+- Кнопки, переключатели, числовые и текстовые поля, а также списки выбора имеют минимальную высоту около 52 dp.
+- Текстовые поля используют локализованные подсказки; списки выбора и навигация имеют понятные подписи и объявляют выбранное состояние.
+- Основные разделы имеют названия областей доступности на поддерживаемых версиях Android; заголовки размечаются семантически.
+- Системное масштабирование шрифта Android не ограничивается приложением; ширина содержимого адаптируется, а строки действий переносятся.
+- Изменения статуса, календаря, предварительного просмотра последовательности и статистики объявляются вежливо. Завершение поиска сообщается без чтения всего списка истории; обратный отсчёт не объявляется каждую секунду.
+- Автоматические тесты проверяют контрастность основного, вторичного текста и акцентных цветов встроенных тем.
 - Автоматические регрессионные тесты контрастности основного и вторичного текста и акцентных цветов светлой, тёмной и лесной тем.
 - Интерфейс на английском и русском языках.
 
