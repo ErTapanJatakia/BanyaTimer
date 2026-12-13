@@ -1126,7 +1126,7 @@ class MainActivity : Activity() {
             } else {
                 settingsPrefs.edit().putFloat("temperature_reference_lower_c", lower!!).putFloat("temperature_reference_upper_c", upper!!).apply()
                 val position = PersonalTemperatureBandPolicy.classify(store.latestTemperatureCelsius(), band)
-                statusLabel.text = trFormat("Personal comparison: %1$s\\n%2$s\\nThis compares only with your own reference values; it is not a safety or medical assessment.", "Личное сравнение: %1$s\\n%2$s\\nЭто сравнение только с вашими значениями, а не оценка безопасности или медицинская рекомендация.", PersonalTemperatureBandPolicy.describe(position, ru), store.latestTemperatureReadingContext(ru))
+                statusLabel.text = trFormat("Personal comparison: %1$s\n%2$s\nThis compares only with your own reference values; it is not a safety or medical assessment.", "Личное сравнение: %1$s\n%2$s\nЭто сравнение только с вашими значениями, а не оценка безопасности или медицинская рекомендация.", PersonalTemperatureBandPolicy.describe(position, ru), store.latestTemperatureReadingContext(ru))
             }
         })
         content.addView(actionButton(tr("Compare latest reading", "Сравнить последнее показание")) {
@@ -1134,7 +1134,7 @@ class MainActivity : Activity() {
             val upper = settingsPrefs.getFloat("temperature_reference_upper_c", Float.NaN)
             val band = PersonalTemperatureBand(lower, upper)
             val position = PersonalTemperatureBandPolicy.classify(store.latestTemperatureCelsius(), band)
-            statusLabel.text = trFormat("%1$s\\n%2$s\\nPersonal comparison only—not a safety assessment or medical advice.", "%1$s\\n%2$s\\nТолько личное сравнение, не оценка безопасности и не медицинская рекомендация.", PersonalTemperatureBandPolicy.describe(position, ru), store.latestTemperatureReadingContext(ru))
+            statusLabel.text = trFormat("%1$s\n%2$s\nPersonal comparison only—not a safety assessment or medical advice.", "%1$s\n%2$s\nТолько личное сравнение, не оценка безопасности и не медицинская рекомендация.", PersonalTemperatureBandPolicy.describe(position, ru), store.latestTemperatureReadingContext(ru))
         })
         content.addView(actionButton(tr("Clear personal range", "Очистить личный диапазон")) {
             settingsPrefs.edit().remove("temperature_reference_lower_c").remove("temperature_reference_upper_c").apply()
@@ -1953,7 +1953,7 @@ This statement describes the known capabilities and limitations of version 1.0.0
         val items = store.recent(filter)
         val observations = store.recentObservations()
         val sessionsText = if (items.isEmpty()) tr("No matching sessions found.", "Подходящие сеансы не найдены.") else items.joinToString("\n")
-        historyLabel.text = if (observations.isEmpty()) sessionsText else trFormat("%1$s\\n\\nRecent observations\\n%2$s", "%1$s\\n\\nПоследние записи\\n%2$s", sessionsText, observations.joinToString("\n"))
+        historyLabel.text = if (observations.isEmpty()) sessionsText else trFormat("%1$s\n\nRecent observations\n%2$s", "%1$s\n\nПоследние записи\n%2$s", sessionsText, observations.joinToString("\n"))
     }
     private fun requestExport(mimeType: String, filename: String, fullBackup: Boolean = false) {
         pendingExport = if (fullBackup) store.backupData() else store.exportData(mimeType == "application/json")
