@@ -20,7 +20,7 @@ The current V1 interface is organised into four primary destinations: Home, Hist
 - Responsive content width is capped on large displays, with intermediate-width gutters and wrapped action rows.
 - Text fields expose localized hints; spinners and navigation controls expose localized labels and selected state. The current navigation destination also exposes a localized state description on Android 11+.
 - Each navigation destination has a named accessibility pane on Android 9+; the app title and section headings are exposed semantically on supported Android versions.
-- The countdown does not announce every second. Status, calendar results, sequence draft/preview, history and statistics updates use polite accessibility live regions.
+- The countdown does not announce every second. Status, calendar results, sequence draft/preview and statistics use polite accessibility live regions; search completion is announced through the shared status region without reading the entire history list.
 - Built-in light, dark and forest theme text/accent contrast is covered by automated policy tests.
 
 ## WCAG 2.2 AA evaluation map
