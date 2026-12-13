@@ -1571,7 +1571,7 @@ class MainActivity : Activity() {
 Версия приложения: 1.0.0 · Последняя проверка: 13 декабря 2026 г.
 
 Кратко
-БаняТаймер работает офлайн и не требует учётной записи. Приложение не содержит рекламы, SDK аналитики или поведенческого отслеживания, не запрашивает разрешение на доступ в Интернет и не отправляет ваши записи владельцу приложения или на удалённый сервер.
+Основные функции БаняТаймера — таймер, история сеансов, заметки, профили, экспорт и резервное копирование — работают локально и офлайн. Для технической диагностики подключён RuStore Tracer. При наличии сети он может отправлять технические отчёты о сбоях и ANR, метрики стабильности, сведения о нативных сбоях, выборочные данные профилирования и ограниченные технические сведения об устройстве и приложении. История сеансов, заметки, профили и записи температуры/влажности не отправляются как пользовательские данные приложения. Дамп памяти при OOM проходит предусмотренную Tracer очистку перед отправкой; он всё равно может содержать техническую информацию. По документации Tracer хранит события о сбоях 90 дней. Реклама и поведенческое отслеживание отсутствуют.
 
 Информация, которая может храниться на устройстве
 • Настройки таймера, выбранный язык, тема, параметры уведомлений и отображения.
@@ -1588,6 +1588,7 @@ class MainActivity : Activity() {
 • Вибрация — тактильная обратная связь и сигналы, если они включены.
 • Bluetooth — разрешения запрашиваются только при запуске вами поиска совместимого внешнего термометра. На Android 6–11 платформа может требовать разрешение местоположения для BLE-сканирования; приложение не использует его для определения или сохранения вашего местоположения.
 • Встроенный датчик температуры воздуха используется только при наличии соответствующего датчика на устройстве; разрешение не требуется. Температура батареи или процессора не используется как температура помещения.
+• Для отправки диагностических отчётов RuStore Tracer используется разрешение Интернет; без сети основные функции приложения продолжают работать.
 • После перезагрузки устройства локальный сигнал таймера восстанавливается.
 • Голосовые объявления передают короткий текст этапа и захода выбранному системному движку Android Text-to-Speech. Сетевое поведение этого движка зависит от его собственной реализации и настроек.
 
@@ -1616,7 +1617,7 @@ How does BanyaTimer process your Data?
 App version: 1.0.0 · Last reviewed: 13 December 2026
 
 In brief
-BanyaTimer works offline and does not require an account. The app contains no advertising, analytics SDK or behavioural tracking, does not request Internet permission, and does not send your records to the app owner or a remote server.
+BanyaTimer's core timer, history, notes, profiles, export and backup features remain local and work offline. RuStore Tracer is integrated for technical reliability diagnostics. When network connectivity is available, it may transmit crash/ANR reports, crash-free metrics, native-crash diagnostics, sampled profiler data and limited technical app/device metadata. Session history, notes, profiles and temperature/humidity records are not sent as BanyaTimer business data. OOM heap dumps undergo Tracer's documented sanitisation step before upload, but may still contain technical diagnostic information. Tracer documents 90-day retention for crash events. The app has no advertising or behavioural tracking.
 
 Information that may be stored on your device
 • Timer settings, selected language, theme, notification and display preferences.
@@ -1633,6 +1634,7 @@ Permissions and device features
 • Vibration is used for enabled tactile feedback and alerts.
 • Bluetooth permissions are requested only when you start a search for a compatible external thermometer. On Android 6–11, the platform may require location permission for BLE scanning; the app does not use that permission to determine or store your location.
 • A built-in ambient-temperature sensor is used only when the device exposes one; no permission is required. Battery/CPU temperature is never treated as room temperature.
+• Internet permission is used only by RuStore Tracer to transmit technical diagnostic reports; core app features continue to work without network access.
 • A local timer alarm is re-armed after device reboot.
 • Voice announcements send short phase and round text to the Android Text-to-Speech engine selected on your device; that engine's network behaviour depends on its own implementation and settings.
 
