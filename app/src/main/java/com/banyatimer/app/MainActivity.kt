@@ -625,11 +625,22 @@ class MainActivity : Activity() {
             "settings" to settingsPage.first
         )
         var content = homePage.second
+        val compactNavigation = AdaptiveLayoutPolicy.useCompactNavigation(
+            resources.configuration.screenWidthDp,
+            resources.configuration.fontScale
+        )
         val navBar = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
+            orientation = if (compactNavigation) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
             setPadding(0, (6 * resources.displayMetrics.density).toInt(), 0, 0)
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+        }
+        val compactNavRows = if (compactNavigation) listOf(
+            LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER },
+            LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+        ) else emptyList()
+        compactNavRows.forEach { row ->
+            navBar.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
         val navButtons = linkedMapOf<String, Button>()
         val navLabels = linkedMapOf(
@@ -638,10 +649,13 @@ class MainActivity : Activity() {
             "environment" to tr("Environment", "Условия"),
             "settings" to tr("Settings", "Настройки")
         )
-        navLabels.forEach { (destination, label) ->
+        navLabels.entries.forEachIndexed { index, (destination, label) ->
             val button = Button(this).apply {
                 text = label
                 textSize = 12f
+                maxLines = 2
+                gravity = Gravity.CENTER
+                setPadding(4, 2, 4, 2)
                 isAllCaps = false
                 minWidth = 0
                 minHeight = (AdaptiveLayoutPolicy.actionTargetMinHeightDp() * resources.displayMetrics.density).toInt()
@@ -651,7 +665,8 @@ class MainActivity : Activity() {
                 setOnClickListener { activePage = destination; selectPage(destination, pageScrolls, navButtons) }
             }
             navButtons[destination] = button
-            navBar.addView(button, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            val targetRow = if (compactNavigation) compactNavRows[index / 2] else navBar
+            targetRow.addView(button, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         }
         root.addView(navBar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         setContentView(root)
@@ -677,8 +692,19 @@ class MainActivity : Activity() {
         phaseLabel = TextView(this).apply { textSize = 20f; gravity = Gravity.CENTER; setPadding(0, 26, 0, 4); setTextColor(accentColor) }
         content.addView(phaseLabel)
         timerLabel = TextView(this).apply {
-            textSize = if (settingsPrefs.getBoolean("large_countdown", false)) 76f else 54f
-            gravity = Gravity.CENTER; setPadding(0, 4, 0, 18); setTextColor(primaryTextColor)
+            val largeCountdown = settingsPrefs.getBoolean("large_countdown", false)
+            textSize = if (largeCountdown) 76f else 54f
+            gravity = Gravity.CENTER
+            setPadding(0, 4, 0, 18)
+            setTextColor(primaryTextColor)
+            if (Build.VERSION.SDK_INT >= 26) {
+                setAutoSizeTextTypeUniformWithConfiguration(
+                    32,
+                    if (largeCountdown) 76 else 54,
+                    2,
+                    android.util.TypedValue.COMPLEX_UNIT_SP
+                )
+            }
             contentDescription = tr("Session countdown", "Обратный отсчёт сеанса")
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
             if (Build.VERSION.SDK_INT >= 19) accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_NONE
@@ -1181,7 +1207,16 @@ class MainActivity : Activity() {
             setOnCheckedChangeListener { control, checked ->
                 if (settingsPrefs.getBoolean("haptics_enabled", true)) control.performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK)
                 settingsPrefs.edit().putBoolean("large_countdown", checked).apply()
-                timerLabel.textSize = if (checked) 76f else 54f
+                if (Build.VERSION.SDK_INT >= 26) {
+                    timerLabel.setAutoSizeTextTypeUniformWithConfiguration(
+                        32,
+                        if (checked) 76 else 54,
+                        2,
+                        android.util.TypedValue.COMPLEX_UNIT_SP
+                    )
+                } else {
+                    timerLabel.textSize = if (checked) 76f else 54f
+                }
             }
         })
         content.addView(Switch(this).apply {
@@ -1529,7 +1564,7 @@ This statement describes the known capabilities and limitations of version 1.0.0
         textSize = 13f
         minHeight = (AdaptiveLayoutPolicy.actionTargetMinHeightDp() * resources.displayMetrics.density).toInt()
         minWidth = 0
-        maxLines = 2
+        maxLines = 4
         isAllCaps = false
         contentDescription = text
         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
