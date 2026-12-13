@@ -1,6 +1,6 @@
 # BanyaTimer — Comprehensive Proposed Feature Register
 
-**Register scope:** BT-001–BT-080  
+**Register scope:** BT-001–BT-081  
 **Product version guard:** V1.0.0 / versionCode 1 remains unchanged until the owner explicitly confirms both RuStore upload and publication.  
 **Product ownership:** Proprietary software — All Rights Reserved.  
 **Status rule:** Percentages represent verified implementation progress, not priority or approval. A feature on an open PR is not treated as merged/released. “Proposed / unapproved” means it is not part of the authorised BT-001–BT-075 implementation scope.
@@ -19,7 +19,7 @@
 
 ## Comprehensive register
 
-**Current verified engineering progress (register average):** 85.5% across 80 tracked items. BT-078 implementation is merged; physical-device accessibility acceptance remains open under BT-071/BT-072.
+**Current verified engineering progress (register average):** 85.6% across 81 tracked items. BT-078 implementation is merged; owner-led physical accessibility self-assessment remains open under BT-071/BT-072.
 
 | ID | Proposed Feature | What it will do? | Priority | Implementation Status |
 |---|---|---|---|---|
@@ -103,6 +103,7 @@
 | BT-078 | WCAG 2.2 AA Accessibility Improvements | Apply accessible navigation, target sizing, semantic labels/headings, scalable text, contrast, predictable focus and assistive-technology support across all screens and themes. | P0 | **85%** ▰▰▰▰▰▰▰▰▌▱ Four-screen navigation and 52dp targets for buttons, switches, text inputs and spinners; localized spinner/input labels, selected navigation semantics, accessibility pane titles, polite dynamic-result announcements, compact 2×2 navigation reflow, countdown auto-sizing on Android 8+, readable custom-theme input/selection colours and normal-text accent contrast regression coverage merged in PR #68 with CI passed; TalkBack, keyboard/switch access, focus visibility and physical-device verification remain |
 | BT-079 | Accessibility Statement | Provide a user-facing, bilingual WCAG 2.2 AA accessibility statement that accurately reports current features, limitations, conformance status and feedback route. | P1 | **100%** ▰▰▰▰▰▰▰▰▰▰ Bilingual repository statement and in-app English/Russian statement view merged in PR #67; device/readability acceptance remains under BT-072 |
 | BT-080 | In-App Privacy & Data Transparency | Make the existing privacy policy accessible inside the app and explain actual local data, encryption boundaries, permissions, exports, retention, deletion and system TTS/Bluetooth behaviour. | P1 | **100%** ▰▰▰▰▰▰▰▰▰▰ Detailed source-verified privacy notice and bilingual in-app disclosure merged in PR #67; document accessibility acceptance remains under BT-072 |
+| BT-081 | WCAG 2.2 AA Gold Reference Mark | Display the supplied gold WCAG 2.2 AA reference artwork in Settings with localized accessible text and an explicit owner-led self-assessment-in-progress qualifier; never imply certification or completed conformance. | P1 | **90%** ▰▰▰▰▰▰▰▰▰▱ Gold asset and bilingual accessible in-app presentation implemented in PR #69; CI and merge verification pending |
 
 ## Temperature intelligence design notes (BT-076 — owner authorised 12 December 2026)\n0. The third increment is under review in PR #62: optional user-defined lower/upper reference values are saved in app-private settings; users can compare the latest valid saved reading or clear their range. No recommended default is supplied.\n1. The first increment is merged in PR #60: descriptive latest/range/trend summaries over up to 100 valid saved readings, with English/Russian output and a non-medical disclaimer.\n2. The second increment adds a pure policy for comparing a reading with a user-defined personal reference range. The comparison is strictly relative to the user's own values; it is not a recommended banya range, medical threshold or safety classification.\n3. A reference range must be finite, ordered and within the existing capture bounds. Missing, malformed or invalid readings/ranges produce an unavailable state.\n4. Insights use local data only; no network, account, new permission, cloud service or paid dependency is introduced.\n5. Never label a temperature as safe/unsafe or recommend exposure duration from temperature alone. Do not import dry-sauna thresholds as universal banya guidance.\n6. Preserve measurement source and sensor caveats. A phone without a genuine ambient sensor must never be represented as measuring room temperature.\n7. Any alerting remains opt-in and informational, and must not imply safety monitoring.\n\n## Temperature feature design notes (BT-014)
 1. **Manual entry is the guaranteed path** and must work on every supported phone/tablet without sensor permissions.
@@ -114,7 +115,7 @@
 7. Warn users not to leave phones/tablets in hot banya environments to obtain readings; a purpose-built external thermometer is the preferred instrument for sustained monitoring.
 
 ## Governance and reporting rules
-- This register is the single source of truth for proposed feature IDs BT-001–BT-076. Preserve IDs and update this table rather than creating duplicate IDs.
+- This register is the single source of truth for proposed feature IDs BT-001–BT-081. Preserve IDs and update this table rather than creating duplicate IDs.
 - In every BanyaTimer progress response, reproduce the complete single-table register with the five columns: **ID, Proposed Feature, What it will do?, Priority, Implementation Status**. Update progress bars only when supported by repository, CI or user-provided physical-test evidence.
 - **BT-076 is authorised by the owner on 12 December 2026** and may proceed under the same offline, free-only, privacy-preserving and All Rights Reserved constraints. Keep it separate from BT-014's measurement-capture scope.
 - Do not change app version name **1.0.0** or versionCode **1** until the owner explicitly confirms both RuStore upload and publication.
