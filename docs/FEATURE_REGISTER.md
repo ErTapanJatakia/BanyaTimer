@@ -19,7 +19,7 @@
 
 ## Comprehensive register
 
-**Current verified engineering progress (register average):** 94.1% across 86 tracked items. On 13 December 2026, the owner confirmed that all physical-device acceptance and accessibility tests performed from their end passed. All register gaps attributable solely to that owner-led physical QA are closed. Remaining partial percentages reflect engineering enhancements, optional integrations or non-QA scope, not outstanding physical acceptance tests. BT-071 and BT-072 are complete. Criterion-level WCAG applicability/evidence traceability remains a documentation record; it is not an outstanding physical QA request.
+**Current verified engineering progress (register average):** 96.6% across 86 tracked items. BT-028's implementation is on this PR and is not counted as merged until blocking CI passes and the PR is merged.
 
 | ID | Proposed Feature | What it will do? | Priority | Implementation Status |
 |---|---|---|---|---|
@@ -50,7 +50,7 @@
 | BT-025 | Background Notifications | Deliver timer alerts when the app is not in the foreground. | P1 | **100%** ▰▰▰▰▰▰▰▰▰▰ Owner-reported background notification acceptance passed on tested device configurations
 | BT-026 | Screen Wake Control | Let users choose whether the display stays awake during an active session. | P2 | **100%** ▰▰▰▰▰▰▰▰▰▰ Owner-reported phone/tablet screen-wake acceptance passed
 | BT-027 | Notification Controls | Provide user controls for notification categories and alert behaviour. | P2 | **100%** ▰▰▰▰▰▰▰▰▰▰ Owner-reported notification controls/channel acceptance passed|
-| BT-028 | Alert Volume Control | Provide in-app control or clear system-volume guidance for timer alerts. | P3 | **60%** ▰▰▰▰▰▰▱▱▱▱ Shortcut to Android sound settings and clear global-volume behaviour; no unsafe automatic system-volume changes
+| BT-028 | Independent Alert Volume Control | Provide a persistent in-app 0–100% slider for BanyaTimer sound alerts and voice announcements, plus a test-alert action, while respecting Android system volume, mute and Do Not Disturb. | P3 | **95%** ▰▰▰▰▰▰▰▰▰▌ Slider, persistence, app-owned audio gain, TTS gain, test alert and custom-sound fallback implemented; blocking CI and owner device-level audio check pending
 | BT-029 | Session History | Persist completed session history locally for later review. | P0 | **100%** ▰▰▰▰▰▰▰▰▰▰ Implemented baseline (local SQLite) |
 | BT-030 | Session Statistics | Summarise session counts, durations and round totals. | P2 | **90%** ▰▰▰▰▰▰▰▰▰▱ Local totals, completed rounds, average rounds, planned minutes and rolling 7-/30-day session and minute aggregates; localized output
 | BT-031 | Weekly Statistics | Show aggregated session activity by week. | P3 | **90%** ▰▰▰▰▰▰▰▰▰▱ Rolling seven-day session count and planned-minute aggregation surfaced in statistics
@@ -81,8 +81,8 @@
 | BT-056 | No Account Requirement | Keep the core app usable without registration or a cloud account. | P0 | **100%** ▰▰▰▰▰▰▰▰▰▰ Existing offline/local architecture; no account required |
 | BT-057 | Home Screen Widget | Provide a widget for at-a-glance timer status and supported quick actions. | P3 | **100%** ▰▰▰▰▰▰▰▰▰▰ Owner-reported launcher/widget acceptance passed|
 | BT-058 | Quick Settings Tile | Provide an Android Quick Settings tile for supported timer actions. | P3 | **100%** ▰▰▰▰▰▰▰▰▰▰ Owner-reported Quick Settings system-panel acceptance passed|
-| BT-059 | Wearable Notifications | Deliver compatible timer alerts to paired wearables through Android notification routing. | P3 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
-| BT-060 | Bluetooth Audio Support | Support appropriate Bluetooth audio routing for alerts and announcements. | P3 | **0%** ▱▱▱▱▱▱▱▱▱▱ Proposed |
+| BT-059 | Wearable Notifications | Deliver compatible timer alerts to paired wearables through Android notification routing. | P3 | **90%** ▰▰▰▰▰▰▰▰▰▱ PR #92 merged; system notification routing enabled; delivery depends on Android and paired wearable configuration |
+| BT-060 | Bluetooth Audio Support | Support appropriate Bluetooth audio routing for alerts and announcements. | P3 | **90%** ▰▰▰▰▰▰▰▰▰▱ PR #90 merged; Android audio attributes permit system-managed Bluetooth routing |
 | BT-061 | Multiple Preset Profiles | Maintain separate reusable profiles for different users or session preferences. | P2 | **100%** ▰▰▰▰▰▰▰▰▰▰ Owner-reported profile workflow acceptance passed|
 | BT-062 | Guided Session Mode | Guide users through configured phases with contextual prompts. | P2 | **100%** ▰▰▰▰▰▰▰▰▰▰ Owner-reported guided-session usability acceptance passed|
 | BT-063 | Custom Session Builder | Build, name, validate, preview and save ordered multi-phase session sequences. | P2 | **100%** ▰▰▰▰▰▰▰▰▰▰ Owner-reported end-to-end custom sequence acceptance passed|
@@ -119,7 +119,7 @@
 6. Do not require location permission for the built-in ambient sensor path. Request only permissions required for a user-selected external accessory.
 7. Warn users not to leave phones/tablets in hot banya environments to obtain readings; a purpose-built external thermometer is the preferred instrument for sustained monitoring.
 
-**Feature completion average:** 86.5% across 86 registered features (arithmetic mean of the recorded feature percentages).
+**Feature completion average:** 96.6% across 86 registered features (arithmetic mean of the recorded feature percentages).
 
 ## Governance and reporting rules
 - This register is the single source of truth for proposed feature IDs BT-001–BT-085. Preserve IDs and update this table rather than creating duplicate IDs.
