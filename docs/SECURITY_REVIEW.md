@@ -92,9 +92,9 @@ RuStore Tracer is integrated for technical crash/ANR reporting, crash-free metri
 - The plugin token is used by the build plugin for mapping/native-symbol uploads and must remain CI-only.
 - Debug uploads are disabled. Release mapping and native-symbol upload is enabled only when both owner-managed secrets are configured. Upload failure is configured as non-fatal so Tracer availability cannot block the Android build.
 - OOM heap dumps use Tracer's documented sanitisation/rebuild process before upload. They remain diagnostic data and are disclosed in the privacy notice.
-- Tracer documents 90-day retention for crash events. Verify current vendor terms and project settings before public release.
+- Tracer documents 90-day retention for crash events. Its documentation also describes standard device/OS fields and a circular 64 KB diagnostic log buffer attached to crash/non-fatal events. The configured disk-usage probability is `1/100` per daily check (`setProbability(100)`), not 100%. Verify current vendor terms and project settings before public release.
 - Sentry Android SDK 8.59.0 is integrated as a separate, complementary JVM-fatal-crash destination. It is initialised manually from the same Application class only when `TRACER_SENTRY_DSN` is present; the DSN is supplied through GitHub Actions and is not committed.
-- Sentry ANR detection, NDK/native reporting, automatic sessions, screenshots, view hierarchies and automatic breadcrumbs are explicitly disabled in the Application configuration. No Sentry tracing sample rate is configured in the reviewed source; verify the effective SDK/project configuration before making a stronger claim that every performance-collection path is disabled.
+- Sentry ANR detection, NDK/native reporting, automatic sessions, screenshots, view hierarchies and automatic breadcrumbs are explicitly disabled in the Application configuration. No Sentry tracing sample rate is configured in the reviewed source; verify the effective SDK/project configuration before making a stronger claim that every performance-collection path is disabled. `sendDefaultPii=false` is set, but it must not be treated as proof that IP addresses are not processed; check Sentry project-level IP scrubbing.
 - The intended design is for JVM fatal crashes to be reported to both Tracer and Sentry. Source inspection confirms both SDK configurations are present, but it does not prove their uncaught-exception-handler chaining or event delivery. Those remain unverified runtime gates.
 - Sentry's DSN is a client-side project identifier, not an authentication secret; repository secret storage is used to keep configuration out of source control. Sentry's project retention and access controls must be reviewed separately.
 
@@ -118,3 +118,11 @@ This evidence establishes build/package integrity for the tested commit. It does
 - Confirm no test-only crash trigger or diagnostic harness is included in the production release.
 
 Do not mark BT-087 100%, merge PR #95, or describe the app as release-cleared until these gates have evidence. Keep V1.0.0 / versionCode 1 and All Rights Reserved unchanged.
+
+
+## SEC-08 — Diagnostic metadata and sampling semantics
+**Priority:** Medium
+
+The current privacy notice now records the Tracer vendor-documented device/OS fields and 64 KB circular diagnostic log buffer that may accompany crash/non-fatal events. Application code should not place user-authored notes, observations or other sensitive user content in diagnostic logs. The Tracer disk-usage configuration uses `setProbability(100)`; the vendor defines this parameter as probability `1/n`, so this is a 1-in-100 daily sampling probability, not a 100% daily check.
+
+Sentry's `sendDefaultPii=false` is configured, but vendor-side connection metadata/IP processing is a separate setting. Confirm IP scrubbing and project access controls in the Sentry project. Reconcile the final privacy disclosures with the actual vendor-side configuration before submission.
