@@ -1,22 +1,30 @@
 package com.banyatimer.app
 
 import android.app.Activity
+import android.app.Dialog
 import android.content.Intent
 import android.os.Build
 import android.widget.Switch
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.CountDownTimer
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.view.Gravity
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.RippleDrawable
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ImageView
 import android.widget.ScrollView
@@ -569,6 +577,8 @@ class MainActivity : Activity() {
     private val RINGTONE_REQUEST = 6103
 
     private val sessionPrefs by lazy { getSharedPreferences("banyatimer_session", MODE_PRIVATE) }
+    private var launchDialog: Dialog? = null
+    private var launchCountdown: android.os.CountDownTimer? = null
     private val secureSessionStorage by lazy { SecureLocalStorage(sessionPrefs, "banyatimer.session.state.v1") }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -582,6 +592,108 @@ class MainActivity : Activity() {
         buildScreen()
         refreshHistory()
         restoreTimer()
+        showLaunchScreen()
+    }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
+    private val surfaceColor: Int
+        get() = if (darkTheme) 0xFF302722.toInt() else 0xFFFFFFFF.toInt()
+
+    private fun roundedSurface(fill: Int, stroke: Int = 0x00000000, radiusDp: Float = 18f): GradientDrawable =
+        GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = radiusDp * resources.displayMetrics.density
+            setColor(fill)
+            if (stroke != 0x00000000) setStroke(dp(1), stroke)
+        }
+
+    private fun showLaunchScreen() {
+        val dialog = Dialog(this)
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(28), dp(28), dp(28), dp(24))
+            background = roundedSurface(0xF7FFF8F0.toInt(), 0xFFE4D5C7.toInt(), 28f)
+            elevation = dp(8).toFloat()
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+        }
+        panel.addView(ImageView(this).apply {
+            setImageResource(R.mipmap.ic_launcher)
+            contentDescription = tr("BanyaTimer logo", "Логотип БаняТаймер")
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+            layoutParams = LinearLayout.LayoutParams(dp(148), dp(148)).apply { gravity = Gravity.CENTER; bottomMargin = dp(10) }
+        })
+        panel.addView(TextView(this).apply {
+            text = tr("BanyaTimer", "БаняТаймер")
+            textSize = 30f
+            setTextColor(0xFF6F3828.toInt())
+            typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
+            gravity = Gravity.CENTER
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+        })
+        panel.addView(TextView(this).apply {
+            text = tr("A calmer, safer session rhythm", "Спокойный ритм банного сеанса")
+            textSize = 15f
+            setTextColor(0xFF755B50.toInt())
+            gravity = Gravity.CENTER
+            setPadding(0, dp(4), 0, dp(18))
+        })
+        panel.addView(ImageView(this).apply {
+            setImageResource(R.drawable.wcag_22_aa_gold)
+            contentDescription = tr("WCAG 2.2 AA accessibility", "Доступность WCAG 2.2 AA")
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+            layoutParams = LinearLayout.LayoutParams(dp(112), dp(112)).apply { gravity = Gravity.CENTER; bottomMargin = dp(12) }
+        })
+        val skipLabel = TextView(this).apply {
+            text = tr("Tap anywhere to skip · Opening in 5 seconds", "Коснитесь экрана, чтобы пропустить · Открытие через 5 секунд")
+            textSize = 13f
+            setTextColor(0xFF6F3828.toInt())
+            gravity = Gravity.CENTER
+            setPadding(dp(8), dp(8), dp(8), dp(4))
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+        }
+        panel.addView(skipLabel)
+        val overlay = FrameLayout(this).apply {
+            setBackgroundColor(0xB8211B18.toInt())
+            isClickable = true
+            isFocusable = true
+            contentDescription = tr("BanyaTimer launch screen. Tap anywhere to continue.", "Экран запуска БаняТаймер. Коснитесь в любом месте, чтобы продолжить.")
+            setOnClickListener { dialog.dismiss() }
+            addView(panel, FrameLayout.LayoutParams(
+                (resources.displayMetrics.widthPixels * 0.88f).toInt().coerceAtMost(dp(440)),
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.CENTER
+            ))
+        }
+        dialog.setContentView(overlay)
+        dialog.setCancelable(true)
+        dialog.setCanceledOnTouchOutside(false)
+        dialog.setOnDismissListener {
+            launchCountdown?.cancel()
+            launchCountdown = null
+            if (launchDialog === dialog) launchDialog = null
+        }
+        dialog.show()
+        dialog.window?.apply {
+            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+            addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+            attributes = attributes.apply { dimAmount = 0.18f }
+        }
+        launchDialog = dialog
+        launchCountdown = object : android.os.CountDownTimer(5_000L, 1_000L) {
+            override fun onTick(millisUntilFinished: Long) {
+                val seconds = ((millisUntilFinished + 999L) / 1_000L).toInt()
+                skipLabel.text = tr(
+                    "Tap anywhere to skip · Opening in $seconds seconds",
+                    "Коснитесь экрана, чтобы пропустить · Открытие через $seconds сек."
+                )
+            }
+            override fun onFinish() { if (!isFinishing && dialog.isShowing) dialog.dismiss() }
+        }.start()
     }
 
     private fun buildScreen() {
@@ -2067,6 +2179,10 @@ This statement describes the known capabilities and limitations of version 1.0.0
     }
 
     override fun onDestroy() {
+        launchCountdown?.cancel()
+        launchCountdown = null
+        launchDialog?.dismiss()
+        launchDialog = null
         timer?.cancel()
         timer = null
         if (::store.isInitialized) {
