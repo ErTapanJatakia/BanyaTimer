@@ -32,6 +32,23 @@ jobs:
           gradle-version: '8.13'
       - name: Build and test
         run: gradle --no-daemon :app:assembleDebug :app:testDebugUnitTest
+      - name: Android accessibility lint (advisory, non-blocking)
+        id: accessibility_lint
+        continue-on-error: true
+        run: |
+          gradle --no-daemon :app:lintDebug
+      - name: Report accessibility lint outcome
+        if: always()
+        env:
+          LINT_OUTCOME: ${{ steps.accessibility_lint.outcome }}
+        run: |
+          {
+            echo "### Accessibility static analysis"
+            echo
+            echo "- Android Lint outcome: **${LINT_OUTCOME}**"
+            echo "- Advisory only: this check is deliberately non-blocking and cannot prevent builds, pull requests, or releases."
+            echo "- Review lint findings as engineering feedback; this scan is not a WCAG 2.2 AA conformance assessment."
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Decode release keystore
         if: github.event_name != 'pull_request'
         env:
