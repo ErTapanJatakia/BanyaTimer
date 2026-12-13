@@ -25,42 +25,77 @@ internal object TimerAlertAudio {
             onComplete()
             return
         }
-        val player = MediaPlayer()
+
         val completed = AtomicBoolean(false)
+        val handler = Handler(Looper.getMainLooper())
+        val timeout = Runnable { finishOnce(completed, onComplete) }
+        handler.postDelayed(timeout, MAX_PLAYBACK_MS)
+
         fun finish() {
             if (completed.compareAndSet(false, true)) {
-                runCatching { player.setOnCompletionListener(null) }
-                runCatching { player.setOnErrorListener(null) }
-                runCatching { player.release() }
+                handler.removeCallbacks(timeout)
                 runCatching { onComplete() }
             }
         }
-        try {
-            player.setAudioAttributes(
-                AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_NOTIFICATION)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                    .build()
-            )
-            player.setVolume(gain, gain)
-            val uri = selectedUri ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
-            if (uri == null) {
-                finish()
-                return
+
+        fun start(uri: Uri?, mayFallback: Boolean) {
+            if (completed.get()) return
+            val player = MediaPlayer()
+            fun release() {
+                runCatching { player.setOnCompletionListener(null) }
+                runCatching { player.setOnErrorListener(null) }
+                runCatching { player.setOnPreparedListener(null) }
+                runCatching { player.release() }
             }
-            player.setDataSource(context.applicationContext, uri)
-            player.setOnCompletionListener { finish() }
-            player.setOnErrorListener { _, _, _ -> finish(); true }
-            player.setOnPreparedListener { prepared ->
-                if (!completed.get()) runCatching { prepared.start() }.onFailure { finish() }
+            fun fallbackOrFinish() {
+                release()
+                if (mayFallback) {
+                    val fallback = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+                    if (fallback != null && fallback != uri) start(fallback, false) else finish()
+                } else {
+                    finish()
+                }
             }
-            player.prepareAsync()
-            // A bounded receiver lifetime protects Android's broadcast execution budget.
-            Handler(Looper.getMainLooper()).postDelayed({ finish() }, MAX_PLAYBACK_MS)
-        } catch (_: Exception) {
-            finish()
+            try {
+                player.setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build()
+                )
+                player.setVolume(gain, gain)
+                if (uri == null) {
+                    fallbackOrFinish()
+                    return
+                }
+                player.setDataSource(context.applicationContext, uri)
+                player.setOnCompletionListener {
+                    release()
+                    finish()
+                }
+                player.setOnErrorListener { _, _, _ ->
+                    fallbackOrFinish()
+                    true
+                }
+                player.setOnPreparedListener { prepared ->
+                    if (!completed.get()) {
+                        runCatching { prepared.start() }.onFailure { fallbackOrFinish() }
+                    } else {
+                        release()
+                    }
+                }
+                player.prepareAsync()
+            } catch (_: Exception) {
+                fallbackOrFinish()
+            }
         }
+
+        start(selectedUri ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION), selectedUri != null)
     }
 
-    private const val MAX_PLAYBACK_MS = 10_000L
+    private fun finishOnce(completed: AtomicBoolean, onComplete: () -> Unit) {
+        if (completed.compareAndSet(false, true)) runCatching { onComplete() }
+    }
+
+    private const val MAX_PLAYBACK_MS = 7_500L
 }
