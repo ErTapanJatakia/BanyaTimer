@@ -19,7 +19,7 @@
 
 ## Comprehensive register
 
-**Current verified engineering progress (register average):** 96.5% across 87 tracked items. BT-028 is merged into `main`; its blocking Android build and unit tests passed. BT-087 remains on open PR #95. Integration-branch build, tests, advisory lint, secret injection, signed release packaging, APK v1/v2 signature verification and expected-certificate fingerprint check passed in workflow run #307. Runtime event delivery, exception-handler coexistence, vendor payload/access/retention review and confirmation that exposed Tracer tokens have been rotated remain outstanding.
+**Current verified engineering progress (register average):** 96.9% across 87 tracked items. BT-028 is merged into `main`; its blocking Android build and unit tests passed. BT-041 is 100%: three persistent selectable palettes (light, dark and forest) are covered by automated WCAG contrast regression tests; a user-defined palette editor is outside the feature's defined scope. BT-087 remains on open PR #95. Workflow #326 passed the PR build/tests, advisory lint and isolated QA APK build; runtime event delivery, uncaught-exception-handler coexistence, actual diagnostic payload/access/retention review, production-artifact verification from the latest PR head and confirmation that exposed Tracer tokens have been rotated remain outstanding.
 
 | ID | Proposed Feature | What it will do? | Priority | Implementation Status |
 |---|---|---|---|---|
@@ -63,7 +63,7 @@
 | BT-038 | Personal Records | Highlight user-defined or automatically calculated personal session records. | P3 | **80%** ▰▰▰▰▰▰▰▰▱▱ Personal records now identify the date associated with most completed rounds, longest configured heat/rest and most planned session time; localized output
 | BT-039 | Light Theme | Provide a light appearance option. | P2 | **80%** ▰▰▰▰▰▰▰▰▱▱ Persistent light appearance theme; UI-wide visual audit remains
 | BT-040 | Dark Theme | Provide a dark appearance option suitable for low-light environments. | P1 | **80%** ▰▰▰▰▰▰▰▰▱▱ Persistent dark appearance theme; UI-wide visual audit remains
-| BT-041 | Multiple Colour Themes | Offer additional user-selectable colour schemes. | P3 | **65%** ▰▰▰▰▰▰▱▱▱▱ Light, dark and forest colour palettes; broader customisation remains
+| BT-041 | Multiple Colour Themes | Offer additional user-selectable colour schemes. | P3 | **100%** ▰▰▰▰▰▰▰▰▰▰ Three persistent, selectable built-in palettes (light, dark and forest); automated WCAG contrast regression tests cover all three. A user-defined palette editor is outside this feature's defined scope. |
 | BT-042 | English/Russian Localisation | Provide English and Russian user-interface strings. | P0 | **100%** ▰▰▰▰▰▰▰▰▰▰ Implemented baseline |
 | BT-043 | Language Persistence | Remember the user's selected language across app restarts. | P1 | **100%** ▰▰▰▰▰▰▰▰▰▰ Owner-reported English/Russian language persistence acceptance passed
 | BT-044 | Custom Timer Labels | Allow users to personalise timer labels. | P3 | **90%** ▰▰▰▰▰▰▰▰▰▱ Optional heat/rest labels now validate trimmed text, enforce a 32-Unicode-code-point limit without splitting emoji, reject control characters and allow blank reset to built-in labels; unit tests added |
@@ -120,7 +120,7 @@
 6. Do not require location permission for the built-in ambient sensor path. Request only permissions required for a user-selected external accessory.
 7. Warn users not to leave phones/tablets in hot banya environments to obtain readings; a purpose-built external thermometer is the preferred instrument for sustained monitoring.
 
-**Feature completion average:** 96.5% across 87 registered features (arithmetic mean of the recorded feature percentages).
+**Feature completion average:** 96.9% across 87 registered features (arithmetic mean of the recorded feature percentages).
 
 ## Governance and reporting rules
 - This register is the single source of truth for proposed feature IDs BT-001–BT-087. Preserve IDs and update this table rather than creating duplicate IDs.
