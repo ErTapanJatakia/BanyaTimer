@@ -671,7 +671,8 @@ class MainActivity : Activity() {
             val targetRow = if (compactNavigation) compactNavRows[index / 2] else navBar
             targetRow.addView(button, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         }
-        root.addView(navBar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        // Keep primary navigation at the top of the app content, safely above Android system navigation controls.
+        root.addView(navBar, 0, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         setContentView(root)
         selectPage(activePage, pageScrolls, navButtons)
 
@@ -1498,7 +1499,7 @@ Conformance status
 An owner-led WCAG 2.2 AA self-assessment is in progress. A conformance claim will be made only after the app owner completes and records the evaluation against applicable criteria across supported Android and device configurations. Until then, this statement does not claim conformance or certification.
 
 Current accessibility measures
-• Four primary destinations with persistent bottom navigation: Home, History, Environment and Settings.
+• Four primary destinations with persistent top navigation: Home, History, Environment and Settings, positioned within the app content and separate from Android system navigation controls.
 • Buttons, switches, numeric/free-form text fields and selection controls have a minimum height of approximately 52 dp; Android system font scaling remains enabled.
 • Text fields expose localized hints and retain accessible names after entry; selection controls and navigation expose localized labels and selected state.
 • Primary destinations expose named accessibility panes on supported Android versions; section headings are marked semantically.
