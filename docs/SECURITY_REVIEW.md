@@ -7,7 +7,7 @@
 
 ## Executive result
 
-The current app has meaningful local-data protections: Android Keystore-backed AES-256-GCM encryption is used for active timer state, saved profiles, custom multi-phase sequences and user-entered observation values. The manifest disables Android app backup, and the app has no declared Internet permission or remote account dependency.
+The current app has meaningful local-data protections: Android Keystore-backed AES-256-GCM encryption is used for active timer state, saved profiles, custom multi-phase sequences and user-entered observation values. The manifest disables Android app backup. Internet permission is present solely for opt-in technical diagnostic uploads to RuStore Tracer and Sentry; there is no remote account or BanyaTimer-owned backend dependency.
 
 BT-066 is not considered fully closed. The current source review identified hardening and validation work below. In particular, the SQLite database is not encrypted as a whole, several metadata classes remain unencrypted in app-private storage, and the cryptographic storage wrapper has no dedicated automated test suite in the current JVM test tree. These are documented limitations, not evidence of an exploitable compromise.
 
@@ -20,7 +20,7 @@ BT-066 is not considered fully closed. The current source review identified hard
 | Encrypted data classes | Timer state, saved session profiles, custom phase sequences and user-entered observation values are encrypted. | Partial coverage |
 | Legacy migration | Timer/profile and observation migration paths preserve legacy data until encrypted writes succeed; observation migration is transactional. | Positive baseline; exercise on device |
 | Backup posture | Android manifest sets `allowBackup=false`. | Positive baseline; review device-transfer behaviour |
-| Network posture | No `INTERNET` permission appears in the app manifest; README/privacy notice describe offline operation. | Positive baseline |
+| Network posture | `INTERNET` permission is limited to technical diagnostic uploads through Tracer and Sentry; core timer/history remains local and offline-first. | Disclosed external data flow |
 | Notification permission | Android 13+ notification permission and app-level notification state are checked before posting. | Positive baseline; physical QA pending |
 | Release identity | Application ID `com.banyatimer.app`, versionName `1.0.0`, versionCode `1`; release signing is wired to repository secrets and a CI fingerprint check. | Guardrails present |
 
@@ -73,7 +73,7 @@ CSV/JSON exports and user-created backup files contain readable data so they can
 ## Non-goals and constraints
 
 - No paid API, paid infrastructure, cloud/server dependency or billing.
-- No new network permission or telemetry.
+- No cloud/server dependency or paid infrastructure. Technical diagnostics through Tracer and Sentry are explicitly authorised and disclosed.
 - No package ID, signing identity, licence or version change.
 - BT-076 remains unapproved and is not implemented by this review.
 - This review does not certify legal compliance, cryptographic certification, RuStore acceptance or physical-device reliability.
@@ -93,6 +93,9 @@ RuStore Tracer is integrated for technical crash/ANR reporting, crash-free metri
 - Debug uploads are disabled. Release mapping and native-symbol upload is enabled only when both owner-managed secrets are configured. Upload failure is configured as non-fatal so Tracer availability cannot block the Android build.
 - OOM heap dumps use Tracer's documented sanitisation/rebuild process before upload. They remain diagnostic data and are disclosed in the privacy notice.
 - Tracer documents 90-day retention for crash events. Verify current vendor terms and project settings before public release.
-- The Sentry DSN supplied by the owner is not used by the native Android Tracer SDK integration; do not add a second Sentry SDK or duplicate event pipeline.
+- Sentry Android SDK 8.59.0 is integrated as a separate, complementary JVM-fatal-crash destination. It is initialised manually from the same Application class only when `SENTRY_DSN` is present; the DSN is supplied through GitHub Actions and is not committed.
+- Sentry ANR detection, NDK/native reporting, automatic sessions, performance tracing, screenshots, view hierarchies and automatic breadcrumbs are disabled to avoid duplicating Tracer's diagnostics and reduce data collection.
+- JVM fatal crashes are intentionally reported to both Tracer and Sentry. Verify uncaught-exception-handler chaining and controlled event delivery in CI/device validation before release.
+- Sentry's DSN is a client-side project identifier, not an authentication secret; repository secret storage is used to keep configuration out of source control. Sentry's project retention and access controls must be reviewed separately.
 
 **Owner action before CI activation:** rotate the app and plugin tokens that were pasted into the conversation, then add the replacement values as repository Actions secrets named `TRACER_APP_TOKEN` and `TRACER_PLUGIN_TOKEN`. Never put the replacement values in a GitHub file or issue.
