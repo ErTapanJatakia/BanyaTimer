@@ -32,23 +32,57 @@ jobs:
           gradle-version: '8.13'
       - name: Build and test
         run: gradle --no-daemon :app:assembleDebug :app:testDebugUnitTest
-      - name: Android accessibility lint (advisory, non-blocking)
+      - name: Android Lint (advisory, non-blocking)
         id: accessibility_lint
         continue-on-error: true
         run: |
           gradle --no-daemon :app:lintDebug
-      - name: Report accessibility lint outcome
+      - name: Summarize Android Lint report
         if: always()
         env:
           LINT_OUTCOME: ${{ steps.accessibility_lint.outcome }}
         run: |
-          {
-            echo "### Accessibility static analysis"
-            echo
-            echo "- Android Lint outcome: **${LINT_OUTCOME}**"
-            echo "- Advisory only: this check is deliberately non-blocking and cannot prevent builds, pull requests, or releases."
-            echo "- Review lint findings as engineering feedback; this scan is not a WCAG 2.2 AA conformance assessment."
-          } >> "$GITHUB_STEP_SUMMARY"
+          python3 - <<'PY'
+          from collections import Counter
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+
+          report = Path("app/build/reports/lint-results-debug.xml")
+          lines = [
+              "### Android Lint static analysis",
+              "",
+              f"- Task outcome: **{__import__('os').environ.get('LINT_OUTCOME', 'unknown')}**",
+              "- Advisory only: findings and tool failures cannot block builds, pull requests, or releases.",
+              "- Android Lint includes applicable platform accessibility checks, but is not a WCAG 2.2 AA conformance assessment.",
+          ]
+          if report.is_file():
+              try:
+                  root = ET.parse(report).getroot()
+                  issues = root.findall("issue")
+                  counts = Counter(issue.get("severity", "Unknown") for issue in issues)
+                  lines.extend([
+                      f"- Findings recorded: **{len(issues)}**",
+                      "- Severity counts: " + (", ".join(f"{key}: {value}" for key, value in sorted(counts.items())) if counts else "none"),
+                  ])
+                  if issues:
+                      lines.append("- Finding IDs: " + ", ".join(sorted({issue.get("id", "Unknown") for issue in issues})))
+              except (ET.ParseError, OSError) as exc:
+                  lines.append(f"- XML report could not be parsed: {type(exc).__name__}")
+          else:
+              lines.append("- XML report was not generated in this run.")
+          with open(__import__('os').environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+              summary.write("\n".join(lines) + "\n")
+          PY
+      - name: Upload Android Lint reports (advisory)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: BanyaTimer-android-lint-report
+          path: |
+            app/build/reports/lint-results-debug.html
+            app/build/reports/lint-results-debug.xml
+          if-no-files-found: ignore
+          retention-days: 14
       - name: Decode release keystore
         if: github.event_name != 'pull_request'
         env:
