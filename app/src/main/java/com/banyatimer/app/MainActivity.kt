@@ -22,6 +22,7 @@ import android.widget.ImageView
 import android.widget.ScrollView
 import android.widget.TextView
 import java.text.DateFormat
+import java.text.NumberFormat
 import java.util.Date
 import java.util.Locale
 import java.util.UUID
@@ -538,6 +539,7 @@ class MainActivity : Activity() {
     private val secondaryTextColor get() = if (darkTheme) 0xFFD0BFB2.toInt() else if (themeName == "forest") 0xFF476451.toInt() else 0xFF755B50.toInt()
     private val backgroundColor get() = if (darkTheme) 0xFF211B18.toInt() else if (themeName == "forest") 0xFFF0F6EC.toInt() else 0xFFFFF8F0.toInt()
     private fun tr(en: String, russian: String) = if (ru) russian else en
+    private fun formatNumber(value: Int): String = NumberFormat.getIntegerInstance(Locale.getDefault()).format(value)
     private lateinit var timerLabel: TextView
     private lateinit var phaseLabel: TextView
     private lateinit var statusLabel: TextView
@@ -860,9 +862,9 @@ class MainActivity : Activity() {
                 heatMinutes = sessionState.heatMinutes
                 restMinutes = sessionState.restMinutes
                 rounds = sessionState.rounds
-                heatInput.setText(heatMinutes.toString())
-                restInput.setText(restMinutes.toString())
-                roundsInput.setText(rounds.toString())
+                heatInput.setText(formatNumber(heatMinutes))
+                restInput.setText(formatNumber(restMinutes))
+                roundsInput.setText(formatNumber(rounds))
                 sessionPrefs.edit().remove("completion_key").remove("completion_pending").apply()
                 persistSessionState()
                 updateTimer(sessionState.remainingMs)
@@ -1674,9 +1676,9 @@ This statement describes the known capabilities and limitations of version 1.0.0
         heatMinutes = heat
         restMinutes = rest
         rounds = count
-        heatInput.setText(heat.toString())
-        restInput.setText(rest.toString())
-        roundsInput.setText(count.toString())
+        heatInput.setText(formatNumber(heat))
+        restInput.setText(formatNumber(rest))
+        roundsInput.setText(formatNumber(count))
         getSharedPreferences("banyatimer_settings", MODE_PRIVATE).edit()
             .putInt("heat_minutes", heat).putInt("rest_minutes", rest).putInt("rounds", count)
             .putString("last_preset", name).apply()
@@ -1730,7 +1732,7 @@ This statement describes the known capabilities and limitations of version 1.0.0
         try {
             sessionState = SessionClock.addRound(sessionState)
             rounds = sessionState.rounds
-            roundsInput.setText(rounds.toString())
+            roundsInput.setText(formatNumber(rounds))
             getSharedPreferences("banyatimer_settings", MODE_PRIVATE).edit().putInt("rounds", rounds).apply()
             persistSessionState()
             updateTimer(sessionState.remainingMs)
@@ -1945,7 +1947,7 @@ This statement describes the known capabilities and limitations of version 1.0.0
         val custom = settingsPrefs.getString(if (sessionState.isHeat) "heat_label" else "rest_label", "").orEmpty()
         val phaseName = custom.ifBlank { if (sessionState.isHeat) tr("HEAT", "ПАРНАЯ") else tr("REST", "ОТДЫХ") }
         val phaseCounter = if (sessionState.customPhases.isNotEmpty()) tr("PHASE", "ЭТАП") else tr("ROUND", "ЗАХОД")
-        phaseLabel.text = phaseName + " · " + phaseCounter + " " + sessionState.currentRound + "/" + sessionState.rounds
+        phaseLabel.text = getString(R.string.timer_phase_status, phaseName, phaseCounter, formatNumber(sessionState.currentRound), formatNumber(sessionState.rounds))
         phaseLabel.contentDescription = phaseLabel.text
         timerLabel.text = String.format(Locale.getDefault(), "%02d:%02d", ms / 60_000, (ms / 1000) % 60)
     }
