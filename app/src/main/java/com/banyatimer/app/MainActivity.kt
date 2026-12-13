@@ -539,7 +539,7 @@ class MainActivity : Activity() {
     private val secondaryTextColor get() = if (darkTheme) 0xFFD0BFB2.toInt() else if (themeName == "forest") 0xFF476451.toInt() else 0xFF755B50.toInt()
     private val backgroundColor get() = if (darkTheme) 0xFF211B18.toInt() else if (themeName == "forest") 0xFFF0F6EC.toInt() else 0xFFFFF8F0.toInt()
     private fun tr(en: String, russian: String) = if (ru) russian else en
-    private fun formatNumber(value: Int): String = NumberFormat.getIntegerInstance(Locale.getDefault()).format(value)
+    private fun formatNumber(value: Int): String = NumberFormat.getIntegerInstance(if (ru) Locale.forLanguageTag("ru-RU") else Locale.ENGLISH).format(value)
     private lateinit var timerLabel: TextView
     private lateinit var phaseLabel: TextView
     private lateinit var statusLabel: TextView
