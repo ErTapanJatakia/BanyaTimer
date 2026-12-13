@@ -52,7 +52,7 @@ object TimerAlerts {
                 .ifBlank { if (ru) "Заход $round из $total" else "Round $round of $total" }
         }
         announceIfEnabled(context, p, title, body, ru)
-        if (!p.getBoolean("notifications_enabled", true)) return
+        if (!p.getBoolean("notifications_enabled", true)) { onAudioComplete(); return }
         post(context, title, body, p.getBoolean("audio_enabled", true),
             p.getBoolean("vibration_enabled", true), selectedSound(p), p.getInt("volume_percent", AlertVolumePolicy.DEFAULT_PERCENT), onAudioComplete)
     }
@@ -106,7 +106,7 @@ object TimerAlerts {
         if (!NotificationDeliveryPolicy.shouldPost(
                 Build.VERSION.SDK_INT, runtimePermissionGranted, appNotificationsEnabled
             )) {
-            if (audio) TimerAlertAudio.play(context, customSound, volumePercent, onAudioComplete) else onAudioComplete()
+            onAudioComplete()
             return
         }
         // Playback is app-owned so its gain can be controlled independently. Keep the
