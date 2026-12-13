@@ -106,7 +106,41 @@ jobs:
         run: |
           if [ -n "$ANDROID_KEYSTORE_PATH" ] && [ -n "$ANDROID_KEYSTORE_PASSWORD" ] && [ -n "$ANDROID_KEY_ALIAS" ] && [ -n "$ANDROID_KEY_PASSWORD" ]; then
             gradle --no-daemon :app:assembleRelease
-            "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose app/build/outputs/apk/release/app-release.apk
+            APK="app/build/outputs/apk/release/app-release.apk"
+            if for dex in $(unzip -Z1 "$APK" | grep -E '^classes([0-9]+)?\\.dex
+            ACTUAL=$(keytool -printcert -jarfile app/build/outputs/apk/release/app-release.apk | awk -F': ' '/SHA256:/{print $2; exit}' | tr '[:lower:]' '[:upper:]')
+            EXPECTED='59:36:88:19:87:A0:2B:06:89:04:78:CC:15:EB:C8:4E:6B:3C:54:14:CE:65:44:55:87:13:2B:C7:28:EF:2A:05'
+            test "$ACTUAL" = "$EXPECTED"
+          else
+            echo "Signing secrets unavailable; debug build remains valid, release signing skipped."
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: BanyaTimer-debug
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: warn
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: BanyaTimer-qa-diagnostics
+          path: app/build/outputs/apk/qa/app-qa.apk
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: success() && github.event_name != 'pull_request'
+        with:
+          name: BanyaTimer-release-signed
+          path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: warn
+          retention-days: 14
+); do unzip -p "$APK" "$dex" | strings; done | grep -Fq "DiagnosticsActivity"; then
+              echo "QA diagnostics activity leaked into production release APK."
+              exit 1
+            fi
+            echo "Production APK exclusion check passed: QA diagnostics activity is absent."
+            "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
             ACTUAL=$(keytool -printcert -jarfile app/build/outputs/apk/release/app-release.apk | awk -F': ' '/SHA256:/{print $2; exit}' | tr '[:lower:]' '[:upper:]')
             EXPECTED='59:36:88:19:87:A0:2B:06:89:04:78:CC:15:EB:C8:4E:6B:3C:54:14:CE:65:44:55:87:13:2B:C7:28:EF:2A:05'
             test "$ACTUAL" = "$EXPECTED"
