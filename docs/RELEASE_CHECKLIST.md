@@ -126,8 +126,22 @@ Do not change `versionName = "1.0.0"` or `versionCode = 1` until the owner expli
 - [x] Make Tracer upload failures non-blocking for build/release workflows.
 - [x] Update the in-app bilingual privacy notice and repository privacy policy to disclose diagnostic collection and retention.
 - [ ] Owner rotates exposed Tracer app/plugin tokens and stores replacements in GitHub Actions secrets `TRACER_APP_TOKEN` and `TRACER_PLUGIN_TOKEN`.
-- [ ] Owner adds the previously supplied Sentry DSN as GitHub Actions secret `TRACER_SENTRY_DSN`; do not paste it into source code or chat.
-- [ ] Run clean CI build and unit tests with Tracer and Sentry configuration available.
-- [ ] Confirm BanyaTimer appears in Tracer project and verify a controlled Tracer diagnostic event.
+- [x] `TRACER_SENTRY_DSN` is present as a GitHub Actions secret; masked injection confirmed in integration-branch workflow #307.
+- [x] Clean integration-branch build and unit tests passed with Tracer/Sentry configuration available (workflow #307, commit `6927024ba1ffdce396cd107b2cd8db3b03f668c6`).
+- [x] Android Lint advisory job passed in workflow #307; it remains non-blocking.
+- [x] Signed release APK built in workflow #307; `apksigner` verified APK Signature Schemes v1 and v2, and the workflow's expected signing-certificate SHA-256 fingerprint check passed.
+- [x] Signed release artifact uploaded as `BanyaTimer-release-signed` (artifact ID `16694691290`; artifact expires 27 December 2026).
+- [ ] Confirm BanyaTimer appears in the intended Tracer project and verify a controlled Tracer diagnostic event.
 - [ ] Verify a controlled JVM fatal-crash event arrives in Sentry and confirm that ANR/native/performance/replay features remain disabled there.
 - [ ] Review both vendors' event payloads, access controls and retention settings before RuStore release.
+
+
+### Integration-branch release evidence — workflow #307
+
+- Workflow: https://github.com/ErTapanJatakia/BanyaTimer/actions/runs/49157694904
+- Branch/commit: `feat/bt-tracer-integration` / `6927024ba1ffdce396cd107b2cd8db3b03f668c6`.
+- Build and unit tests: passed; Android Lint advisory job: passed.
+- Secret injection: `TRACER_APP_TOKEN`, `TRACER_PLUGIN_TOKEN` and `TRACER_SENTRY_DSN` were present as masked environment values. This confirms configuration availability, not credential rotation or vendor-side event delivery.
+- Release signing: APK v1 and v2 verification passed; workflow expected signing-certificate fingerprint comparison passed.
+- Artifact: `BanyaTimer-release-signed`, ID `16694691290`. The artifact is temporary and expires 27 December 2026; download and retain it if required.
+- This is integration-branch evidence, not a merge or RuStore release approval. PR #95 remains open pending runtime, handler-chain and privacy/vendor validation.
