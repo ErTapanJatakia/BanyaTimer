@@ -9,7 +9,7 @@ Offline-first Android companion for Russian banya sessions.
 - Session history stored locally on-device.
 - English (India) and Russian localisation.
 - Phone and tablet layouts.
-- No account, cloud database, advertising, behavioural tracking, or paid-service dependency. Core features remain offline-first; RuStore Tracer uses network access only for technical reliability diagnostics.
+- No account, cloud database, advertising, behavioural tracking, or paid-service dependency. Core features remain offline-first; RuStore Tracer and Sentry use network access only for technical reliability diagnostics.
 
 ## Build
 
