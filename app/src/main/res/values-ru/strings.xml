@@ -11,13 +11,4 @@
     <string name="rest_phase_short">Отдых</string>
     <string name="widget_countdown_placeholder">--:--</string>
     <string name="widget_name">БаняТаймер</string><string name="widget_heat">Парная</string><string name="widget_rest">Отдых</string><string name="widget_ready">Готово к запуску</string><string name="widget_paused">Пауза</string><string name="widget_complete">Сеанс завершён</string><string name="widget_round">Заход %1$d из %2$d</string><string name="widget_phase">Этап %1$d из %2$d</string><string name="widget_start">Старт / Продолжить</string><string name="widget_pause">Пауза</string><string name="widget_open">Открыть приложение</string>
-    <string name="timer_phase_status">%1$s · %2$s %3$s/%4$s</string>
-    <string name="sequence_not_saved_ru">Последовательность не сохранена: %1$s</string>
-    <string name="sequence_not_applied_ru">Не удалось применить последовательность: %1$s</string>
-    <string name="profile_not_saved_ru">Профиль не сохранён: %1$s</string>
-    <string name="temperature_personal_comparison_ru">Личное сравнение: %1$s\n%2$s\nЭто сравнение только с вашими значениями, а не оценка безопасности или медицинская рекомендация.</string>
-    <string name="temperature_latest_comparison_ru">%1$s\n%2$s\nТолько личное сравнение, не оценка безопасности и не медицинская рекомендация.</string>
-    <string name="history_with_observations_ru">%1$s\n\nПоследние записи\n%2$s</string>
-    <string name="backup_rejected_ru">Резервная копия отклонена: %1$s</string>
-    <string name="backup_read_failed_ru">Не удалось прочитать резервную копию: %1$s</string>
-</resources>
+    <string name="timer_phase_status">%1$s · %2$s %3$s/%4$s</string></resources>
