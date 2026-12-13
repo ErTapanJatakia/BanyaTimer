@@ -1,0 +1,103 @@
+# BanyaTimer — Tracer and Sentry runtime validation runbook
+
+**Scope:** BT-087 / PR #95  
+**App version guard:** V1.0.0 / versionCode 1  
+**Licence:** All Rights Reserved  
+**Status:** Procedure prepared; runtime evidence is not yet recorded.
+
+## Safety boundary
+
+- Never deliberately crash a production-installed BanyaTimer build or a user's active app data.
+- Never include real user notes, session observations, profiles, identifiers or personal data in a diagnostic test.
+- Any deliberate uncaught exception must run only in an isolated QA build/package and a disposable test profile.
+- The QA-only trigger must be absent from the production source set and production APK. Verify the final APK contents before release.
+- Do not paste Tracer tokens, plugin tokens or the Sentry DSN into chat, source files, issue comments or logs.
+
+## Preflight
+
+1. Confirm that the previously exposed Tracer app and plugin tokens have been rotated. The successful CI injection proves only that values exist; it does not prove rotation.
+2. Confirm that the intended Tracer Android project and Sentry project exist and that the owner has appropriate dashboard access.
+3. Review vendor project members, roles, data retention, deletion controls and IP/network-metadata settings.
+4. Confirm the current app configuration from `BanyaTimerTracerApplication.kt`:
+   - Tracer crash/ANR, crash-free, native-crash, OOM heap-dump, disk-usage and profiler modules are configured.
+   - Tracer debug uploads are disabled.
+   - Sentry is manually initialised only when `TRACER_SENTRY_DSN` is present.
+   - Sentry ANR, NDK/native reporting, automatic sessions, screenshots, view hierarchy and automatic breadcrumbs are explicitly disabled.
+   - No Sentry performance-tracing sample rate is configured in the reviewed app source; verify effective SDK/project settings.
+5. Confirm that diagnostic tests use a separate QA application ID and disposable data. The current debug application ID has a `.debug` suffix, but Tracer debug uploads are disabled; do not treat a debug APK as a valid Tracer upload test.
+
+## Controlled event tests
+
+### Tracer upload-path test
+
+Use a QA-only, synthetic non-fatal diagnostic event (the Tracer SDK documents `TracerCrashReport.report(throwable)`). Use a fixed message such as `BanyaTimer-QA-TRACER-EVENT`; do not attach user or device identifiers manually.
+
+Record:
+- QA package/version and commit SHA;
+- event timestamp and timezone;
+- Tracer project and event/issue identifier;
+- confirmation that the event appears in the intended project;
+- the exact event fields and attached logs visible to the project owner.
+
+The Tracer vendor documents standard device/OS fields and a circular 64 KB diagnostic log buffer for crash/non-fatal events. Review the received data; do not assume that the app's `sendDefaultPii=false` setting affects Tracer.
+
+### Sentry upload-path test
+
+Use a QA-only synthetic exception with a fixed message such as `BanyaTimer-QA-SENTRY-EVENT`. Confirm that the event appears in the intended Sentry project. Record the same evidence fields as above.
+
+A direct Sentry capture validates the Sentry upload path but **does not** prove uncaught-exception-handler coexistence.
+
+### Uncaught-exception-handler coexistence test
+
+Use a dedicated QA build and isolated test process to trigger one deliberate uncaught JVM exception. Confirm that the same test occurrence is received by both Tracer and Sentry. Do not trigger this in the production application ID or production release APK.
+
+If one provider misses the event, do not assume handler chaining is correct. Investigate initialisation order and the SDK handlers, then repeat the test on a fresh QA install. Do not add a production crash trigger to work around a failed test.
+
+## Payload and privacy review
+
+For each provider, inspect a real received test event and record whether it contains:
+- stack traces, exception messages and event timestamps;
+- app version/build type and device/OS metadata;
+- recent diagnostic log lines;
+- memory/heap information, if an OOM report is generated;
+- IP address or other connection metadata;
+- any user-authored text, session values, observations, profile data or unique identifiers.
+
+Any user-authored content or unexpected sensitive value in a diagnostic payload is a release blocker until collection is removed or appropriately redacted and the privacy notice is reconciled.
+
+For Tracer disk usage, `setProbability(100)` means a 1-in-100 daily sampling probability according to the vendor documentation; it is not a guaranteed daily report. Do not use the absence of a disk-usage event as evidence that upload is broken.
+
+For OOM heap dumps, do not assume sanitisation has removed user data until the actual uploaded report and the SDK's effective sanitisation behaviour have been verified.
+
+## Production-artifact exclusion check
+
+- Verify that the QA-only event trigger is not present in the production source set.
+- Inspect the final production APK for QA trigger classes, test activities, debug-only strings and test-only configuration.
+- Confirm the production manifest does not expose a QA entry point.
+- Rebuild and sign the production release from the final reviewed PR head.
+- Confirm APK signature schemes and the expected signing-certificate fingerprint again.
+
+## Evidence and closure criteria
+
+| Gate | Required evidence | Closure |
+|---|---|---|
+| Tracer project identity | App visible in intended project | Pending |
+| Tracer event delivery | Synthetic non-fatal event ID in dashboard | Pending |
+| Sentry event delivery | Synthetic exception event ID in dashboard | Pending |
+| Handler coexistence | One isolated uncaught JVM exception visible in both dashboards | Pending |
+| Payload review | Captured payload reviewed; no unexpected user content | Pending |
+| Heap-dump handling | Effective sanitisation and actual payload verified | Pending |
+| Vendor controls | Retention, project access and IP/network metadata settings recorded | Pending |
+| Token rotation | Owner confirms exposed Tracer credentials were rotated | Pending |
+| Production isolation | No QA trigger or test entry point in production APK | Pending |
+| Final signed artifact | Signed APK built from final PR head and verified | Pending |
+
+## Current CI reference
+
+Workflow #307 passed on the earlier integration head `6927024ba1ffdce396cd107b2cd8db3b03f668c6`. Its signed artifact predates the subsequent privacy-copy and source-comment refinements and must **not** be treated as the final binary for the current PR head.
+
+PR-triggered workflow runs build/test and do not run the release-signing steps. After the latest PR-head CI run passes, run `workflow_dispatch` on `feat/bt-tracer-integration` to produce the final signed artifact. The repository's current GitHub workflow tooling in this session cannot dispatch that event.
+
+## Release guard
+
+PR #95 remains unmerged until the runtime and privacy gates above are evidenced. Do not change package ID `com.banyatimer.app`, versionName `1.0.0`, versionCode `1`, signing identity or All Rights Reserved licence.
