@@ -42,7 +42,7 @@ The current V1 interface is organised into four primary destinations: Home, Hist
 ## Automated coverage
 
 - AdaptiveLayoutPolicyTest checks compact-phone width, wide-phone gutters, tablet width cap, minimum usable width, action-target height and invalid width rejection.
-- ThemeContrastPolicyTest checks WCAG contrast ratios for primary text, secondary text and large-text accents across light, dark and forest themes.
+- ThemeContrastPolicyTest checks WCAG contrast ratios for primary and secondary text, plus accents used at normal and large text sizes, across light, dark and forest themes.
 - AccessibilitySemanticsPolicyTest verifies selected-destination announcements in English and Russian, including the unselected state.
 - The Android CI workflow runs the JVM regression suite and Android build. Passing CI does not establish assistive-technology conformance.
 
