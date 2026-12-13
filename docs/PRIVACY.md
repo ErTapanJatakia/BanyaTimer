@@ -8,7 +8,7 @@
 
 ## 1. Privacy approach
 
-BanyaTimer is designed to work offline without an account. The app does not require registration and does not include advertising, third-party analytics, behavioural tracking, or a cloud account. Core timer operation and session history remain on the device.
+BanyaTimer is designed to work offline without an account. The app does not require registration and does not include advertising, behavioural tracking, or product/marketing analytics. RuStore Tracer is used solely for technical reliability diagnostics. Core timer operation and session history remain on the device.
 
 The app includes the RuStore Tracer Android SDK for technical reliability diagnostics. When network connectivity is available, Tracer may transmit crash and ANR reports, crash-free session metrics, native-crash diagnostics, sampled performance-profiler data, and limited app/device metadata to the Tracer service. The app does not intentionally transmit session history, journal entries, temperature/humidity observations, saved profiles, or user-authored notes as application business records. Tracer's OOM heap-dump module performs the vendor-documented sanitisation/rebuild step before upload; diagnostic heap data can still contain technical information. Tracer documents 90-day retention for crash events. Core timer, session history and data-management functions remain local and usable offline; diagnostic upload requires network access.
 
