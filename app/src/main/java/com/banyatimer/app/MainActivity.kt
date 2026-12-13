@@ -826,7 +826,12 @@ class MainActivity : Activity() {
                 draftPhases += CustomSessionPhase(type, minutes)
                 refreshDraft()
                 phaseMinutesInput.setText("5")
-            } catch (error: Exception) { statusLabel.text = error.message ?: tr("Phase could not be added.", "Не удалось добавить этап.") }
+            } catch (_: Exception) {
+                statusLabel.text = tr(
+                    "Phase not added. Enter 1–60 minutes, start with heat, alternate heat and rest, and use no more than 12 phases. Remove a phase if the sequence is full.",
+                    "Этап не добавлен. Укажите 1–60 минут, начните с парной, чередуйте парную и отдых и добавьте не более 12 этапов. Если последовательность заполнена, удалите один этап."
+                )
+            }
         })
         content.addView(actionButton(tr("Remove last phase", "Удалить последний этап")) {
             if (draftPhases.isNotEmpty()) draftPhases.removeAt(draftPhases.lastIndex)
@@ -842,7 +847,10 @@ class MainActivity : Activity() {
                 refreshSequenceChoices()
                 statusLabel.text = tr("Custom sequence saved securely on this device.", "Пользовательская последовательность безопасно сохранена на этом устройстве.")
             } catch (error: Exception) {
-                statusLabel.text = trFormat("Sequence not saved: %1\$s", "Последовательность не сохранена: %1\$s", error.message ?: "invalid values")
+                statusLabel.text = tr(
+                    "Sequence not saved. Use a name of 1–32 characters, add 2–12 alternating heat/rest phases starting with heat, and set each phase to 1–60 minutes. Up to 12 sequences can be saved.",
+                    "Последовательность не сохранена. Используйте название длиной 1–32 символа, добавьте 2–12 чередующихся этапов, начиная с парной, и задайте для каждого 1–60 минут. Можно сохранить до 12 последовательностей."
+                )
             }
         })
         refreshSequenceChoices()
@@ -871,7 +879,10 @@ class MainActivity : Activity() {
                 updateTimer(sessionState.remainingMs)
                 statusLabel.text = tr("Custom sequence ready. Press Start to begin.", "Последовательность готова. Нажмите «Старт».")
             } catch (error: Exception) {
-                statusLabel.text = trFormat("Sequence not applied: %1\$s", "Не удалось применить последовательность: %1\$s", error.message ?: "invalid sequence")
+                statusLabel.text = tr(
+                    "Sequence could not be applied. Select a valid saved sequence, or save one first if the list is empty.",
+                    "Не удалось применить последовательность. Выберите сохранённую последовательность или сначала сохраните её, если список пуст."
+                )
             }
         })
         content.addView(actionButton(tr("Delete selected sequence", "Удалить выбранную последовательность")) {
@@ -910,7 +921,10 @@ class MainActivity : Activity() {
                 profileNameInput.text.clear()
                 statusLabel.text = tr("Profile saved on this device.", "Профиль сохранён на этом устройстве.")
             } catch (e: Exception) {
-                statusLabel.text = trFormat("Profile not saved: %1\$s", "Профиль не сохранён: %1\$s", e.message ?: "invalid values")
+                statusLabel.text = tr(
+                    "Profile not saved. Use a name of 1–32 characters, heat/rest durations of 1–60 minutes, and 1–12 rounds. Up to 12 profiles can be saved.",
+                    "Профиль не сохранён. Используйте название длиной 1–32 символа, задайте парную/отдых на 1–60 минут и 1–12 заходов. Можно сохранить до 12 профилей."
+                )
             }
         })
         content.addView(actionButton(tr("Load selected profile", "Загрузить выбранный профиль")) {
@@ -1372,6 +1386,8 @@ class MainActivity : Activity() {
             val isCurrentDestination = name == selected
             button.isSelected = isCurrentDestination
             button.setTextColor(if (isCurrentDestination) accentColor else secondaryTextColor)
+            // Selection is communicated through text weight as well as colour and spoken state.
+            button.typeface = if (isCurrentDestination) android.graphics.Typeface.DEFAULT_BOLD else android.graphics.Typeface.DEFAULT
             button.contentDescription = AccessibilitySemanticsPolicy.navigationContentDescription(
                 button.text.toString(),
                 isCurrentDestination,
@@ -1460,9 +1476,9 @@ Records remain on your device until you delete them, clear app data or uninstall
 Что уже реализовано
 • Четыре основных раздела с нижней навигацией: Главная, История, Условия и Настройки.
 • Кнопки, переключатели, числовые и текстовые поля, а также списки выбора имеют минимальную высоту около 52 dp; масштабирование текста Android не отключается.
-• Текстовые поля имеют локализованные подсказки; списки выбора и навигация объявляют понятные подписи и выбранное состояние.
+• Текстовые поля имеют локализованные подсказки и сохраняют доступные имена после ввода; списки выбора и навигация объявляют понятные подписи и выбранное состояние.
 • Основные разделы имеют названия областей доступности на поддерживаемых версиях Android; заголовки разделов размечаются семантически.
-• Обновления статуса, календаря, предварительного просмотра последовательности и статистики объявляются вежливо; завершение поиска сообщается через общую область статуса без чтения всего списка истории; обратный отсчёт не объявляется каждую секунду.
+• Обновления статуса, календаря, предварительного просмотра последовательности и статистики объявляются вежливо; завершение поиска сообщается через общую область статуса без чтения всего списка истории; при получении фокуса таймер сообщает текущее оставшееся время, но не объявляет каждую секунду.
 • Основной, вторичный текст и акцентные цвета встроенных тем проверяются автоматическими тестами контрастности.
 
 Известные ограничения и проверки
@@ -1484,9 +1500,9 @@ An owner-led WCAG 2.2 AA self-assessment is in progress. A conformance claim wil
 Current accessibility measures
 • Four primary destinations with persistent bottom navigation: Home, History, Environment and Settings.
 • Buttons, switches, numeric/free-form text fields and selection controls have a minimum height of approximately 52 dp; Android system font scaling remains enabled.
-• Text fields expose localized hints; selection controls and navigation expose localized labels and selected state.
+• Text fields expose localized hints and retain accessible names after entry; selection controls and navigation expose localized labels and selected state.
 • Primary destinations expose named accessibility panes on supported Android versions; section headings are marked semantically.
-• Status, calendar results, custom-sequence previews and statistics use polite accessibility announcements; search completion is announced without reading the entire history list; the countdown is not announced every second.
+• Status, calendar results, custom-sequence previews and statistics use polite accessibility announcements; search completion is announced without reading the entire history list; the countdown exposes its current remaining-time value when focused and is not announced every second.
 • Automated contrast regression tests cover primary text, secondary text and accent colours in the built-in themes.
 
 Known limitations and testing still required
@@ -1561,6 +1577,8 @@ This statement describes the known capabilities and limitations of version 1.0.0
         textSize: Float = 16f
     ) = EditText(this).apply {
         hint = label
+        // Keep the accessible name available after the hint disappears when text is entered.
+        contentDescription = label
         setTextColor(primaryTextColor)
         setHintTextColor(secondaryTextColor)
         this.textSize = textSize
@@ -1947,6 +1965,8 @@ This statement describes the known capabilities and limitations of version 1.0.0
         phaseLabel.text = getString(R.string.timer_phase_status, phaseName, phaseCounter, formatNumber(sessionState.currentRound), formatNumber(sessionState.rounds))
         phaseLabel.contentDescription = phaseLabel.text
         timerLabel.text = String.format(Locale.getDefault(), "%02d:%02d", ms / 60_000, (ms / 1000) % 60)
+        // Expose the current value when focused without announcing every visual tick.
+        timerLabel.contentDescription = AccessibilitySemanticsPolicy.countdownContentDescription(timerLabel.text.toString(), ru)
     }
 
     private fun refreshHistory(filter: String = "") {
@@ -1996,9 +2016,19 @@ This statement describes the known capabilities and limitations of version 1.0.0
                         .setNegativeButton(tr("Cancel", "Отмена"), null)
                         .setPositiveButton(tr("Restore", "Восстановить")) { _, _ ->
                             try { statusLabel.text = store.restoreBackup(payload); refreshHistory() }
-                            catch (e: Exception) { statusLabel.text = trFormat("Backup rejected: %1\$s", "Резервная копия отклонена: %1\$s", e.message ?: "invalid data") }
+                            catch (_: Exception) {
+                                statusLabel.text = tr(
+                                    "Backup rejected. Select a valid BanyaTimer backup file and check that its data is intact and compatible with this app version.",
+                                    "Резервная копия отклонена. Выберите корректную резервную копию BanyaTimer и убедитесь, что данные не повреждены и совместимы с этой версией приложения."
+                                )
+                            }
                         }.show()
-                } catch (e: Exception) { statusLabel.text = trFormat("Could not read backup: %1\$s", "Не удалось прочитать резервную копию: %1\$s", e.message ?: "file error") }
+                } catch (_: Exception) {
+                    statusLabel.text = tr(
+                        "Could not read the backup. Check that the selected file is readable JSON and no larger than 5 MB, then try again.",
+                        "Не удалось прочитать резервную копию. Убедитесь, что выбран читаемый файл JSON размером не более 5 МБ, и повторите попытку."
+                    )
+                }
             } else statusLabel.text = tr("Restore cancelled.", "Восстановление отменено.")
         }
         if (requestCode == EXPORT_REQUEST) {
