@@ -37,7 +37,10 @@ class BanyaTimerTracerApplication : Application(), HasTracerConfiguration {
 
     override val tracerConfiguration: List<TracerConfiguration>
         get() = listOf(
-            CoreTracerConfiguration.build { setDebugUpload(false) },
+            CoreTracerConfiguration.build {
+                setDebugUpload(false)
+                if (BuildConfig.BUILD_TYPE == "qa") setOverrideEnvironment("qa")
+            },
             CrashReportConfiguration.build {
                 setSendAnr(true)
                 setNativeEnabled(true)
