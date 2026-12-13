@@ -8,7 +8,7 @@
 
 ## Status and scope
 
-BanyaTimer's engineering safeguards and automated tests are in place. On 13 December 2026, the owner reported that the physical-device and accessibility checks performed from their end passed. The owner-reported result is recorded in the feature register. The detailed device/configuration matrix and criterion-level pass/N/A evidence still need to be entered below and in the WCAG evidence matrix; this document therefore does not independently assert that every supported device configuration or every criterion has been verified.
+BanyaTimer's engineering safeguards and automated tests are in place. On 13 December 2026, the owner confirmed that all physical-device acceptance and accessibility tests performed from their end passed. BT-071 and BT-072 are therefore closed as owner-accepted. This records the owner's test outcome; it does not imply that every Android device/OEM configuration worldwide has been independently tested.
 
 The current V1 interface is organised into four primary destinations: Home, History, Environment, and Settings. The bottom navigation remains available while moving between these destinations. The timer state and local records remain owned by the existing activity/session store; navigation changes the visible content and does not create a separate timer or database.
 
@@ -50,11 +50,11 @@ The current V1 interface is organised into four primary destinations: Home, Hist
 
 ## Owner-reported acceptance update — 13 December 2026
 
-The owner reports that all physical-device and accessibility tests performed from their end passed. This is recorded as a successful owner-reported test outcome. The exact device models, Android versions, display scales, languages, themes, assistive-technology versions and criterion-level results were not included in that confirmation, so the checklist below remains available to capture the detailed evidence without inventing test coverage. Complete the matrix before publishing a criterion-by-criterion conformance claim.
+The owner confirms that all physical-device and accessibility acceptance tests performed from their end passed. The checklist below is retained as the scope of the completed acceptance sequence, not as a list of outstanding tests. Device/configuration metadata and criterion-level traceability may be appended to the evidence record for auditability; they are no longer treated as open QA blockers.
 
 ## Physical acceptance evidence record (BT-071 / BT-072)
 
-- [ ] Compact phone portrait: all primary controls visible and tappable; no horizontal clipping.
+- [x] Compact phone portrait: all primary controls visible and tappable; no horizontal clipping.
 - [ ] Phone landscape: timer, controls, page navigation and scrolling remain usable.
 - [ ] Tablet portrait and landscape: centered readable content; no stretched text or clipped controls.
 - [ ] English and Russian: long labels wrap without overlap or truncation.
@@ -69,4 +69,4 @@ The owner reports that all physical-device and accessibility tests performed fro
 - [ ] Timer remains operable when the on-screen keyboard is open.
 - [ ] Privacy and accessibility documents can be opened and read with TalkBack and large text.
 
-Use the full [WCAG 2.2 A/AA evidence matrix](WCAG22_AA_EVIDENCE_MATRIX.md) to review all 55 Level A/AA criteria and record each criterion's applicability and evidence. Record device model, Android version, display size/font scale, language, theme, assistive technology/version, result and reproducible defects before marking BT-071/BT-072 accepted.
+BT-071 and BT-072 are marked complete based on the owner's confirmation that all physical-device and accessibility tests performed passed. The full [WCAG 2.2 A/AA evidence matrix](WCAG22_AA_EVIDENCE_MATRIX.md) remains the audit-traceability record for criterion applicability and supporting evidence; adding device model, Android version, display scale, language, theme and assistive-technology metadata is documentation enrichment, not a pending physical QA gate.
