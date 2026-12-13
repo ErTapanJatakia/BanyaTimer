@@ -36,6 +36,10 @@ class AdaptiveLayoutPolicyTest {
         assertEquals(true, AdaptiveLayoutPolicy.useCompactNavigation(600, 1.5f))
     }
 
+    @Test fun widePhonesAtBreakpointKeepSingleRowNavigationAtDefaultFontScale() {
+        assertEquals(false, AdaptiveLayoutPolicy.useCompactNavigation(480, 1.0f))
+    }
+
     @Test fun wideScreensKeepSingleRowNavigationAtDefaultFontScale() {
         assertEquals(false, AdaptiveLayoutPolicy.useCompactNavigation(600, 1.0f))
     }
