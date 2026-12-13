@@ -84,12 +84,14 @@ class TimerAlarmReceiver : BroadcastReceiver() {
             if (recovered.isRunning) {
                 TimerAlarmScheduler.schedule(context, recovered.deadlineEpochMs)
                 if (recovered.isHeat != state.isHeat || recovered.currentRound != state.currentRound) {
-                    TimerAlerts.showPhase(context, recovered.isHeat, recovered.currentRound, recovered.rounds)
+                    val pending = goAsync()
+                    TimerAlerts.showPhase(context, recovered.isHeat, recovered.currentRound, recovered.rounds) { pending.finish() }
                 }
             } else if (recovered.remainingMs == 0L && recovered.startedAtEpochMs > 0L) {
                 context.getSharedPreferences("banyatimer_session", Context.MODE_PRIVATE).edit()
                     .putBoolean("completion_pending", true).commit()
-                TimerAlerts.showCompleted(context, recovered.rounds)
+                val pending = goAsync()
+                TimerAlerts.showCompleted(context, recovered.rounds) { pending.finish() }
                 TimerAlarmScheduler.cancel(context)
             } else {
                 if (recovered.startedAtEpochMs > 0L && recovered.remainingMs > 0L) {
