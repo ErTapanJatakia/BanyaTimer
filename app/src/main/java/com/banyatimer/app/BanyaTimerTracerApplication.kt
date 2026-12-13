@@ -47,6 +47,7 @@ class BanyaTimerTracerApplication : Application(), HasTracerConfiguration {
             HeapDumpConfiguration.build { setEnabled(true) },
             DiskUsageConfiguration.build {
                 setEnabled(true)
+                // Tracer defines this as a 1/n daily sampling probability: 100 means 1 in 100, not 100%.
                 setProbability(100)
             },
             SamplingProfilerConfiguration.build { setEnabled(true) },
