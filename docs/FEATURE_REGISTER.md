@@ -19,7 +19,7 @@
 
 ## Comprehensive register
 
-**Current verified engineering progress (register average):** 96.9% across 87 tracked items. BT-028 is merged into `main`; its blocking Android build and unit tests passed. BT-041 is 100%: three persistent selectable palettes (light, dark and forest) are covered by automated WCAG contrast regression tests; a user-defined palette editor is outside the feature's defined scope. BT-087 remains on open PR #95. Workflow #326 passed the PR build/tests, advisory lint and isolated QA APK build; runtime event delivery, uncaught-exception-handler coexistence, actual diagnostic payload/access/retention review, production-artifact verification from the latest PR head and confirmation that exposed Tracer tokens have been rotated remain outstanding.
+**Current verified engineering progress (register average):** 97.0% across 87 tracked items. BT-028 is merged into `main`; its blocking Android build and unit tests passed. BT-041 is 100%: three persistent selectable palettes (light, dark and forest) are covered by automated WCAG contrast regression tests; a user-defined palette editor is outside the feature's defined scope. BT-087 remains on open PR #95. Workflow #326 passed the PR build/tests, advisory lint and isolated QA APK build; runtime event delivery, uncaught-exception-handler coexistence, actual diagnostic payload/access/retention review, production-artifact verification from the latest PR head and confirmation that exposed Tracer tokens have been rotated remain outstanding.
 
 | ID | Proposed Feature | What it will do? | Priority | Implementation Status |
 |---|---|---|---|---|
@@ -120,7 +120,7 @@
 6. Do not require location permission for the built-in ambient sensor path. Request only permissions required for a user-selected external accessory.
 7. Warn users not to leave phones/tablets in hot banya environments to obtain readings; a purpose-built external thermometer is the preferred instrument for sustained monitoring.
 
-**Feature completion average:** 96.9% across 87 registered features (arithmetic mean of the recorded feature percentages).
+**Feature completion average:** 97.0% across 87 registered features (arithmetic mean of the recorded feature percentages).
 
 ## Governance and reporting rules
 - This register is the single source of truth for proposed feature IDs BT-001–BT-087. Preserve IDs and update this table rather than creating duplicate IDs.
