@@ -8,6 +8,10 @@ internal object SecureCiphertextEnvelope {
     const val IV_LENGTH = 12
     const val TAG_LENGTH_BYTES = 16
 
+    /** Stable, domain-separated AES-GCM associated data; never contains plaintext. */
+    fun associatedData(keyAlias: String, context: String): ByteArray =
+        "banyatimer|$keyAlias|$context".toByteArray(Charsets.UTF_8)
+
     fun pack(iv: ByteArray, ciphertextAndTag: ByteArray): ByteArray {
         require(iv.size == IV_LENGTH) { "Invalid AES-GCM nonce length." }
         require(ciphertextAndTag.size >= TAG_LENGTH_BYTES) { "AES-GCM authentication tag is missing." }

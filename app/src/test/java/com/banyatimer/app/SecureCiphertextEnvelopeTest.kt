@@ -31,6 +31,16 @@ class SecureCiphertextEnvelopeTest {
         SecureCiphertextEnvelope.unpack(ByteArray(27))
     }
 
+    @Test fun associatedDataSeparatesAliasesAndStorageContexts() {
+        val preferences = SecureCiphertextEnvelope.associatedData("key-v1", "preferences:session")
+        val anotherPreference = SecureCiphertextEnvelope.associatedData("key-v1", "preferences:other")
+        val anotherAlias = SecureCiphertextEnvelope.associatedData("key-v2", "preferences:session")
+
+        org.junit.Assert.assertFalse(preferences.contentEquals(anotherPreference))
+        org.junit.Assert.assertFalse(preferences.contentEquals(anotherAlias))
+        assertEquals("banyatimer|key-v1|preferences:session", String(preferences, Charsets.UTF_8))
+    }
+
     @Test fun minimumValidEnvelopeContainsNonceAndFullTag() {
         val envelope = SecureCiphertextEnvelope.pack(ByteArray(12), ByteArray(16))
         assertEquals(28, envelope.size)
