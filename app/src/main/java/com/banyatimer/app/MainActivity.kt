@@ -598,6 +598,7 @@ class MainActivity : Activity() {
             }
             val pageScroll = ScrollView(this).apply {
                 isFillViewport = true
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
                 addView(pageContent)
             }
             val pageParams = LinearLayout.LayoutParams(
@@ -611,6 +612,12 @@ class MainActivity : Activity() {
         val historyPage = createPage()
         val environmentPage = createPage()
         val settingsPage = createPage()
+        if (Build.VERSION.SDK_INT >= 28) {
+            homePage.first.accessibilityPaneTitle = tr("Home and timer", "Главная и таймер")
+            historyPage.first.accessibilityPaneTitle = tr("History and insights", "История и статистика")
+            environmentPage.first.accessibilityPaneTitle = tr("Environment and journal", "Условия и журнал")
+            settingsPage.first.accessibilityPaneTitle = tr("Settings and tools", "Настройки и инструменты")
+        }
         val pageScrolls = linkedMapOf(
             "home" to homePage.first,
             "history" to historyPage.first,
@@ -618,11 +625,22 @@ class MainActivity : Activity() {
             "settings" to settingsPage.first
         )
         var content = homePage.second
+        val compactNavigation = AdaptiveLayoutPolicy.useCompactNavigation(
+            resources.configuration.screenWidthDp,
+            resources.configuration.fontScale
+        )
         val navBar = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
+            orientation = if (compactNavigation) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
             setPadding(0, (6 * resources.displayMetrics.density).toInt(), 0, 0)
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+        }
+        val compactNavRows = if (compactNavigation) listOf(
+            LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER },
+            LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+        ) else emptyList()
+        compactNavRows.forEach { row ->
+            navBar.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
         val navButtons = linkedMapOf<String, Button>()
         val navLabels = linkedMapOf(
@@ -631,19 +649,24 @@ class MainActivity : Activity() {
             "environment" to tr("Environment", "Условия"),
             "settings" to tr("Settings", "Настройки")
         )
-        navLabels.forEach { (destination, label) ->
+        navLabels.entries.forEachIndexed { index, (destination, label) ->
             val button = Button(this).apply {
                 text = label
                 textSize = 12f
+                maxLines = 2
+                gravity = Gravity.CENTER
+                setPadding(4, 2, 4, 2)
                 isAllCaps = false
                 minWidth = 0
-                minHeight = (52 * resources.displayMetrics.density).toInt()
+                minHeight = (AdaptiveLayoutPolicy.actionTargetMinHeightDp() * resources.displayMetrics.density).toInt()
+                backgroundTintList = android.content.res.ColorStateList.valueOf(backgroundColor)
                 contentDescription = label
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
                 setOnClickListener { activePage = destination; selectPage(destination, pageScrolls, navButtons) }
             }
             navButtons[destination] = button
-            navBar.addView(button, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            val targetRow = if (compactNavigation) compactNavRows[index / 2] else navBar
+            targetRow.addView(button, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         }
         root.addView(navBar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         setContentView(root)
@@ -656,13 +679,32 @@ class MainActivity : Activity() {
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
             layoutParams = LinearLayout.LayoutParams((112 * resources.displayMetrics.density).toInt(), (112 * resources.displayMetrics.density).toInt()).apply { gravity = Gravity.CENTER; bottomMargin = (4 * resources.displayMetrics.density).toInt() }
         })
-        content.addView(TextView(this).apply { text = tr("BanyaTimer", "БаняТаймер"); textSize = 30f; setTextColor(accentColor); gravity = Gravity.CENTER; setPadding(0, 8, 0, 4) })
+        content.addView(TextView(this).apply {
+            text = tr("BanyaTimer", "БаняТаймер")
+            textSize = 30f
+            setTextColor(accentColor)
+            gravity = Gravity.CENTER
+            setPadding(0, 8, 0, 4)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+            if (Build.VERSION.SDK_INT >= 28) isAccessibilityHeading = true
+        })
         content.addView(TextView(this).apply { text = tr("A calmer, safer session rhythm", "Спокойный ритм банного сеанса"); textSize = 15f; gravity = Gravity.CENTER; setTextColor(secondaryTextColor) })
         phaseLabel = TextView(this).apply { textSize = 20f; gravity = Gravity.CENTER; setPadding(0, 26, 0, 4); setTextColor(accentColor) }
         content.addView(phaseLabel)
         timerLabel = TextView(this).apply {
-            textSize = if (settingsPrefs.getBoolean("large_countdown", false)) 76f else 54f
-            gravity = Gravity.CENTER; setPadding(0, 4, 0, 18); setTextColor(primaryTextColor)
+            val largeCountdown = settingsPrefs.getBoolean("large_countdown", false)
+            textSize = if (largeCountdown) 76f else 54f
+            gravity = Gravity.CENTER
+            setPadding(0, 4, 0, 18)
+            setTextColor(primaryTextColor)
+            if (Build.VERSION.SDK_INT >= 26) {
+                setAutoSizeTextTypeUniformWithConfiguration(
+                    32,
+                    if (largeCountdown) 76 else 54,
+                    2,
+                    android.util.TypedValue.COMPLEX_UNIT_SP
+                )
+            }
             contentDescription = tr("Session countdown", "Обратный отсчёт сеанса")
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
             if (Build.VERSION.SDK_INT >= 19) accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_NONE
@@ -705,8 +747,8 @@ class MainActivity : Activity() {
         content.addView(savedPresetActions)
 
         content.addView(sectionTitle(tr("Session setup", "Настройки сеанса")))
-        heatLabelInput = EditText(this).apply { hint = tr("Heat phase label (optional)", "Название парной (необязательно)"); setText(settingsPrefs.getString("heat_label", "")); setSingleLine(true) }
-        restLabelInput = EditText(this).apply { hint = tr("Rest phase label (optional)", "Название отдыха (необязательно)"); setText(settingsPrefs.getString("rest_label", "")); setSingleLine(true) }
+        heatLabelInput = textInput(tr("Heat phase label (optional)", "Название парной (необязательно)")).apply { setText(settingsPrefs.getString("heat_label", "")) }
+        restLabelInput = textInput(tr("Rest phase label (optional)", "Название отдыха (необязательно)")).apply { setText(settingsPrefs.getString("rest_label", "")) }
         content.addView(heatLabelInput); content.addView(restLabelInput)
         content.addView(actionButton(tr("Save phase labels", "Сохранить названия этапов")) {
             val heatLabel = PhaseLabelPolicy.validate(heatLabelInput.text.toString())
@@ -731,23 +773,30 @@ class MainActivity : Activity() {
         content.addView(actionButton(tr("Apply settings", "Применить настройки")) { applySettings() })
         content.addView(sectionTitle(tr("Custom multi-phase session builder", "Конструктор многоэтапного сеанса")))
         val sequenceStore = CustomSessionSequenceStore(settingsPrefs)
-        val sequenceNameInput = EditText(this).apply {
-            hint = tr("Sequence name (up to 32 characters)", "Название последовательности (до 32 символов)")
-            setSingleLine(true)
-        }
-        val phaseTypeSpinner = accessibleSpinner().apply {
-            adapter = android.widget.ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item,
-                listOf(tr("Heat", "Парная"), tr("Rest", "Отдых")))
+        val sequenceNameInput = textInput(tr("Sequence name (up to 32 characters)", "Название последовательности (до 32 символов)"))
+        val phaseTypeSpinner = accessibleSpinner(tr("Phase type", "Тип этапа")).apply {
+            adapter = themedSpinnerAdapter(listOf(tr("Heat", "Парная"), tr("Rest", "Отдых")))
         }
         val phaseMinutesInput = numberInput(tr("Phase duration (1–60 minutes)", "Длительность этапа (1–60 минут)"), "5")
         val draftPhases = mutableListOf<CustomSessionPhase>()
-        val draftLabel = TextView(this).apply { textSize = 14f; setTextColor(secondaryTextColor); setPadding(4, 6, 4, 10) }
-        val sequenceSpinner = accessibleSpinner()
-        val sequencePreview = TextView(this).apply { textSize = 14f; setTextColor(secondaryTextColor); setPadding(4, 6, 4, 10) }
+        val draftLabel = TextView(this).apply {
+            textSize = 14f
+            setTextColor(secondaryTextColor)
+            setPadding(4, 6, 4, 10)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+            if (Build.VERSION.SDK_INT >= 19) accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+        }
+        val sequenceSpinner = accessibleSpinner(tr("Saved session sequence", "Сохранённая последовательность"))
+        val sequencePreview = TextView(this).apply {
+            textSize = 14f
+            setTextColor(secondaryTextColor)
+            setPadding(4, 6, 4, 10)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+            if (Build.VERSION.SDK_INT >= 19) accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+        }
         fun refreshSequenceChoices() {
             val saved = sequenceStore.all()
-            sequenceSpinner.adapter = android.widget.ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item,
-                if (saved.isEmpty()) listOf(tr("No saved sequences", "Нет сохранённых последовательностей")) else saved.map { it.name })
+            sequenceSpinner.adapter = themedSpinnerAdapter(if (saved.isEmpty()) listOf(tr("No saved sequences", "Нет сохранённых последовательностей")) else saved.map { it.name })
             sequenceSpinner.isEnabled = saved.isNotEmpty()
             sequencePreview.text = saved.firstOrNull()?.preview().orEmpty()
         }
@@ -837,18 +886,11 @@ class MainActivity : Activity() {
         })
         content.addView(sectionTitle(tr("Saved session profiles", "Сохранённые профили сеанса")))
         val profileStore = SessionProfileStore(settingsPrefs)
-        val profileNameInput = EditText(this).apply {
-            hint = tr("Profile name (up to 32 characters)", "Название профиля (до 32 символов)")
-            setSingleLine(true)
-            textSize = 15f
-        }
-        val profileSpinner = accessibleSpinner()
+        val profileNameInput = textInput(tr("Profile name (up to 32 characters)", "Название профиля (до 32 символов)"), textSize = 15f)
+        val profileSpinner = accessibleSpinner(tr("Saved session profile", "Сохранённый профиль"))
         fun refreshProfileChoices() {
             val names = profileStore.all().map { it.name }
-            profileSpinner.adapter = android.widget.ArrayAdapter(
-                this, android.R.layout.simple_spinner_dropdown_item,
-                if (names.isEmpty()) listOf(tr("No saved profiles", "Нет сохранённых профилей")) else names
-            )
+            profileSpinner.adapter = themedSpinnerAdapter(if (names.isEmpty()) listOf(tr("No saved profiles", "Нет сохранённых профилей")) else names)
             profileSpinner.isEnabled = names.isNotEmpty()
         }
         refreshProfileChoices()
@@ -887,7 +929,8 @@ class MainActivity : Activity() {
                 }.show()
         })
         content.addView(Switch(this).apply {
-            minHeight = (52 * resources.displayMetrics.density).toInt()
+            minHeight = (AdaptiveLayoutPolicy.actionTargetMinHeightDp() * resources.displayMetrics.density).toInt()
+            setTextColor(primaryTextColor)
             text = tr("Guided session prompts", "Подсказки по ходу сеанса")
             isChecked = settingsPrefs.getBoolean("guided_mode", false)
             setOnCheckedChangeListener { control, checked ->
@@ -907,7 +950,8 @@ class MainActivity : Activity() {
         content.addView(sectionTitle(tr("Alerts & reminders", "Сигналы и напоминания")))
         val alertPrefs = getSharedPreferences("banyatimer_alerts", MODE_PRIVATE)
         content.addView(Switch(this).apply {
-            minHeight = (52 * resources.displayMetrics.density).toInt()
+            minHeight = (AdaptiveLayoutPolicy.actionTargetMinHeightDp() * resources.displayMetrics.density).toInt()
+            setTextColor(primaryTextColor)
             text = tr("Background timer notifications", "Уведомления таймера в фоне")
             isChecked = alertPrefs.getBoolean("notifications_enabled", true)
             setOnCheckedChangeListener { control, checked ->
@@ -915,7 +959,8 @@ class MainActivity : Activity() {
                 alertPrefs.edit().putBoolean("notifications_enabled", checked).apply() }
         })
         content.addView(Switch(this).apply {
-            minHeight = (52 * resources.displayMetrics.density).toInt()
+            minHeight = (AdaptiveLayoutPolicy.actionTargetMinHeightDp() * resources.displayMetrics.density).toInt()
+            setTextColor(primaryTextColor)
             text = tr("Cooling break reminders", "Напоминания об охлаждении")
             isChecked = ReminderPreferencesPolicy.isEnabled(
                 if (alertPrefs.contains("cooling_reminders_enabled")) alertPrefs.getBoolean("cooling_reminders_enabled", true) else null,
@@ -927,7 +972,8 @@ class MainActivity : Activity() {
             }
         })
         content.addView(Switch(this).apply {
-            minHeight = (52 * resources.displayMetrics.density).toInt()
+            minHeight = (AdaptiveLayoutPolicy.actionTargetMinHeightDp() * resources.displayMetrics.density).toInt()
+            setTextColor(primaryTextColor)
             text = tr("Hydration reminders", "Напоминания о воде")
             isChecked = ReminderPreferencesPolicy.isEnabled(
                 if (alertPrefs.contains("hydration_reminders_enabled")) alertPrefs.getBoolean("hydration_reminders_enabled", true) else null,
@@ -939,7 +985,8 @@ class MainActivity : Activity() {
             }
         })
         content.addView(Switch(this).apply {
-            minHeight = (52 * resources.displayMetrics.density).toInt()
+            minHeight = (AdaptiveLayoutPolicy.actionTargetMinHeightDp() * resources.displayMetrics.density).toInt()
+            setTextColor(primaryTextColor)
             text = tr("Sound alerts", "Звуковые сигналы")
             isChecked = alertPrefs.getBoolean("audio_enabled", true)
             setOnCheckedChangeListener { control, checked ->
@@ -947,7 +994,8 @@ class MainActivity : Activity() {
                 alertPrefs.edit().putBoolean("audio_enabled", checked).apply() }
         })
         content.addView(Switch(this).apply {
-            minHeight = (52 * resources.displayMetrics.density).toInt()
+            minHeight = (AdaptiveLayoutPolicy.actionTargetMinHeightDp() * resources.displayMetrics.density).toInt()
+            setTextColor(primaryTextColor)
             text = tr("Vibration alerts", "Вибросигналы")
             isChecked = alertPrefs.getBoolean("vibration_enabled", true)
             setOnCheckedChangeListener { control, checked ->
@@ -955,7 +1003,8 @@ class MainActivity : Activity() {
                 alertPrefs.edit().putBoolean("vibration_enabled", checked).apply() }
         })
         content.addView(Switch(this).apply {
-            minHeight = (52 * resources.displayMetrics.density).toInt()
+            minHeight = (AdaptiveLayoutPolicy.actionTargetMinHeightDp() * resources.displayMetrics.density).toInt()
+            setTextColor(primaryTextColor)
             text = tr("Voice announcements", "Голосовые объявления")
             isChecked = alertPrefs.getBoolean("voice_enabled", false)
             setOnCheckedChangeListener { control, checked ->
@@ -1106,7 +1155,7 @@ class MainActivity : Activity() {
         humidityInput.hint = tr("Humidity % (manual)", "Влажность % (вручную)")
         content.addView(humidityInput)
         content.addView(actionButton(tr("Save humidity", "Сохранить влажность")) { saveManualObservation("humidity", humidityInput, "manual") })
-        notesInput = EditText(this).apply { hint = tr("Session notes", "Заметки о сеансе"); minLines = 2; maxLines = 4; textSize = 15f }
+        notesInput = textInput(tr("Session notes", "Заметки о сеансе"), singleLine = false, minLines = 2, maxLines = 4, textSize = 15f)
         content.addView(notesInput)
         content.addView(actionButton(tr("Save note", "Сохранить заметку")) {
             val note = notesInput.text.toString().trim()
@@ -1125,7 +1174,8 @@ class MainActivity : Activity() {
         content = settingsPage.second
         content.addView(sectionTitle(tr("Appearance, language & accessibility", "Внешний вид, язык и доступность")))
         content.addView(Switch(this).apply {
-            minHeight = (52 * resources.displayMetrics.density).toInt()
+            minHeight = (AdaptiveLayoutPolicy.actionTargetMinHeightDp() * resources.displayMetrics.density).toInt()
+            setTextColor(primaryTextColor)
             text = tr("Use Russian language", "Использовать русский язык")
             isChecked = ru
             setOnCheckedChangeListener { control, checked ->
@@ -1134,8 +1184,8 @@ class MainActivity : Activity() {
                 buildScreen(); refreshHistory(); updateTimer(sessionState.remainingMs)
             }
         })
-        val themeSpinner = accessibleSpinner()
-        themeSpinner.adapter = android.widget.ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, listOf(tr("Light", "Светлая"), tr("Dark", "Тёмная"), tr("Forest", "Лесная")))
+        val themeSpinner = accessibleSpinner(tr("Colour theme", "Цветовая тема"))
+        themeSpinner.adapter = themedSpinnerAdapter(listOf(tr("Light", "Светлая"), tr("Dark", "Тёмная"), tr("Forest", "Лесная")))
         themeSpinner.setSelection(when (themeName) { "dark" -> 1; "forest" -> 2; else -> 0 })
         themeSpinner.contentDescription = tr("Colour theme", "Цветовая тема")
         themeSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
@@ -1150,17 +1200,28 @@ class MainActivity : Activity() {
         }
         content.addView(themeSpinner)
         content.addView(Switch(this).apply {
-            minHeight = (52 * resources.displayMetrics.density).toInt()
+            minHeight = (AdaptiveLayoutPolicy.actionTargetMinHeightDp() * resources.displayMetrics.density).toInt()
+            setTextColor(primaryTextColor)
             text = tr("Large countdown display", "Крупный таймер")
             isChecked = settingsPrefs.getBoolean("large_countdown", false)
             setOnCheckedChangeListener { control, checked ->
                 if (settingsPrefs.getBoolean("haptics_enabled", true)) control.performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK)
                 settingsPrefs.edit().putBoolean("large_countdown", checked).apply()
-                timerLabel.textSize = if (checked) 76f else 54f
+                if (Build.VERSION.SDK_INT >= 26) {
+                    timerLabel.setAutoSizeTextTypeUniformWithConfiguration(
+                        32,
+                        if (checked) 76 else 54,
+                        2,
+                        android.util.TypedValue.COMPLEX_UNIT_SP
+                    )
+                } else {
+                    timerLabel.textSize = if (checked) 76f else 54f
+                }
             }
         })
         content.addView(Switch(this).apply {
-            minHeight = (52 * resources.displayMetrics.density).toInt()
+            minHeight = (AdaptiveLayoutPolicy.actionTargetMinHeightDp() * resources.displayMetrics.density).toInt()
+            setTextColor(primaryTextColor)
             text = tr("Haptic feedback for controls", "Тактильный отклик кнопок")
             isChecked = settingsPrefs.getBoolean("haptics_enabled", true)
             setOnCheckedChangeListener { control, checked ->
@@ -1170,7 +1231,8 @@ class MainActivity : Activity() {
         content.addView(sectionTitle(tr("Display & alert controls", "Экран и громкость сигналов")))
         val displayPrefs = getSharedPreferences("banyatimer_display", MODE_PRIVATE)
         content.addView(Switch(this).apply {
-            minHeight = (52 * resources.displayMetrics.density).toInt()
+            minHeight = (AdaptiveLayoutPolicy.actionTargetMinHeightDp() * resources.displayMetrics.density).toInt()
+            setTextColor(primaryTextColor)
             text = tr("Keep screen awake during a running session", "Не выключать экран во время сеанса")
             isChecked = displayPrefs.getBoolean("keep_awake", true)
             setOnCheckedChangeListener { control, checked ->
@@ -1191,13 +1253,24 @@ class MainActivity : Activity() {
         })
         content = historyPage.second
         content.addView(sectionTitle(tr("Session statistics", "Статистика сеансов")))
-        val analyticsLabel = TextView(this).apply { textSize = 14f; setTextColor(secondaryTextColor) }
+        val analyticsLabel = TextView(this).apply {
+            textSize = 14f
+            setTextColor(secondaryTextColor)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+            if (Build.VERSION.SDK_INT >= 19) accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+        }
         content.addView(analyticsLabel)
         content.addView(actionButton(tr("Refresh statistics", "Обновить статистику")) { analyticsLabel.text = store.analytics(ru) })
         content.addView(sectionTitle(tr("Recent sessions & calendar", "Последние сеансы и календарь")))
         val calendarLabel = TextView(this).apply { textSize = 13f; setTextColor(secondaryTextColor); text = store.calendarDays().joinToString("\n").ifBlank { tr("No calendar entries yet.", "Записей календаря пока нет.") } }
         content.addView(calendarLabel)
-        val selectedDayLabel = TextView(this).apply { textSize = 13f; setTextColor(secondaryTextColor); text = tr("Select a date to view sessions.", "Выберите дату, чтобы увидеть сеансы.") }
+        val selectedDayLabel = TextView(this).apply {
+            textSize = 13f
+            setTextColor(secondaryTextColor)
+            text = tr("Select a date to view sessions.", "Выберите дату, чтобы увидеть сеансы.")
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+            if (Build.VERSION.SDK_INT >= 19) accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+        }
         val monthCalendar = android.widget.CalendarView(this)
         monthCalendar.contentDescription = tr("Session calendar", "Календарь сеансов")
         monthCalendar.setOnDateChangeListener { _, year, month, day ->
@@ -1208,21 +1281,20 @@ class MainActivity : Activity() {
         }
         content.addView(monthCalendar)
         content.addView(selectedDayLabel)
-        val searchInput = EditText(this).apply { hint = tr("Search by date (YYYY-MM-DD), timestamp or round count", "Поиск по дате (ГГГГ-ММ-ДД), времени или числу заходов"); setSingleLine(true); textSize = 14f }
+        val searchInput = textInput(tr("Search by date (YYYY-MM-DD), timestamp or round count", "Поиск по дате (ГГГГ-ММ-ДД), времени или числу заходов"), textSize = 14f)
         content.addView(searchInput)
-        content.addView(actionButton(tr("Search sessions", "Найти сеансы")) { refreshHistory(searchInput.text.toString()) })
-        val deleteSessionSpinner = accessibleSpinner().apply {
-            contentDescription = tr("Completed session to delete", "Завершённый сеанс для удаления")
-        }
+        content.addView(actionButton(tr("Search sessions", "Найти сеансы")) {
+            refreshHistory(searchInput.text.toString())
+            statusLabel.text = tr("Search complete.", "Поиск завершён.")
+        })
+        val deleteSessionSpinner = accessibleSpinner(tr("Completed session to delete", "Завершённый сеанс для удаления"))
         var deletableSessions = emptyList<Pair<Long, String>>()
         fun refreshDeletableSessions() {
             deletableSessions = store.recentSessionChoices()
             val labels = if (deletableSessions.isEmpty()) {
                 listOf(tr("No completed sessions to delete", "Нет завершённых сеансов для удаления"))
             } else deletableSessions.map { it.second }
-            deleteSessionSpinner.adapter = android.widget.ArrayAdapter(
-                this@MainActivity, android.R.layout.simple_spinner_dropdown_item, labels
-            )
+            deleteSessionSpinner.adapter = themedSpinnerAdapter(labels)
             deleteSessionSpinner.isEnabled = deletableSessions.isNotEmpty()
         }
         refreshDeletableSessions()
@@ -1265,7 +1337,12 @@ class MainActivity : Activity() {
                 .setPositiveButton(tr("Delete", "Удалить")) { _, _ -> store.clearHistory(); refreshHistory(); statusLabel.text = tr("Local session data cleared.", "Локальные данные сеансов удалены.") }.show()
         })
         content.addView(TextView(this).apply { text = tr("Session dates are shown chronologically. Search accepts a date timestamp fragment or round count.", "Даты сеансов показаны в хронологическом порядке. Поиск поддерживает фрагмент временной метки или число заходов."); textSize = 12f; setTextColor(secondaryTextColor) })
-        historyLabel = TextView(this).apply { textSize = 14f; setTextColor(secondaryTextColor); setPadding(4, 4, 4, 20) }
+        historyLabel = TextView(this).apply {
+            textSize = 14f
+            setTextColor(secondaryTextColor)
+            setPadding(4, 4, 4, 20)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+        }
         content.addView(historyLabel)
     }
 
@@ -1273,9 +1350,20 @@ class MainActivity : Activity() {
         val selected = if (destination in pages) destination else "home"
         pages.forEach { (name, page) -> page.visibility = if (name == selected) View.VISIBLE else View.GONE }
         buttons.forEach { (name, button) ->
-            button.isSelected = name == selected
-            button.setTextColor(if (name == selected) accentColor else secondaryTextColor)
-            button.contentDescription = (if (name == selected) tr("Selected: ", "Выбрано: ") else "") + button.text
+            val isCurrentDestination = name == selected
+            button.isSelected = isCurrentDestination
+            button.setTextColor(if (isCurrentDestination) accentColor else secondaryTextColor)
+            button.contentDescription = AccessibilitySemanticsPolicy.navigationContentDescription(
+                button.text.toString(),
+                isCurrentDestination,
+                tr("Selected: ", "Выбрано: ")
+            )
+            if (Build.VERSION.SDK_INT >= 30) {
+                button.stateDescription = AccessibilitySemanticsPolicy.navigationStateDescription(
+                    isCurrentDestination,
+                    tr("Current section", "Текущий раздел")
+                )
+            }
         }
     }
 
@@ -1345,17 +1433,18 @@ Records remain on your device until you delete them, clear app data or uninstall
 Заявление о доступности
 Приложение: БаняТаймер для Android · Версия 1.0.0
 Стандарт: Руководство по доступности веб-контента WCAG 2.2, уровень AA
-Дата заявления: 12 декабря 2026 г.
+Дата заявления: 13 декабря 2026 г.
 
 Статус соответствия
 Приложение находится в процессе улучшения доступности. На дату заявления соответствие WCAG 2.2 AA не подтверждено независимым аудитом или полным тестированием на физических устройствах. Поэтому приложение следует считать частично соответствующим требованиям до завершения проверки.
 
 Что уже реализовано
 • Четыре основных раздела с нижней навигацией: Главная, История, Условия и Настройки.
-• Кнопки и числовые поля имеют минимальную высоту около 52 dp; системное масштабирование текста не отключается.
+• Кнопки, переключатели, числовые и текстовые поля, а также списки выбора имеют минимальную высоту около 52 dp; масштабирование текста Android не отключается.
+• Текстовые поля имеют локализованные подсказки; списки выбора и навигация объявляют понятные подписи и выбранное состояние.
+• Основные разделы имеют названия областей доступности на поддерживаемых версиях Android; заголовки разделов размечаются семантически.
+• Обновления статуса, календаря, предварительного просмотра последовательности и статистики объявляются вежливо; завершение поиска сообщается через общую область статуса без чтения всего списка истории; обратный отсчёт не объявляется каждую секунду.
 • Основной, вторичный текст и акцентные цвета встроенных тем проверяются автоматическими тестами контрастности.
-• Элементы управления имеют описательные подписи; заголовки разделов размечаются как заголовки для средств доступности на поддерживаемых версиях Android.
-• Обратный отсчёт не объявляется каждую секунду; сообщения о состоянии используют вежливое обновление области доступности.
 
 Известные ограничения и проверки
 Проверка TalkBack, порядка фокуса, видимости фокуса, крупного системного шрифта, альбомной ориентации, планшетов, виджета и плитки быстрых настроек на физических устройствах ещё не завершена. Автоматические тесты контрастности не заменяют ручную проверку. Некоторые системные элементы (выбор файлов, Bluetooth, уведомления и синтез речи) зависят от версии Android и производителя устройства.
@@ -1368,17 +1457,18 @@ Records remain on your device until you delete them, clear app data or uninstall
 Accessibility statement
 App: BanyaTimer for Android · Version 1.0.0
 Standard: Web Content Accessibility Guidelines (WCAG) 2.2, Level AA
-Statement date: 12 December 2026
+Statement date: 13 December 2026
 
 Conformance status
 Accessibility improvements are in progress. As of this statement, conformance with WCAG 2.2 AA has not been established through an independent audit or complete physical-device testing. The app should therefore be regarded as partially conformant pending completion of the stated checks.
 
 Current accessibility measures
 • Four primary destinations with persistent bottom navigation: Home, History, Environment and Settings.
-• Buttons and numeric fields have a minimum height of approximately 52 dp; system font scaling is not disabled.
+• Buttons, switches, numeric/free-form text fields and selection controls have a minimum height of approximately 52 dp; Android system font scaling remains enabled.
+• Text fields expose localized hints; selection controls and navigation expose localized labels and selected state.
+• Primary destinations expose named accessibility panes on supported Android versions; section headings are marked semantically.
+• Status, calendar results, custom-sequence previews and statistics use polite accessibility announcements; search completion is announced without reading the entire history list; the countdown is not announced every second.
 • Automated contrast regression tests cover primary text, secondary text and accent colours in the built-in themes.
-• Controls expose descriptive labels; section headings are exposed semantically on supported Android versions.
-• The countdown is not announced every second; status messages use a polite accessibility live region.
 
 Known limitations and testing still required
 TalkBack testing, logical focus order, visible focus, large system text, landscape layout, tablet layouts, widget and Quick Settings tile testing on physical devices are not yet complete. Automated contrast tests do not replace manual review. Some system surfaces (file picker, Bluetooth, notifications and speech synthesis) vary by Android version and device manufacturer.
@@ -1412,26 +1502,69 @@ This statement describes the known capabilities and limitations of version 1.0.0
         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
         if (Build.VERSION.SDK_INT >= 28) isAccessibilityHeading = true
     }
-    private fun accessibleSpinner() = android.widget.Spinner(this).apply {
-        minimumHeight = (52 * resources.displayMetrics.density).toInt()
+    private fun themedSpinnerAdapter(items: List<String>) = object : android.widget.ArrayAdapter<String>(
+        this,
+        android.R.layout.simple_spinner_item,
+        items
+    ) {
+        override fun getView(position: Int, convertView: View?, parent: ViewGroup): View =
+            (super.getView(position, convertView, parent) as TextView).apply {
+                setTextColor(primaryTextColor)
+                textSize = 16f
+            }
+
+        override fun getDropDownView(position: Int, convertView: View?, parent: ViewGroup): View =
+            (super.getDropDownView(position, convertView, parent) as TextView).apply {
+                setTextColor(primaryTextColor)
+                setBackgroundColor(backgroundColor)
+                textSize = 16f
+                setPadding(
+                    (16 * resources.displayMetrics.density).toInt(),
+                    (12 * resources.displayMetrics.density).toInt(),
+                    (16 * resources.displayMetrics.density).toInt(),
+                    (12 * resources.displayMetrics.density).toInt()
+                )
+            }
     }
 
-    private fun numberInput(label: String, value: String) = EditText(this).apply {
-        hint = label
-        setText(value)
-        inputType = android.text.InputType.TYPE_CLASS_NUMBER
-        textSize = 16f
-        setSingleLine(true)
-        minHeight = (AdaptiveLayoutPolicy.actionTargetMinHeightDp() * resources.displayMetrics.density).toInt()
+    private fun accessibleSpinner(label: String) = android.widget.Spinner(this).apply {
+        minimumHeight = (AdaptiveLayoutPolicy.actionTargetMinHeightDp() * resources.displayMetrics.density).toInt()
+        backgroundTintList = android.content.res.ColorStateList.valueOf(accentColor)
         contentDescription = label
         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+    }
+
+    private fun textInput(
+        label: String,
+        singleLine: Boolean = true,
+        minLines: Int = 1,
+        maxLines: Int = 1,
+        textSize: Float = 16f
+    ) = EditText(this).apply {
+        hint = label
+        setTextColor(primaryTextColor)
+        setHintTextColor(secondaryTextColor)
+        this.textSize = textSize
+        this.isSingleLine = singleLine
+        if (!singleLine) {
+            this.minLines = minLines
+            this.maxLines = maxLines
+        }
+        minHeight = (AdaptiveLayoutPolicy.actionTargetMinHeightDp() * resources.displayMetrics.density).toInt()
+        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+    }
+
+    private fun numberInput(label: String, value: String) = textInput(label).apply {
+        setText(value)
+        inputType = android.text.InputType.TYPE_CLASS_NUMBER
+        contentDescription = label
     }
     private fun actionButton(text: String, action: () -> Unit) = Button(this).apply {
         this.text = text
         textSize = 13f
-        minHeight = (52 * resources.displayMetrics.density).toInt()
+        minHeight = (AdaptiveLayoutPolicy.actionTargetMinHeightDp() * resources.displayMetrics.density).toInt()
         minWidth = 0
-        maxLines = 2
+        maxLines = 4
         isAllCaps = false
         contentDescription = text
         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES

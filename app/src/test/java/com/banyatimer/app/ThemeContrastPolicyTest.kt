@@ -30,6 +30,12 @@ class ThemeContrastPolicyTest {
         }
     }
 
+    @Test fun accentsMeetWcagNormalTextContrastInEveryTheme() {
+        themes.forEach { theme ->
+            assertTrue("${theme.name} accent normal-text contrast", ThemeContrastPolicy.meetsNormalText(theme.accent, theme.background))
+        }
+    }
+
     @Test fun contrastCalculationIsSymmetric() {
         val foreground = 0xFF476451.toInt()
         val background = 0xFFF0F6EC.toInt()

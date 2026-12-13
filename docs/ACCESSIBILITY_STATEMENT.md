@@ -3,7 +3,7 @@
 **App:** BanyaTimer for Android  
 **Version:** 1.0.0 (version code 1)  
 **Standard:** Web Content Accessibility Guidelines (WCAG) 2.2, Level AA  
-**Statement date:** 12 December 2026
+**Statement date:** 13 December 2026
 
 ## Conformance status
 
@@ -16,18 +16,20 @@ WCAG is a web-content standard. Its principles and applicable success criteria a
 The current V1 interface provides four primary destinations—Home, History, Environment and Settings—with persistent bottom navigation. Each destination has its own scrollable content area. The timer and locally stored session data remain available across navigation.
 
 The app also provides:
-- Primary buttons and numeric inputs with a minimum target height of approximately 52 dp.
-- Android system font scaling without an app-imposed maximum.
-- Responsive content widths and wrapped action rows for different screen sizes.
-- Descriptive labels for controls and semantic section headings on supported Android versions.
-- A polite accessibility status region; the countdown does not announce every second.
+- Buttons, switches, numeric and free-form text inputs, and selection controls use a minimum target height of approximately 52 dp.
+- Text inputs use descriptive localized hints; selection controls and navigation destinations expose localized labels.
+- Each primary destination has an accessibility pane title on supported Android versions; the current navigation destination exposes selected/current-section state.
+- Android system font scaling without an app-imposed maximum, responsive content widths, wrapped action rows, and two-row bottom navigation on narrow screens or at large font scales.
+- The countdown text auto-sizes on Android 8.0+ to reduce clipping at larger text settings.
+- Semantic section headings on supported Android versions.
+- Polite accessibility live regions announce meaningful changes to status, calendar results, custom-sequence previews and statistics. Search completion is announced through the shared status region without reading the entire history list; the countdown does not announce every second.
 - Automated contrast regression tests for primary text, secondary text and accent colours in the built-in light, dark and forest themes.
 - English and Russian interface text.
 
 ## Known limitations and outstanding evaluation
 
 The following acceptance checks are not yet complete and must not be represented as passed:
-- TalkBack navigation order, heading navigation, control labels and status announcements on physical devices.
+- TalkBack navigation order, accessibility pane announcements, heading navigation, text-field hints, selection state, control labels and status announcements on physical devices.
 - Keyboard and switch-access traversal, including visible focus.
 - Large system text, landscape orientation, phone/tablet layouts and long Russian labels.
 - Contrast and focus visibility review on actual displays across all built-in themes.
@@ -46,7 +48,7 @@ The engineering checklist, WCAG evaluation map and outstanding device acceptance
 
 ---
 
-This statement describes the known capabilities and limitations of BanyaTimer 1.0.0 as of 12 December 2026. It is not a WCAG conformance certificate.
+This statement describes the known capabilities and limitations of BanyaTimer 1.0.0 as of 13 December 2026. It is not a WCAG conformance certificate.
 
 
 ## Русская версия
@@ -56,7 +58,7 @@ This statement describes the known capabilities and limitations of BanyaTimer 1.
 **Приложение:** BanyaTimer для Android  
 **Версия:** 1.0.0 (код версии 1)  
 **Стандарт:** Руководство по доступности веб-контента (WCAG) 2.2, уровень AA  
-**Дата заявления:** 12 декабря 2026 г.
+**Дата заявления:** 13 декабря 2026 г.
 
 ### Статус соответствия
 
@@ -69,11 +71,13 @@ WCAG разработан для веб-контента. Его принцип�
 В версии 1.0.0 предусмотрены четыре основных раздела — Главная, История, Условия и Настройки — с постоянной нижней навигацией. Каждый раздел имеет собственную прокручиваемую область. Состояние таймера и локальные записи сохраняются при переходе между разделами.
 
 Также предусмотрены:
-- Основные кнопки и числовые поля с минимальной высотой около 52 dp.
-- Системное масштабирование шрифта Android без установленного приложением ограничения.
-- Адаптивная ширина содержимого и перенос строк в рядах кнопок.
-- Описательные подписи элементов управления и семантические заголовки разделов на поддерживаемых версиях Android.
-- Вежливая область сообщений о состоянии; обратный отсчёт не объявляется каждую секунду.
+- Кнопки, переключатели, числовые и текстовые поля, а также списки выбора имеют минимальную высоту около 52 dp.
+- Текстовые поля используют локализованные подсказки; списки выбора и навигация имеют понятные подписи и объявляют выбранное состояние.
+- Основные разделы имеют названия областей доступности на поддерживаемых версиях Android; заголовки размечаются семантически.
+- Системное масштабирование шрифта Android не ограничивается приложением; ширина содержимого адаптируется, строки действий переносятся, а нижняя навигация переходит в два ряда на узких экранах или при крупном шрифте.
+- На Android 8.0 и новее размер цифр таймера автоматически подстраивается, чтобы уменьшить риск обрезки.
+- Изменения статуса, календаря, предварительного просмотра последовательности и статистики объявляются вежливо. Завершение поиска сообщается без чтения всего списка истории; обратный отсчёт не объявляется каждую секунду.
+- Автоматические тесты проверяют контрастность основного, вторичного текста и акцентных цветов встроенных тем.
 - Автоматические регрессионные тесты контрастности основного и вторичного текста и акцентных цветов светлой, тёмной и лесной тем.
 - Интерфейс на английском и русском языках.
 
@@ -93,4 +97,4 @@ WCAG разработан для веб-контента. Его принцип�
 
 Если вы обнаружили барьер доступности, сообщите модель устройства, версию Android, выбранный язык, используемую функцию и шаги воспроизведения через контактный канал, опубликованный в официальной карточке приложения. Эти сведения помогут определить приоритет исправлений.
 
-Это заявление описывает известные возможности и ограничения BanyaTimer 1.0.0 по состоянию на 12 декабря 2026 г. Оно не является сертификатом соответствия WCAG.
+Это заявление описывает известные возможности и ограничения BanyaTimer 1.0.0 по состоянию на 13 декабря 2026 г. Оно не является сертификатом соответствия WCAG.
