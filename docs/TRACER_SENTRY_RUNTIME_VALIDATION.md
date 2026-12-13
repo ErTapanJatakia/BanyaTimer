@@ -28,7 +28,7 @@
 
 ## QA build availability
 
-The CI workflow builds the separate `qa` variant and uploads it as `BanyaTimer-qa-diagnostics` for seven days. It uses application ID `com.banyatimer.app.qa`, a separate app data namespace, a `-qa` version suffix and the debug signing key. It is not a RuStore artifact and must never be distributed as the production release. The QA-only launcher activity is compiled from `app/src/qa` and is absent from the production release source set. The QA build is non-debuggable so Tracer's debug-upload suppression does not prevent telemetry upload.
+The CI workflow builds the separate `qa` variant and uploads it as `BanyaTimer-qa-diagnostics` for seven days. It uses application ID `com.banyatimer.app.qa`, a separate app data namespace, a `-qa` version suffix and the debug signing key. It is not a RuStore artifact and must never be distributed as the production release. The QA-only launcher activity is compiled from `app/src/qa` and is absent from the production release source set. The QA build is non-debuggable so Tracer's debug-upload suppression does not prevent telemetry upload. RuStore's Tracer documentation defines `setDebugUpload` as controlling uploads in a *debug build*; it is not a global upload switch. The release workflow also checks the production APK's DEX files for the QA-only `DiagnosticsActivity` class.
 
 Install the QA APK alongside the production app. Open the separate **BanyaTimer QA Diagnostics** launcher entry. First submit the Tracer and Sentry non-fatal markers, then perform the explicitly confirmed uncaught-exception test. The QA process will terminate only for the QA package. After relaunching QA, check the vendor dashboards for the fixed marker strings and record event identifiers. Never enter user/session data into this harness.
 
@@ -51,7 +51,7 @@ The Tracer vendor documents standard device/OS fields and a circular 64 KB diagn
 
 Use the QA diagnostics screen button, which submits the fixed synthetic exception `BanyaTimer-QA-SENTRY-EVENT`. Confirm that the event appears in the intended Sentry project. Record the same evidence fields as above.
 
-A direct Sentry capture validates the Sentry upload path but **does not** prove uncaught-exception-handler coexistence.
+A direct Sentry capture validates the Sentry upload path but **does not** prove uncaught-exception-handler coexistence. Sentry's documented `UncaughtExceptionHandlerIntegration` sends the uncaught exception to Sentry and then passes it to the pre-existing handler. This is the expected chaining behaviour, but only the QA crash test can establish that the actual Tracer/Sentry ordering in this application delivers the event to both providers.
 
 ### Uncaught-exception-handler coexistence test
 
@@ -107,3 +107,10 @@ PR-triggered workflow runs build/test and do not run the release-signing steps. 
 ## Release guard
 
 PR #95 remains unmerged until the runtime and privacy gates above are evidenced. Do not change package ID `com.banyatimer.app`, versionName `1.0.0`, versionCode `1`, signing identity or All Rights Reserved licence.
+
+
+## Vendor implementation references
+
+- RuStore Tracer quick start and `setDebugUpload`: https://apptracer.ru/doc/android/quick-start/
+- RuStore Tracer crash/non-fatal reporting: https://www.rustore.ru/help/en/developers/tools/analytics-tools/app-tracer/android/modules/crash-anr
+- Sentry uncaught-exception handler chaining API: https://javadoc.io/doc/io.sentry/sentry/8.59.0/io/sentry/UncaughtExceptionHandlerIntegration.html
