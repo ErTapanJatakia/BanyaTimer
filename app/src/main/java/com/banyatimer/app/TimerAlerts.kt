@@ -63,7 +63,7 @@ object TimerAlerts {
         val title = if (ru) "Сеанс завершён" else "Session complete"
         val body = if (ru) "Завершено заходов: $rounds" else "$rounds rounds completed"
         announceIfEnabled(context, p, title, body, ru)
-        if (!p.getBoolean("notifications_enabled", true)) return
+        if (!p.getBoolean("notifications_enabled", true)) { onAudioComplete(); return }
         post(context, title, body, p.getBoolean("audio_enabled", true),
             p.getBoolean("vibration_enabled", true), selectedSound(p), p.getInt("volume_percent", AlertVolumePolicy.DEFAULT_PERCENT), onAudioComplete)
     }
