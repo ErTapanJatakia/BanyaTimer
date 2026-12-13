@@ -4,6 +4,11 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class NotificationDeliveryPolicyTest {
+    @Test fun timerNotificationsRemainEligibleForCompanionDeviceForwarding() {
+        assertEquals(true, NotificationDeliveryPolicy.shouldForwardToCompanionDevices(localOnly = false))
+        assertEquals(false, NotificationDeliveryPolicy.shouldForwardToCompanionDevices(localOnly = true))
+    }
+
     @Test fun api32DoesNotRequireRuntimeNotificationPermission() {
         assertEquals(true, NotificationDeliveryPolicy.shouldPost(32, false, true))
     }
