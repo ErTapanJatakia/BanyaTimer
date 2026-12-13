@@ -131,7 +131,8 @@ Do not change `versionName = "1.0.0"` or `versionCode = 1` until the owner expli
 - [x] Android Lint advisory job passed in workflow #307; it remains non-blocking.
 - [x] Signed release APK built in workflow #307; `apksigner` verified APK Signature Schemes v1 and v2, and the workflow's expected signing-certificate SHA-256 fingerprint check passed.
 - [x] Earlier integration-head signed release artifact uploaded as `BanyaTimer-release-signed` (artifact ID `16694691290`; expires 27 December 2026). This artifact predates subsequent in-app privacy-copy and source-comment refinements; it is not the final current-head binary.
-- [ ] Confirm BanyaTimer appears in the intended Tracer project and verify a controlled Tracer diagnostic event.
+- [ ] Install the isolated QA artifact `BanyaTimer-qa-diagnostics`; verify Tracer event in the `qa` environment and Sentry event in the `qa` environment.
+- [ ] Confirm one isolated QA uncaught JVM exception appears in both vendor dashboards; record event identifiers and inspect payloads.
 - [ ] Verify a controlled JVM fatal-crash event arrives in Sentry and confirm that ANR/native/performance/replay features remain disabled there.
 - [ ] Review both vendors' event payloads, access controls, IP handling and retention settings before RuStore release.
 - [ ] Complete the controlled runtime tests in [TRACER_SENTRY_RUNTIME_VALIDATION.md](TRACER_SENTRY_RUNTIME_VALIDATION.md); no deliberate crash may be triggered in a production build.
@@ -149,3 +150,4 @@ Do not change `versionName = "1.0.0"` or `versionCode = 1` until the owner expli
 
 
 - [ ] Generate a new signed release artifact from the final PR #95 head after the latest PR CI passes; workflow #307's artifact is not current-head evidence.
+- [ ] Confirm the release workflow's DEX scan reports that QA-only `DiagnosticsActivity` is absent from the production APK.
