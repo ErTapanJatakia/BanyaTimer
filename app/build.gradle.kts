@@ -46,6 +46,14 @@ android {
             isMinifyEnabled = false
             signingConfig = signingConfigs.getByName("release")
         }
+        // Isolated QA package: non-debuggable for telemetry uploads; never a store artifact.
+        create("qa") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".qa"
+            versionNameSuffix = "-qa"
+            isDebuggable = false
+            signingConfig = signingConfigs.getByName("debug")
+        }
     }
 
     compileOptions {
@@ -77,6 +85,12 @@ tracer {
         uploadMapping = tracerAppToken.isNotBlank() && tracerPluginToken.isNotBlank()
         uploadNativeSymbols = tracerAppToken.isNotBlank() && tracerPluginToken.isNotBlank()
         uploadRetryCount = 2
+        dontFailOnUploadFailure = true
+    }
+    // QA telemetry upload is enabled; mapping and native-symbol uploads remain disabled.
+    create("qa") {
+        uploadMapping = false
+        uploadNativeSymbols = false
         dontFailOnUploadFailure = true
     }
 }
