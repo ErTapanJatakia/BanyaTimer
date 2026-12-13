@@ -4,13 +4,13 @@
 **Version:** V1.0.0 (version code 1)  
 **Owner:** Er. Tapan Jatakia  
 **Licence:** All Rights Reserved  
-**Last reviewed:** 12 December 2026
+**Last reviewed:** 14 December 2026
 
 ## 1. Privacy approach
 
 BanyaTimer is designed to work offline without an account. The app does not require registration and does not include advertising, third-party analytics, behavioural tracking, or a cloud account. Core timer operation and session history remain on the device.
 
-The app does not intentionally transmit session records, journal entries, temperature readings, humidity readings, saved profiles, or device diagnostics to the app owner or a remote service. The Android manifest does not declare the INTERNET permission; the app has no in-app network client or remote account flow in the current V1 source.
+The app includes the RuStore Tracer Android SDK for technical reliability diagnostics. When network connectivity is available, Tracer may transmit crash and ANR reports, crash-free session metrics, native-crash diagnostics, sampled performance-profiler data, and limited app/device metadata to the Tracer service. The app does not intentionally transmit session history, journal entries, temperature/humidity observations, saved profiles, or user-authored notes as application business records. Tracer's OOM heap-dump module performs the vendor-documented sanitisation/rebuild step before upload; diagnostic heap data can still contain technical information. Tracer documents 90-day retention for crash events. Core timer, session history and data-management functions remain local and usable offline; diagnostic upload requires network access.
 
 ## 2. Data stored on the device
 
