@@ -3,7 +3,8 @@
 **App:** BanyaTimer for Android  
 **Version:** 1.0.0 (version code 1)  
 **Target standard:** WCAG 2.2 Level AA, applied as an accessibility design and evaluation target for the native Android interface  
-**Last reviewed:** 13 December 2026
+**Last reviewed:** 13 December 2026  
+**Full criterion-level matrix:** [WCAG22_AA_EVIDENCE_MATRIX.md](WCAG22_AA_EVIDENCE_MATRIX.md)
 
 ## Status and scope
 
@@ -18,9 +19,10 @@ The current V1 interface is organised into four primary destinations: Home, Hist
 - Buttons, switches, numeric/free-form text inputs and selection controls use a minimum target height of approximately 52 dp, sourced from the shared adaptive target-size policy.
 - Android system font scaling remains enabled; the app does not force a fixed system font scale.
 - Responsive content width is capped on large displays, with intermediate-width gutters and wrapped action rows. Bottom navigation reflows to two rows on narrow screens or when the system font scale is 1.5x or larger; the countdown auto-sizes on Android 8.0+.
-- Text fields expose localized hints; spinners and navigation controls expose localized labels and selected state. The current navigation destination also exposes a localized state description on Android 11+.
+- Text fields expose localized hints and persistent accessible names, including after text has been entered; spinners and navigation controls expose localized labels and selected state. The current navigation destination also exposes a localized state description on Android 11+.
 - Each navigation destination has a named accessibility pane on Android 9+; the app title and section headings are exposed semantically on supported Android versions.
-- The countdown does not announce every second. Status, calendar results, sequence draft/preview and statistics use polite accessibility live regions; search completion is announced through the shared status region without reading the entire history list.
+- When focused, the countdown exposes its current remaining-time value in the selected app language. It is not a live region and does not announce every second. Status, calendar results, sequence draft/preview and statistics use polite accessibility live regions; search completion is announced through the shared status region without reading the entire history list.
+- Selected navigation is distinguished by bold text as well as colour and spoken selected/current-section state.
 - Built-in light, dark and forest theme text/accent contrast is covered by automated policy tests.
 
 ## WCAG 2.2 AA evaluation map
@@ -43,7 +45,7 @@ The current V1 interface is organised into four primary destinations: Home, Hist
 
 - AdaptiveLayoutPolicyTest checks compact-phone width, wide-phone gutters, tablet width cap, minimum usable width, action-target height and invalid width rejection.
 - ThemeContrastPolicyTest checks WCAG contrast ratios for primary and secondary text, plus accents used at normal and large text sizes, across light, dark and forest themes.
-- AccessibilitySemanticsPolicyTest verifies selected-destination announcements in English and Russian, including the unselected state.
+- AccessibilitySemanticsPolicyTest verifies selected-destination announcements in English and Russian, including the unselected state, and localized countdown values on focus.
 - The Android CI workflow runs the JVM regression suite and Android build. Passing CI does not establish assistive-technology conformance.
 
 ## Required physical acceptance (BT-071 / BT-072)
@@ -55,10 +57,12 @@ The current V1 interface is organised into four primary destinations: Home, Hist
 - [ ] Android display/font scaling at default, 1.3x and largest available setting; confirm the 2x2 navigation reflow and countdown auto-sizing preserve all labels and digits.
 - [ ] TalkBack: logical focus order, meaningful labels, navigation destination announcements, heading navigation and status updates.
 - [ ] Keyboard/switch access: focus traversal, activation and visible focus indication.
-- [ ] Countdown does not generate noisy per-second spoken announcements.
+- [ ] TalkBack announces the current countdown value when the timer receives focus, without generating noisy per-second spoken announcements.
+- [ ] Populated text fields retain a meaningful accessible name after their hint is no longer displayed.
+- [ ] Selected navigation is distinguishable without colour and its selected/current state is announced.
 - [ ] Contrast and focus visibility checked in light, dark and forest themes.
 - [ ] Home-screen widget and Quick Settings tile checked with TalkBack and large display scaling.
 - [ ] Timer remains operable when the on-screen keyboard is open.
 - [ ] Privacy and accessibility documents can be opened and read with TalkBack and large text.
 
-Record device model, Android version, display size/font scale, language, assistive technology, result and reproducible defects before marking BT-071/BT-072 accepted.
+Use the full [WCAG 2.2 A/AA evidence matrix](WCAG22_AA_EVIDENCE_MATRIX.md) to review all 55 Level A/AA criteria and record each criterion's applicability and evidence. Record device model, Android version, display size/font scale, language, theme, assistive technology/version, result and reproducible defects before marking BT-071/BT-072 accepted.
