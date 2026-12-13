@@ -216,6 +216,20 @@ internal class SessionStore(context: android.content.Context) : SQLiteOpenHelper
         ).use { c -> while (c.moveToNext()) rows += "${c.getString(0)} · ${c.getInt(1)} sessions" }
         return rows
     }
+    fun calendarMonthSummary(russian: Boolean = false): String {
+        val months = mutableListOf<SessionCalendarMonth>()
+        readableDatabase.rawQuery(
+            "SELECT strftime('%Y-%m', started_at / 1000, 'unixepoch', 'localtime'), COUNT(*), " +
+                "COALESCE(SUM((heat_minutes + rest_minutes) * completed_rounds), 0) " +
+                "FROM sessions GROUP BY 1 ORDER BY 1 DESC LIMIT 12",
+            null
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                months += SessionCalendarMonth(cursor.getString(0), cursor.getLong(1), cursor.getLong(2))
+            }
+        }
+        return SessionCalendarSummaryFormatter.format(months, russian)
+    }
     fun analytics(russian: Boolean = false): String {
         val db = readableDatabase
         fun scalar(sql: String, args: Array<String>? = null): Long =
@@ -1420,6 +1434,16 @@ class MainActivity : Activity() {
         content.addView(sectionTitle(tr("Recent sessions & calendar", "Последние сеансы и календарь")))
         val calendarLabel = TextView(this).apply { textSize = 13f; setTextColor(secondaryTextColor); text = store.calendarDays().joinToString("\n").ifBlank { tr("No calendar entries yet.", "Записей календаря пока нет.") } }
         content.addView(calendarLabel)
+        val monthSummaryLabel = TextView(this).apply {
+            textSize = 13f
+            setTextColor(secondaryTextColor)
+            text = store.calendarMonthSummary(ru)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+        }
+        content.addView(monthSummaryLabel)
+        content.addView(actionButton(tr("Refresh monthly summary", "Обновить сводку по месяцам")) {
+            monthSummaryLabel.text = store.calendarMonthSummary(ru)
+        })
         val selectedDayLabel = TextView(this).apply {
             textSize = 13f
             setTextColor(secondaryTextColor)
