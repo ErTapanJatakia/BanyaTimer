@@ -645,6 +645,7 @@ class MainActivity : Activity() {
                 isAllCaps = false
                 minWidth = 0
                 minHeight = (AdaptiveLayoutPolicy.actionTargetMinHeightDp() * resources.displayMetrics.density).toInt()
+                backgroundTintList = android.content.res.ColorStateList.valueOf(backgroundColor)
                 contentDescription = label
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
                 setOnClickListener { activePage = destination; selectPage(destination, pageScrolls, navButtons) }
@@ -748,8 +749,7 @@ class MainActivity : Activity() {
         val sequenceStore = CustomSessionSequenceStore(settingsPrefs)
         val sequenceNameInput = textInput(tr("Sequence name (up to 32 characters)", "Название последовательности (до 32 символов)"))
         val phaseTypeSpinner = accessibleSpinner(tr("Phase type", "Тип этапа")).apply {
-            adapter = android.widget.ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item,
-                listOf(tr("Heat", "Парная"), tr("Rest", "Отдых")))
+            adapter = themedSpinnerAdapter(listOf(tr("Heat", "Парная"), tr("Rest", "Отдых")))
         }
         val phaseMinutesInput = numberInput(tr("Phase duration (1–60 minutes)", "Длительность этапа (1–60 минут)"), "5")
         val draftPhases = mutableListOf<CustomSessionPhase>()
@@ -770,8 +770,7 @@ class MainActivity : Activity() {
         }
         fun refreshSequenceChoices() {
             val saved = sequenceStore.all()
-            sequenceSpinner.adapter = android.widget.ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item,
-                if (saved.isEmpty()) listOf(tr("No saved sequences", "Нет сохранённых последовательностей")) else saved.map { it.name })
+            sequenceSpinner.adapter = themedSpinnerAdapter(if (saved.isEmpty()) listOf(tr("No saved sequences", "Нет сохранённых последовательностей")) else saved.map { it.name })
             sequenceSpinner.isEnabled = saved.isNotEmpty()
             sequencePreview.text = saved.firstOrNull()?.preview().orEmpty()
         }
@@ -865,10 +864,7 @@ class MainActivity : Activity() {
         val profileSpinner = accessibleSpinner(tr("Saved session profile", "Сохранённый профиль"))
         fun refreshProfileChoices() {
             val names = profileStore.all().map { it.name }
-            profileSpinner.adapter = android.widget.ArrayAdapter(
-                this, android.R.layout.simple_spinner_dropdown_item,
-                if (names.isEmpty()) listOf(tr("No saved profiles", "Нет сохранённых профилей")) else names
-            )
+            profileSpinner.adapter = themedSpinnerAdapter(if (names.isEmpty()) listOf(tr("No saved profiles", "Нет сохранённых профилей")) else names)
             profileSpinner.isEnabled = names.isNotEmpty()
         }
         refreshProfileChoices()
@@ -908,6 +904,7 @@ class MainActivity : Activity() {
         })
         content.addView(Switch(this).apply {
             minHeight = (AdaptiveLayoutPolicy.actionTargetMinHeightDp() * resources.displayMetrics.density).toInt()
+            setTextColor(primaryTextColor)
             text = tr("Guided session prompts", "Подсказки по ходу сеанса")
             isChecked = settingsPrefs.getBoolean("guided_mode", false)
             setOnCheckedChangeListener { control, checked ->
@@ -1155,7 +1152,7 @@ class MainActivity : Activity() {
             }
         })
         val themeSpinner = accessibleSpinner(tr("Colour theme", "Цветовая тема"))
-        themeSpinner.adapter = android.widget.ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, listOf(tr("Light", "Светлая"), tr("Dark", "Тёмная"), tr("Forest", "Лесная")))
+        themeSpinner.adapter = themedSpinnerAdapter(listOf(tr("Light", "Светлая"), tr("Dark", "Тёмная"), tr("Forest", "Лесная")))
         themeSpinner.setSelection(when (themeName) { "dark" -> 1; "forest" -> 2; else -> 0 })
         themeSpinner.contentDescription = tr("Colour theme", "Цветовая тема")
         themeSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
@@ -1252,9 +1249,7 @@ class MainActivity : Activity() {
             val labels = if (deletableSessions.isEmpty()) {
                 listOf(tr("No completed sessions to delete", "Нет завершённых сеансов для удаления"))
             } else deletableSessions.map { it.second }
-            deleteSessionSpinner.adapter = android.widget.ArrayAdapter(
-                this@MainActivity, android.R.layout.simple_spinner_dropdown_item, labels
-            )
+            deleteSessionSpinner.adapter = themedSpinnerAdapter(labels)
             deleteSessionSpinner.isEnabled = deletableSessions.isNotEmpty()
         }
         refreshDeletableSessions()
@@ -1462,8 +1457,34 @@ This statement describes the known capabilities and limitations of version 1.0.0
         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
         if (Build.VERSION.SDK_INT >= 28) isAccessibilityHeading = true
     }
+    private fun themedSpinnerAdapter(items: List<String>) = object : android.widget.ArrayAdapter<String>(
+        this,
+        android.R.layout.simple_spinner_item,
+        items
+    ) {
+        override fun getView(position: Int, convertView: View?, parent: ViewGroup): View =
+            (super.getView(position, convertView, parent) as TextView).apply {
+                setTextColor(primaryTextColor)
+                textSize = 16f
+            }
+
+        override fun getDropDownView(position: Int, convertView: View?, parent: ViewGroup): View =
+            (super.getDropDownView(position, convertView, parent) as TextView).apply {
+                setTextColor(primaryTextColor)
+                setBackgroundColor(backgroundColor)
+                textSize = 16f
+                setPadding(
+                    (16 * resources.displayMetrics.density).toInt(),
+                    (12 * resources.displayMetrics.density).toInt(),
+                    (16 * resources.displayMetrics.density).toInt(),
+                    (12 * resources.displayMetrics.density).toInt()
+                )
+            }
+    }
+
     private fun accessibleSpinner(label: String) = android.widget.Spinner(this).apply {
         minimumHeight = (AdaptiveLayoutPolicy.actionTargetMinHeightDp() * resources.displayMetrics.density).toInt()
+        backgroundTintList = android.content.res.ColorStateList.valueOf(accentColor)
         contentDescription = label
         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
     }
@@ -1476,6 +1497,8 @@ This statement describes the known capabilities and limitations of version 1.0.0
         textSize: Float = 16f
     ) = EditText(this).apply {
         hint = label
+        setTextColor(primaryTextColor)
+        setHintTextColor(secondaryTextColor)
         this.textSize = textSize
         this.isSingleLine = singleLine
         if (!singleLine) {
