@@ -4,12 +4,20 @@ plugins {
     id("ru.ok.tracer") version "1.6.0"
 }
 
+// Sentry DSN is injected at build time from the owner-managed SENTRY_DSN environment
+// variable or Gradle property. An empty value keeps Sentry fully disabled for local/CI builds.
+val sentryDsn = providers.environmentVariable("SENTRY_DSN")
+    .orElse(providers.gradleProperty("sentryDsn"))
+    .getOrElse("")
+val escapedSentryDsn = sentryDsn.replace("\\", "\\\\").replace("\"", "\\\"")
+
 android {
     namespace = "com.banyatimer.app"
     compileSdk = 35
 
     buildFeatures {
         resValues = true
+        buildConfig = true
     }
 
     defaultConfig {
@@ -19,6 +27,7 @@ android {
         versionCode = 1
         versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("String", "SENTRY_DSN", "\"$escapedSentryDsn\"")
     }
 
     signingConfigs {
@@ -73,6 +82,10 @@ tracer {
 }
 
 dependencies {
+    // Stable Sentry Android SDK; manual initialisation avoids adding a second Gradle plugin.
+    implementation(platform("io.sentry:sentry-bom:8.59.0"))
+    implementation("io.sentry:sentry-android")
+
     implementation(platform("ru.ok.tracer:tracer-platform:1.6.0"))
     implementation("ru.ok.tracer:tracer-crash-report")
     implementation("ru.ok.tracer:tracer-crash-report-native")
