@@ -1,6 +1,7 @@
 package com.banyatimer.app
 
 import android.app.Activity
+import android.app.Dialog
 import android.content.Intent
 import android.os.Build
 import android.widget.Switch
@@ -13,10 +14,15 @@ import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.view.Gravity
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.RippleDrawable
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ImageView
 import android.widget.ScrollView
@@ -569,6 +575,8 @@ class MainActivity : Activity() {
     private val RINGTONE_REQUEST = 6103
 
     private val sessionPrefs by lazy { getSharedPreferences("banyatimer_session", MODE_PRIVATE) }
+    private var launchDialog: Dialog? = null
+    private var launchCountdown: android.os.CountDownTimer? = null
     private val secureSessionStorage by lazy { SecureLocalStorage(sessionPrefs, "banyatimer.session.state.v1") }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -582,6 +590,108 @@ class MainActivity : Activity() {
         buildScreen()
         refreshHistory()
         restoreTimer()
+        showLaunchScreen()
+    }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
+    private val surfaceColor: Int
+        get() = if (darkTheme) 0xFF302722.toInt() else 0xFFFFFFFF.toInt()
+
+    private fun roundedSurface(fill: Int, stroke: Int = 0x00000000, radiusDp: Float = 18f): GradientDrawable =
+        GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = radiusDp * resources.displayMetrics.density
+            setColor(fill)
+            if (stroke != 0x00000000) setStroke(dp(1), stroke)
+        }
+
+    private fun showLaunchScreen() {
+        val dialog = Dialog(this)
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(28), dp(28), dp(28), dp(24))
+            background = roundedSurface(0xF7FFF8F0.toInt(), 0xFFE4D5C7.toInt(), 28f)
+            elevation = dp(8).toFloat()
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+        }
+        panel.addView(ImageView(this).apply {
+            setImageResource(R.mipmap.ic_launcher)
+            contentDescription = tr("BanyaTimer logo", "Логотип БаняТаймер")
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+            layoutParams = LinearLayout.LayoutParams(dp(148), dp(148)).apply { gravity = Gravity.CENTER; bottomMargin = dp(10) }
+        })
+        panel.addView(TextView(this).apply {
+            text = tr("BanyaTimer", "БаняТаймер")
+            textSize = 30f
+            setTextColor(0xFF6F3828.toInt())
+            typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
+            gravity = Gravity.CENTER
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+        })
+        panel.addView(TextView(this).apply {
+            text = tr("A calmer, safer session rhythm", "Спокойный ритм банного сеанса")
+            textSize = 15f
+            setTextColor(0xFF755B50.toInt())
+            gravity = Gravity.CENTER
+            setPadding(0, dp(4), 0, dp(18))
+        })
+        panel.addView(ImageView(this).apply {
+            setImageResource(R.drawable.wcag_22_aa_gold)
+            contentDescription = tr("WCAG 2.2 AA accessibility", "Доступность WCAG 2.2 AA")
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+            layoutParams = LinearLayout.LayoutParams(dp(112), dp(112)).apply { gravity = Gravity.CENTER; bottomMargin = dp(12) }
+        })
+        val skipLabel = TextView(this).apply {
+            text = tr("Tap anywhere to skip · Opening in 5 seconds", "Коснитесь экрана, чтобы пропустить · Открытие через 5 секунд")
+            textSize = 13f
+            setTextColor(0xFF6F3828.toInt())
+            gravity = Gravity.CENTER
+            setPadding(dp(8), dp(8), dp(8), dp(4))
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+        }
+        panel.addView(skipLabel)
+        val overlay = FrameLayout(this).apply {
+            setBackgroundColor(0xB8211B18.toInt())
+            isClickable = true
+            isFocusable = true
+            contentDescription = tr("BanyaTimer launch screen. Tap anywhere to continue.", "Экран запуска БаняТаймер. Коснитесь в любом месте, чтобы продолжить.")
+            setOnClickListener { dialog.dismiss() }
+            addView(panel, FrameLayout.LayoutParams(
+                (resources.displayMetrics.widthPixels * 0.88f).toInt().coerceAtMost(dp(440)),
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.CENTER
+            ))
+        }
+        dialog.setContentView(overlay)
+        dialog.setCancelable(true)
+        dialog.setCanceledOnTouchOutside(false)
+        dialog.setOnDismissListener {
+            launchCountdown?.cancel()
+            launchCountdown = null
+            if (launchDialog === dialog) launchDialog = null
+        }
+        dialog.show()
+        dialog.window?.apply {
+            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+            addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+            attributes = attributes.apply { dimAmount = 0.18f }
+        }
+        launchDialog = dialog
+        launchCountdown = object : android.os.CountDownTimer(5_000L, 1_000L) {
+            override fun onTick(millisUntilFinished: Long) {
+                val seconds = ((millisUntilFinished + 999L) / 1_000L).toInt()
+                skipLabel.text = tr(
+                    "Tap anywhere to skip · Opening in $seconds seconds",
+                    "Коснитесь экрана, чтобы пропустить · Открытие через $seconds сек."
+                )
+            }
+            override fun onFinish() { if (!isFinishing && dialog.isShowing) dialog.dismiss() }
+        }.start()
     }
 
     private fun buildScreen() {
@@ -635,7 +745,9 @@ class MainActivity : Activity() {
         val navBar = LinearLayout(this).apply {
             orientation = if (compactNavigation) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            setPadding(0, (6 * resources.displayMetrics.density).toInt(), 0, 0)
+            setPadding(dp(5), dp(5), dp(5), dp(5))
+            background = roundedSurface(surfaceColor, if (darkTheme) 0xFF59483F.toInt() else 0xFFE9DED3.toInt(), 20f)
+            elevation = dp(2).toFloat()
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
         }
         val compactNavRows = if (compactNavigation) listOf(
@@ -658,11 +770,12 @@ class MainActivity : Activity() {
                 textSize = 12f
                 maxLines = 2
                 gravity = Gravity.CENTER
-                setPadding(4, 2, 4, 2)
+                setPadding(dp(8), dp(6), dp(8), dp(6))
                 isAllCaps = false
                 minWidth = 0
-                minHeight = (AdaptiveLayoutPolicy.actionTargetMinHeightDp() * resources.displayMetrics.density).toInt()
-                backgroundTintList = android.content.res.ColorStateList.valueOf(backgroundColor)
+                minHeight = dp(AdaptiveLayoutPolicy.actionTargetMinHeightDp())
+                background = roundedSurface(surfaceColor, 0x00000000, 15f)
+                setTextColor(secondaryTextColor)
                 contentDescription = label
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
                 setOnClickListener { activePage = destination; selectPage(destination, pageScrolls, navButtons) }
@@ -693,14 +806,22 @@ class MainActivity : Activity() {
             if (Build.VERSION.SDK_INT >= 28) isAccessibilityHeading = true
         })
         content.addView(TextView(this).apply { text = tr("A calmer, safer session rhythm", "Спокойный ритм банного сеанса"); textSize = 15f; gravity = Gravity.CENTER; setTextColor(secondaryTextColor) })
-        phaseLabel = TextView(this).apply { textSize = 20f; gravity = Gravity.CENTER; setPadding(0, 26, 0, 4); setTextColor(accentColor) }
+        phaseLabel = TextView(this).apply {
+            textSize = 20f
+            gravity = Gravity.CENTER
+            setPadding(dp(14), dp(12), dp(14), dp(8))
+            setTextColor(accentColor)
+            background = roundedSurface(surfaceColor, if (darkTheme) 0xFF59483F.toInt() else 0xFFE9DED3.toInt(), 20f)
+        }
         content.addView(phaseLabel)
         timerLabel = TextView(this).apply {
             val largeCountdown = settingsPrefs.getBoolean("large_countdown", false)
             textSize = if (largeCountdown) 76f else 54f
             gravity = Gravity.CENTER
-            setPadding(0, 4, 0, 18)
+            setPadding(dp(12), dp(10), dp(12), dp(18))
             setTextColor(primaryTextColor)
+            background = roundedSurface(surfaceColor, if (darkTheme) 0xFF6A5145.toInt() else 0xFFE3D3C5.toInt(), 24f)
+            elevation = dp(2).toFloat()
             if (Build.VERSION.SDK_INT >= 26) {
                 setAutoSizeTextTypeUniformWithConfiguration(
                     32,
@@ -717,8 +838,9 @@ class MainActivity : Activity() {
         statusLabel = TextView(this).apply {
             textSize = 16f
             gravity = Gravity.CENTER
-            setPadding(0, 0, 0, 14)
+            setPadding(dp(14), dp(10), dp(14), dp(10))
             setTextColor(secondaryTextColor)
+            background = roundedSurface(surfaceColor, if (darkTheme) 0xFF59483F.toInt() else 0xFFE9DED3.toInt(), 16f)
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
             if (Build.VERSION.SDK_INT >= 19) accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         }
@@ -1386,7 +1508,12 @@ class MainActivity : Activity() {
         buttons.forEach { (name, button) ->
             val isCurrentDestination = name == selected
             button.isSelected = isCurrentDestination
-            button.setTextColor(if (isCurrentDestination) accentColor else secondaryTextColor)
+            button.setTextColor(if (isCurrentDestination) 0xFFFFFFFF.toInt() else secondaryTextColor)
+            button.background = RippleDrawable(
+                android.content.res.ColorStateList.valueOf(if (darkTheme) 0x446B4537 else 0x334C2B20),
+                roundedSurface(if (isCurrentDestination) accentColor else surfaceColor, if (isCurrentDestination) accentColor else 0x00000000, 15f),
+                null
+            )
             // Selection is communicated through text weight as well as colour and spoken state.
             button.typeface = if (isCurrentDestination) android.graphics.Typeface.DEFAULT_BOLD else android.graphics.Typeface.DEFAULT
             button.contentDescription = AccessibilitySemanticsPolicy.navigationContentDescription(
@@ -1524,7 +1651,7 @@ This statement describes the known capabilities and limitations of version 1.0.0
         for (index in 0 until row.childCount) {
             val child = row.getChildAt(index)
             child.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
-                val margin = (3 * resources.displayMetrics.density).toInt()
+                val margin = dp(4)
                 setMargins(margin, margin, margin, margin)
             }
         }
@@ -1532,9 +1659,14 @@ This statement describes the known capabilities and limitations of version 1.0.0
 
     private fun sectionTitle(text: String) = TextView(this).apply {
         this.text = text
-        textSize = 19f
+        textSize = 18f
         setTextColor(accentColor)
-        setPadding(0, 22, 0, 8)
+        typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
+        setPadding(dp(14), dp(13), dp(14), dp(13))
+        background = roundedSurface(surfaceColor, if (darkTheme) 0xFF59483F.toInt() else 0xFFE9DED3.toInt(), 16f)
+        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = dp(16); bottomMargin = dp(7)
+        }
         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
         if (Build.VERSION.SDK_INT >= 28) isAccessibilityHeading = true
     }
@@ -1588,7 +1720,9 @@ This statement describes the known capabilities and limitations of version 1.0.0
             this.minLines = minLines
             this.maxLines = maxLines
         }
-        minHeight = (AdaptiveLayoutPolicy.actionTargetMinHeightDp() * resources.displayMetrics.density).toInt()
+        minHeight = dp(AdaptiveLayoutPolicy.actionTargetMinHeightDp())
+        setPadding(dp(14), dp(10), dp(14), dp(10))
+        background = roundedSurface(surfaceColor, if (darkTheme) 0xFF59483F.toInt() else 0xFFE2D5C9.toInt(), 14f)
         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
     }
 
@@ -1599,11 +1733,24 @@ This statement describes the known capabilities and limitations of version 1.0.0
     }
     private fun actionButton(text: String, action: () -> Unit) = Button(this).apply {
         this.text = text
-        textSize = 13f
-        minHeight = (AdaptiveLayoutPolicy.actionTargetMinHeightDp() * resources.displayMetrics.density).toInt()
+        textSize = 13.5f
+        typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+        minHeight = dp(AdaptiveLayoutPolicy.actionTargetMinHeightDp())
         minWidth = 0
         maxLines = 4
         isAllCaps = false
+        val normalized = text.lowercase(Locale.ROOT)
+        val primaryAction = listOf("start", "quick", "apply", "save", "старт", "примен", "сохран", "начать").any { normalized.contains(it) }
+        val fill = if (primaryAction) accentColor else surfaceColor
+        val foreground = if (primaryAction) 0xFFFFFFFF.toInt() else accentColor
+        setTextColor(foreground)
+        setPadding(dp(14), dp(10), dp(14), dp(10))
+        background = RippleDrawable(
+            android.content.res.ColorStateList.valueOf(if (darkTheme) 0x446B4537 else 0x334C2B20),
+            roundedSurface(fill, if (primaryAction) accentColor else if (darkTheme) 0xFF70584D.toInt() else 0xFFE1D1C3.toInt(), 16f),
+            null
+        )
+        elevation = if (primaryAction) dp(2).toFloat() else 0f
         contentDescription = text
         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
         setOnClickListener {
@@ -2067,6 +2214,10 @@ This statement describes the known capabilities and limitations of version 1.0.0
     }
 
     override fun onDestroy() {
+        launchCountdown?.cancel()
+        launchCountdown = null
+        launchDialog?.dismiss()
+        launchDialog = null
         timer?.cancel()
         timer = null
         if (::store.isInitialized) {
