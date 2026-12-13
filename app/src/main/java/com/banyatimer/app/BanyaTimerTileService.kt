@@ -1,5 +1,8 @@
 package com.banyatimer.app
 
+import android.annotation.SuppressLint
+import android.annotation.TargetApi
+import android.app.PendingIntent
 import android.content.Intent
 import android.os.Build
 import android.service.quicksettings.Tile
@@ -7,6 +10,7 @@ import android.service.quicksettings.TileService
 import java.util.Locale
 
 /** Native Quick Settings control backed by the same encrypted deadline state as the app. */
+@TargetApi(Build.VERSION_CODES.N)
 class BanyaTimerTileService : TileService() {
     override fun onStartListening() {
         super.onStartListening()
@@ -39,12 +43,10 @@ class BanyaTimerTileService : TileService() {
                 getSharedPreferences("banyatimer_session", MODE_PRIVATE).edit()
                     .putBoolean("completion_pending", true).commit()
                 TimerAlarmScheduler.cancel(this)
-                startActivityAndCollapse(Intent(this, MainActivity::class.java)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP))
+                collapseToMainActivity()
             }
         } else if (state.startedAtEpochMs > 0L && state.remainingMs == 0L) {
-            startActivityAndCollapse(Intent(this, MainActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP))
+            collapseToMainActivity()
         } else {
             val started = SessionClock.start(state, now)
             TimerStatePersistence.save(this, started)
@@ -52,6 +54,30 @@ class BanyaTimerTileService : TileService() {
         }
         BanyaTimerWidgetProvider.updateAll(this)
         refreshTile()
+    }
+
+
+    /**
+     * Android 14 deprecated the Intent overload in favour of PendingIntent.
+     * Keep the legacy overload only on API 24–33 for backward compatibility.
+     */
+    @SuppressLint("StartActivityAndCollapseDeprecated")
+    private fun collapseToMainActivity() {
+        val intent = Intent(this, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            val pendingIntent = PendingIntent.getActivity(
+                this,
+                0,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            startActivityAndCollapse(pendingIntent)
+        } else {
+            // The Intent overload is required for API 24–33; API 34+ uses PendingIntent above.
+            @Suppress("DEPRECATION")
+            startActivityAndCollapse(intent)
+        }
     }
 
     private fun refreshTile(error: Boolean = false) {
