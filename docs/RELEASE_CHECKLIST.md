@@ -115,14 +115,19 @@ Do not change `versionName = "1.0.0"` or `versionCode = 1` until the owner expli
 - [ ] Complete TalkBack, contrast, font scaling, phone/tablet and physical-device QA.
 
 
-## RuStore Tracer diagnostics integration
+## RuStore Tracer and Sentry diagnostics integration
 - [x] Add the official Tracer Maven repository and SDK Gradle plugin (1.6.0).
+- [x] Add the stable Sentry Android SDK (8.59.0) without a second Gradle plugin; keep DSN out of source control.
+- [x] Initialise Sentry from the existing Application class only when the CI-injected `SENTRY_DSN` is present.
+- [x] Disable Sentry ANR, NDK/native, auto-session, performance, screenshot, view-hierarchy and automatic-breadcrumb collection to minimise overlap with Tracer.
 - [x] Integrate crash/ANR, crash-free, native-crash, OOM heap-dump, disk-usage, sampling-profiler and Systrace modules.
 - [x] Register the BanyaTimer Application class and enable Tracer configuration.
 - [x] Keep debug uploads disabled; release mapping/native-symbol uploads require CI secrets.
 - [x] Make Tracer upload failures non-blocking for build/release workflows.
 - [x] Update the in-app bilingual privacy notice and repository privacy policy to disclose diagnostic collection and retention.
 - [ ] Owner rotates exposed Tracer app/plugin tokens and stores replacements in GitHub Actions secrets `TRACER_APP_TOKEN` and `TRACER_PLUGIN_TOKEN`.
-- [ ] Run clean CI build and unit tests with rotated secrets configured.
-- [ ] Confirm BanyaTimer appears in Tracer project and verify a controlled test event/diagnostic report.
-- [ ] Review Tracer event payloads and project retention/access controls before RuStore release.
+- [ ] Owner adds the previously supplied Sentry DSN as GitHub Actions secret `SENTRY_DSN`; do not paste it into source code or chat.
+- [ ] Run clean CI build and unit tests with Tracer and Sentry configuration available.
+- [ ] Confirm BanyaTimer appears in Tracer project and verify a controlled Tracer diagnostic event.
+- [ ] Verify a controlled JVM fatal-crash event arrives in Sentry and confirm that ANR/native/performance/replay features remain disabled there.
+- [ ] Review both vendors' event payloads, access controls and retention settings before RuStore release.
