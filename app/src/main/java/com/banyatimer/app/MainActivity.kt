@@ -842,7 +842,7 @@ class MainActivity : Activity() {
                 refreshSequenceChoices()
                 statusLabel.text = tr("Custom sequence saved securely on this device.", "Пользовательская последовательность безопасно сохранена на этом устройстве.")
             } catch (error: Exception) {
-                statusLabel.text = trFormat("Sequence not saved: %1$s", "Последовательность не сохранена: %1$s", error.message ?: "invalid values")
+                statusLabel.text = trFormat("Sequence not saved: %1\$s", "Последовательность не сохранена: %1\$s", error.message ?: "invalid values")
             }
         })
         refreshSequenceChoices()
@@ -871,7 +871,7 @@ class MainActivity : Activity() {
                 updateTimer(sessionState.remainingMs)
                 statusLabel.text = tr("Custom sequence ready. Press Start to begin.", "Последовательность готова. Нажмите «Старт».")
             } catch (error: Exception) {
-                statusLabel.text = trFormat("Sequence not applied: %1$s", "Не удалось применить последовательность: %1$s", error.message ?: "invalid sequence")
+                statusLabel.text = trFormat("Sequence not applied: %1\$s", "Не удалось применить последовательность: %1\$s", error.message ?: "invalid sequence")
             }
         })
         content.addView(actionButton(tr("Delete selected sequence", "Удалить выбранную последовательность")) {
@@ -910,7 +910,7 @@ class MainActivity : Activity() {
                 profileNameInput.text.clear()
                 statusLabel.text = tr("Profile saved on this device.", "Профиль сохранён на этом устройстве.")
             } catch (e: Exception) {
-                statusLabel.text = trFormat("Profile not saved: %1$s", "Профиль не сохранён: %1$s", e.message ?: "invalid values")
+                statusLabel.text = trFormat("Profile not saved: %1\$s", "Профиль не сохранён: %1\$s", e.message ?: "invalid values")
             }
         })
         content.addView(actionButton(tr("Load selected profile", "Загрузить выбранный профиль")) {
@@ -1126,7 +1126,7 @@ class MainActivity : Activity() {
             } else {
                 settingsPrefs.edit().putFloat("temperature_reference_lower_c", lower!!).putFloat("temperature_reference_upper_c", upper!!).apply()
                 val position = PersonalTemperatureBandPolicy.classify(store.latestTemperatureCelsius(), band)
-                statusLabel.text = trFormat("Personal comparison: %1$s\n%2$s\nThis compares only with your own reference values; it is not a safety or medical assessment.", "Личное сравнение: %1$s\n%2$s\nЭто сравнение только с вашими значениями, а не оценка безопасности или медицинская рекомендация.", PersonalTemperatureBandPolicy.describe(position, ru), store.latestTemperatureReadingContext(ru))
+                statusLabel.text = trFormat("Personal comparison: %1\$s\n%2\$s\nThis compares only with your own reference values; it is not a safety or medical assessment.", "Личное сравнение: %1\$s\n%2\$s\nЭто сравнение только с вашими значениями, а не оценка безопасности или медицинская рекомендация.", PersonalTemperatureBandPolicy.describe(position, ru), store.latestTemperatureReadingContext(ru))
             }
         })
         content.addView(actionButton(tr("Compare latest reading", "Сравнить последнее показание")) {
@@ -1134,7 +1134,7 @@ class MainActivity : Activity() {
             val upper = settingsPrefs.getFloat("temperature_reference_upper_c", Float.NaN)
             val band = PersonalTemperatureBand(lower, upper)
             val position = PersonalTemperatureBandPolicy.classify(store.latestTemperatureCelsius(), band)
-            statusLabel.text = trFormat("%1$s\n%2$s\nPersonal comparison only—not a safety assessment or medical advice.", "%1$s\n%2$s\nТолько личное сравнение, не оценка безопасности и не медицинская рекомендация.", PersonalTemperatureBandPolicy.describe(position, ru), store.latestTemperatureReadingContext(ru))
+            statusLabel.text = trFormat("%1\$s\n%2\$s\nPersonal comparison only—not a safety assessment or medical advice.", "%1\$s\n%2\$s\nТолько личное сравнение, не оценка безопасности и не медицинская рекомендация.", PersonalTemperatureBandPolicy.describe(position, ru), store.latestTemperatureReadingContext(ru))
         })
         content.addView(actionButton(tr("Clear personal range", "Очистить личный диапазон")) {
             settingsPrefs.edit().remove("temperature_reference_lower_c").remove("temperature_reference_upper_c").apply()
@@ -1953,7 +1953,7 @@ This statement describes the known capabilities and limitations of version 1.0.0
         val items = store.recent(filter)
         val observations = store.recentObservations()
         val sessionsText = if (items.isEmpty()) tr("No matching sessions found.", "Подходящие сеансы не найдены.") else items.joinToString("\n")
-        historyLabel.text = if (observations.isEmpty()) sessionsText else trFormat("%1$s\n\nRecent observations\n%2$s", "%1$s\n\nПоследние записи\n%2$s", sessionsText, observations.joinToString("\n"))
+        historyLabel.text = if (observations.isEmpty()) sessionsText else trFormat("%1\$s\n\nRecent observations\n%2\$s", "%1\$s\n\nПоследние записи\n%2\$s", sessionsText, observations.joinToString("\n"))
     }
     private fun requestExport(mimeType: String, filename: String, fullBackup: Boolean = false) {
         pendingExport = if (fullBackup) store.backupData() else store.exportData(mimeType == "application/json")
@@ -1996,9 +1996,9 @@ This statement describes the known capabilities and limitations of version 1.0.0
                         .setNegativeButton(tr("Cancel", "Отмена"), null)
                         .setPositiveButton(tr("Restore", "Восстановить")) { _, _ ->
                             try { statusLabel.text = store.restoreBackup(payload); refreshHistory() }
-                            catch (e: Exception) { statusLabel.text = trFormat("Backup rejected: %1$s", "Резервная копия отклонена: %1$s", e.message ?: "invalid data") }
+                            catch (e: Exception) { statusLabel.text = trFormat("Backup rejected: %1\$s", "Резервная копия отклонена: %1\$s", e.message ?: "invalid data") }
                         }.show()
-                } catch (e: Exception) { statusLabel.text = trFormat("Could not read backup: %1$s", "Не удалось прочитать резервную копию: %1$s", e.message ?: "file error") }
+                } catch (e: Exception) { statusLabel.text = trFormat("Could not read backup: %1\$s", "Не удалось прочитать резервную копию: %1\$s", e.message ?: "file error") }
             } else statusLabel.text = tr("Restore cancelled.", "Восстановление отменено.")
         }
         if (requestCode == EXPORT_REQUEST) {
