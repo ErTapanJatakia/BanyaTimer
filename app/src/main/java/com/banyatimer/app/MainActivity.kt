@@ -644,7 +644,7 @@ class MainActivity : Activity() {
                 textSize = 12f
                 isAllCaps = false
                 minWidth = 0
-                minHeight = (52 * resources.displayMetrics.density).toInt()
+                minHeight = (AdaptiveLayoutPolicy.actionTargetMinHeightDp() * resources.displayMetrics.density).toInt()
                 contentDescription = label
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
                 setOnClickListener { activePage = destination; selectPage(destination, pageScrolls, navButtons) }
@@ -907,7 +907,7 @@ class MainActivity : Activity() {
                 }.show()
         })
         content.addView(Switch(this).apply {
-            minHeight = (52 * resources.displayMetrics.density).toInt()
+            minHeight = (AdaptiveLayoutPolicy.actionTargetMinHeightDp() * resources.displayMetrics.density).toInt()
             text = tr("Guided session prompts", "Подсказки по ходу сеанса")
             isChecked = settingsPrefs.getBoolean("guided_mode", false)
             setOnCheckedChangeListener { control, checked ->
@@ -927,7 +927,7 @@ class MainActivity : Activity() {
         content.addView(sectionTitle(tr("Alerts & reminders", "Сигналы и напоминания")))
         val alertPrefs = getSharedPreferences("banyatimer_alerts", MODE_PRIVATE)
         content.addView(Switch(this).apply {
-            minHeight = (52 * resources.displayMetrics.density).toInt()
+            minHeight = (AdaptiveLayoutPolicy.actionTargetMinHeightDp() * resources.displayMetrics.density).toInt()
             text = tr("Background timer notifications", "Уведомления таймера в фоне")
             isChecked = alertPrefs.getBoolean("notifications_enabled", true)
             setOnCheckedChangeListener { control, checked ->
@@ -935,7 +935,7 @@ class MainActivity : Activity() {
                 alertPrefs.edit().putBoolean("notifications_enabled", checked).apply() }
         })
         content.addView(Switch(this).apply {
-            minHeight = (52 * resources.displayMetrics.density).toInt()
+            minHeight = (AdaptiveLayoutPolicy.actionTargetMinHeightDp() * resources.displayMetrics.density).toInt()
             text = tr("Cooling break reminders", "Напоминания об охлаждении")
             isChecked = ReminderPreferencesPolicy.isEnabled(
                 if (alertPrefs.contains("cooling_reminders_enabled")) alertPrefs.getBoolean("cooling_reminders_enabled", true) else null,
@@ -947,7 +947,7 @@ class MainActivity : Activity() {
             }
         })
         content.addView(Switch(this).apply {
-            minHeight = (52 * resources.displayMetrics.density).toInt()
+            minHeight = (AdaptiveLayoutPolicy.actionTargetMinHeightDp() * resources.displayMetrics.density).toInt()
             text = tr("Hydration reminders", "Напоминания о воде")
             isChecked = ReminderPreferencesPolicy.isEnabled(
                 if (alertPrefs.contains("hydration_reminders_enabled")) alertPrefs.getBoolean("hydration_reminders_enabled", true) else null,
@@ -959,7 +959,7 @@ class MainActivity : Activity() {
             }
         })
         content.addView(Switch(this).apply {
-            minHeight = (52 * resources.displayMetrics.density).toInt()
+            minHeight = (AdaptiveLayoutPolicy.actionTargetMinHeightDp() * resources.displayMetrics.density).toInt()
             text = tr("Sound alerts", "Звуковые сигналы")
             isChecked = alertPrefs.getBoolean("audio_enabled", true)
             setOnCheckedChangeListener { control, checked ->
@@ -967,7 +967,7 @@ class MainActivity : Activity() {
                 alertPrefs.edit().putBoolean("audio_enabled", checked).apply() }
         })
         content.addView(Switch(this).apply {
-            minHeight = (52 * resources.displayMetrics.density).toInt()
+            minHeight = (AdaptiveLayoutPolicy.actionTargetMinHeightDp() * resources.displayMetrics.density).toInt()
             text = tr("Vibration alerts", "Вибросигналы")
             isChecked = alertPrefs.getBoolean("vibration_enabled", true)
             setOnCheckedChangeListener { control, checked ->
@@ -975,7 +975,7 @@ class MainActivity : Activity() {
                 alertPrefs.edit().putBoolean("vibration_enabled", checked).apply() }
         })
         content.addView(Switch(this).apply {
-            minHeight = (52 * resources.displayMetrics.density).toInt()
+            minHeight = (AdaptiveLayoutPolicy.actionTargetMinHeightDp() * resources.displayMetrics.density).toInt()
             text = tr("Voice announcements", "Голосовые объявления")
             isChecked = alertPrefs.getBoolean("voice_enabled", false)
             setOnCheckedChangeListener { control, checked ->
@@ -1145,7 +1145,7 @@ class MainActivity : Activity() {
         content = settingsPage.second
         content.addView(sectionTitle(tr("Appearance, language & accessibility", "Внешний вид, язык и доступность")))
         content.addView(Switch(this).apply {
-            minHeight = (52 * resources.displayMetrics.density).toInt()
+            minHeight = (AdaptiveLayoutPolicy.actionTargetMinHeightDp() * resources.displayMetrics.density).toInt()
             text = tr("Use Russian language", "Использовать русский язык")
             isChecked = ru
             setOnCheckedChangeListener { control, checked ->
@@ -1170,7 +1170,7 @@ class MainActivity : Activity() {
         }
         content.addView(themeSpinner)
         content.addView(Switch(this).apply {
-            minHeight = (52 * resources.displayMetrics.density).toInt()
+            minHeight = (AdaptiveLayoutPolicy.actionTargetMinHeightDp() * resources.displayMetrics.density).toInt()
             text = tr("Large countdown display", "Крупный таймер")
             isChecked = settingsPrefs.getBoolean("large_countdown", false)
             setOnCheckedChangeListener { control, checked ->
@@ -1180,7 +1180,7 @@ class MainActivity : Activity() {
             }
         })
         content.addView(Switch(this).apply {
-            minHeight = (52 * resources.displayMetrics.density).toInt()
+            minHeight = (AdaptiveLayoutPolicy.actionTargetMinHeightDp() * resources.displayMetrics.density).toInt()
             text = tr("Haptic feedback for controls", "Тактильный отклик кнопок")
             isChecked = settingsPrefs.getBoolean("haptics_enabled", true)
             setOnCheckedChangeListener { control, checked ->
@@ -1190,7 +1190,7 @@ class MainActivity : Activity() {
         content.addView(sectionTitle(tr("Display & alert controls", "Экран и громкость сигналов")))
         val displayPrefs = getSharedPreferences("banyatimer_display", MODE_PRIVATE)
         content.addView(Switch(this).apply {
-            minHeight = (52 * resources.displayMetrics.density).toInt()
+            minHeight = (AdaptiveLayoutPolicy.actionTargetMinHeightDp() * resources.displayMetrics.density).toInt()
             text = tr("Keep screen awake during a running session", "Не выключать экран во время сеанса")
             isChecked = displayPrefs.getBoolean("keep_awake", true)
             setOnCheckedChangeListener { control, checked ->
@@ -1211,7 +1211,12 @@ class MainActivity : Activity() {
         })
         content = historyPage.second
         content.addView(sectionTitle(tr("Session statistics", "Статистика сеансов")))
-        val analyticsLabel = TextView(this).apply { textSize = 14f; setTextColor(secondaryTextColor) }
+        val analyticsLabel = TextView(this).apply {
+            textSize = 14f
+            setTextColor(secondaryTextColor)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+            if (Build.VERSION.SDK_INT >= 19) accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+        }
         content.addView(analyticsLabel)
         content.addView(actionButton(tr("Refresh statistics", "Обновить статистику")) { analyticsLabel.text = store.analytics(ru) })
         content.addView(sectionTitle(tr("Recent sessions & calendar", "Последние сеансы и календарь")))
@@ -1289,7 +1294,13 @@ class MainActivity : Activity() {
                 .setPositiveButton(tr("Delete", "Удалить")) { _, _ -> store.clearHistory(); refreshHistory(); statusLabel.text = tr("Local session data cleared.", "Локальные данные сеансов удалены.") }.show()
         })
         content.addView(TextView(this).apply { text = tr("Session dates are shown chronologically. Search accepts a date timestamp fragment or round count.", "Даты сеансов показаны в хронологическом порядке. Поиск поддерживает фрагмент временной метки или число заходов."); textSize = 12f; setTextColor(secondaryTextColor) })
-        historyLabel = TextView(this).apply { textSize = 14f; setTextColor(secondaryTextColor); setPadding(4, 4, 4, 20) }
+        historyLabel = TextView(this).apply {
+            textSize = 14f
+            setTextColor(secondaryTextColor)
+            setPadding(4, 4, 4, 20)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+            if (Build.VERSION.SDK_INT >= 19) accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+        }
         content.addView(historyLabel)
     }
 
@@ -1472,7 +1483,7 @@ This statement describes the known capabilities and limitations of version 1.0.0
     private fun actionButton(text: String, action: () -> Unit) = Button(this).apply {
         this.text = text
         textSize = 13f
-        minHeight = (52 * resources.displayMetrics.density).toInt()
+        minHeight = (AdaptiveLayoutPolicy.actionTargetMinHeightDp() * resources.displayMetrics.density).toInt()
         minWidth = 0
         maxLines = 2
         isAllCaps = false
