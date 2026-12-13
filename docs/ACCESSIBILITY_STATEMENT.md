@@ -17,10 +17,10 @@ The current V1 interface provides four primary destinations—Home, History, Env
 
 The app also provides:
 - Buttons, switches, numeric and free-form text inputs, and selection controls use a minimum target height of approximately 52 dp.
-- Text inputs use descriptive localized hints; selection controls and navigation destinations expose localized labels.
+- Text inputs use descriptive localized hints and retain accessible names after entry; selection controls and navigation destinations expose localized labels and selected state.
 - Each primary destination has an accessibility pane title on supported Android versions; the current navigation destination exposes selected/current-section state.
 - Android system font scaling without an app-imposed maximum, responsive content widths, wrapped action rows, and two-row bottom navigation on narrow screens or at large font scales.
-- The countdown text auto-sizes on Android 8.0+ to reduce clipping at larger text settings.
+- The countdown text auto-sizes on Android 8.0+ to reduce clipping at larger text settings; when focused, it exposes the current remaining-time value in the selected app language without announcing every second.
 - Semantic section headings on supported Android versions.
 - Polite accessibility live regions announce meaningful changes to status, calendar results, custom-sequence previews and statistics. Search completion is announced through the shared status region without reading the entire history list; the countdown does not announce every second.
 - Automated contrast regression tests for primary text, secondary text and accent colours in the built-in light, dark and forest themes.
@@ -44,7 +44,7 @@ If you encounter an accessibility barrier, please report the device model, Andro
 
 ## Technical documentation
 
-The engineering checklist, WCAG evaluation map and outstanding device acceptance tasks are maintained in [ACCESSIBILITY_AND_DEVICE_QA.md](ACCESSIBILITY_AND_DEVICE_QA.md).
+The engineering checklist, WCAG evaluation map and outstanding device acceptance tasks are maintained in [ACCESSIBILITY_AND_DEVICE_QA.md](ACCESSIBILITY_AND_DEVICE_QA.md) and the [criterion-level WCAG 2.2 A/AA evidence matrix](WCAG22_AA_EVIDENCE_MATRIX.md).
 
 ---
 
@@ -72,11 +72,11 @@ WCAG разработан для веб-контента. Его принцип�
 
 Также предусмотрены:
 - Кнопки, переключатели, числовые и текстовые поля, а также списки выбора имеют минимальную высоту около 52 dp.
-- Текстовые поля используют локализованные подсказки; списки выбора и навигация имеют понятные подписи и объявляют выбранное состояние.
+- Текстовые поля используют локализованные подсказки и сохраняют доступные имена после ввода; списки выбора и навигация имеют понятные подписи и объявляют выбранное состояние.
 - Основные разделы имеют названия областей доступности на поддерживаемых версиях Android; заголовки размечаются семантически.
 - Системное масштабирование шрифта Android не ограничивается приложением; ширина содержимого адаптируется, строки действий переносятся, а нижняя навигация переходит в два ряда на узких экранах или при крупном шрифте.
-- На Android 8.0 и новее размер цифр таймера автоматически подстраивается, чтобы уменьшить риск обрезки.
-- Изменения статуса, календаря, предварительного просмотра последовательности и статистики объявляются вежливо. Завершение поиска сообщается без чтения всего списка истории; обратный отсчёт не объявляется каждую секунду.
+- На Android 8.0 и новее размер цифр таймера автоматически подстраивается, чтобы уменьшить риск обрезки; при получении фокуса таймер сообщает текущее оставшееся время на выбранном языке без объявления каждую секунду.
+- Изменения статуса, календаря, предварительного просмотра последовательности и статистики объявляются вежливо. Завершение поиска сообщается без чтения всего списка истории; обратный отсчёт не объявляется каждую секунду и сообщает текущее значение при получении фокуса.
 - Автоматические тесты проверяют контрастность основного, вторичного текста и акцентных цветов встроенных тем.
 - Автоматические регрессионные тесты контрастности основного и вторичного текста и акцентных цветов светлой, тёмной и лесной тем.
 - Интерфейс на английском и русском языках.
