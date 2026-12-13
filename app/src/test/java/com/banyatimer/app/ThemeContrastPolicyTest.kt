@@ -1,5 +1,7 @@
 package com.banyatimer.app
 
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -43,5 +45,25 @@ class ThemeContrastPolicyTest {
             ThemeContrastPolicy.contrastRatio(foreground, background) -
                 ThemeContrastPolicy.contrastRatio(background, foreground)
         ) < 0.000001)
+    }
+
+    @Test fun blackAndWhiteProduceMaximumTwentyOneToOneContrast() {
+        assertEquals(21.0, ThemeContrastPolicy.contrastRatio(0xFF000000.toInt(), 0xFFFFFFFF.toInt()), 0.000001)
+    }
+
+    @Test fun normalTextThresholdAcceptsWcagAaBoundaryColour() {
+        assertTrue(ThemeContrastPolicy.meetsNormalText(0xFF767676.toInt(), 0xFFFFFFFF.toInt()))
+    }
+
+    @Test fun normalTextThresholdRejectsColourJustBelowWcagAaBoundary() {
+        assertFalse(ThemeContrastPolicy.meetsNormalText(0xFF777777.toInt(), 0xFFFFFFFF.toInt()))
+    }
+
+    @Test fun largeTextThresholdAcceptsThreeToOneContrast() {
+        assertTrue(ThemeContrastPolicy.meetsLargeText(0xFF949494.toInt(), 0xFFFFFFFF.toInt()))
+    }
+
+    @Test fun largeTextThresholdRejectsContrastBelowThreeToOne() {
+        assertFalse(ThemeContrastPolicy.meetsLargeText(0xFF959595.toInt(), 0xFFFFFFFF.toInt()))
     }
 }
