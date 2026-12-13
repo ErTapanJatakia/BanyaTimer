@@ -1375,11 +1375,47 @@ class MainActivity : Activity() {
                 if (settingsPrefs.getBoolean("haptics_enabled", true)) control.performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK)
                 displayPrefs.edit().putBoolean("keep_awake", checked).apply(); updateKeepScreenOn() }
         })
+        val alertVolumePrefs = getSharedPreferences("banyatimer_alerts", MODE_PRIVATE)
+        val alertVolumeLabel = TextView(this).apply {
+            setTextColor(primaryTextColor)
+            textSize = 14f
+            contentDescription = tr("BanyaTimer alert volume", "Громкость сигналов BanyaTimer")
+        }
+        fun renderAlertVolume(value: Int) {
+            val safe = AlertVolumePolicy.normalize(value)
+            alertVolumeLabel.text = tr("BanyaTimer alert volume: $safe%", "Громкость сигналов BanyaTimer: $safe%")
+        }
+        val alertVolumeSlider = android.widget.SeekBar(this).apply {
+            max = 100
+            progress = AlertVolumePolicy.normalize(alertVolumePrefs.getInt("volume_percent", AlertVolumePolicy.DEFAULT_PERCENT))
+            contentDescription = tr("Independent BanyaTimer alert volume", "Независимая громкость сигналов BanyaTimer")
+            setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(seekBar: android.widget.SeekBar?, progress: Int, fromUser: Boolean) {
+                    alertVolumePrefs.edit().putInt("volume_percent", AlertVolumePolicy.normalize(progress)).apply()
+                    renderAlertVolume(progress)
+                }
+                override fun onStartTrackingTouch(seekBar: android.widget.SeekBar?) = Unit
+                override fun onStopTrackingTouch(seekBar: android.widget.SeekBar?) {
+                    if (settingsPrefs.getBoolean("haptics_enabled", true)) seekBar?.performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK)
+                }
+            })
+        }
+        renderAlertVolume(alertVolumeSlider.progress)
+        content.addView(alertVolumeLabel)
+        content.addView(alertVolumeSlider, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        content.addView(actionButton(tr("Test alert volume", "Проверить громкость сигнала")) {
+            val uri = alertVolumePrefs.getString("custom_sound_uri", null)?.let { runCatching { android.net.Uri.parse(it) }.getOrNull() }
+            TimerAlertAudio.play(this, uri, alertVolumePrefs.getInt("volume_percent", AlertVolumePolicy.DEFAULT_PERCENT))
+        })
         content.addView(actionButton(tr("Open Android sound settings", "Открыть настройки звука Android")) {
             try { startActivity(Intent(android.provider.Settings.ACTION_SOUND_SETTINGS)) }
-            catch (_: Exception) { statusLabel.text = tr("Open device Settings to adjust notification volume.", "Откройте настройки устройства, чтобы изменить громкость уведомлений.") }
+            catch (_: Exception) { statusLabel.text = tr("Open device Settings to adjust system volume.", "Откройте настройки устройства, чтобы изменить системную громкость.") }
         })
-        content.addView(TextView(this).apply { text = tr("Android controls notification volume globally. BanyaTimer does not change device volume automatically.", "Android управляет общей громкостью уведомлений. BanyaTimer не меняет громкость устройства автоматически."); textSize = 12f; setTextColor(secondaryTextColor) })
+        content.addView(TextView(this).apply {
+            text = tr("This slider adjusts BanyaTimer's own alert and voice output. Android's system volume, hardware mute and Do Not Disturb can still limit or silence playback.", "Этот ползунок регулирует собственную громкость сигналов и голосовых объявлений BanyaTimer. Системная громкость Android, аппаратное отключение звука и режим «Не беспокоить» по-прежнему могут ограничивать или отключать воспроизведение.")
+            textSize = 12f
+            setTextColor(secondaryTextColor)
+        })
         content.addView(actionButton(tr("Device compatibility report", "Отчёт о совместимости устройства")) { showInfo(tr("Device compatibility", "Совместимость устройства"), DeviceDiagnostics.buildReport(this)) })
         content.addView(actionButton(tr("How does BanyaTimer process your Data?", "Как БаняТаймер обрабатывает ваши данные?")) {
             showInfo(tr("How does BanyaTimer process your Data?", "Как БаняТаймер обрабатывает ваши данные?"), privacyNoticeText())
