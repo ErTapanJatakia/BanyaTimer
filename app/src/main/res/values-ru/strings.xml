@@ -11,4 +11,5 @@
     <string name="rest_phase_short">Отдых</string>
     <string name="widget_countdown_placeholder">--:--</string>
     <string name="widget_name">БаняТаймер</string><string name="widget_heat">Парная</string><string name="widget_rest">Отдых</string><string name="widget_ready">Готово к запуску</string><string name="widget_paused">Пауза</string><string name="widget_complete">Сеанс завершён</string><string name="widget_round">Заход %1$d из %2$d</string><string name="widget_phase">Этап %1$d из %2$d</string><string name="widget_start">Старт / Продолжить</string><string name="widget_pause">Пауза</string><string name="widget_open">Открыть приложение</string>
+    <string name="timer_phase_status">%1$s · %2$s %3$s/%4$s</string>
 </resources>
