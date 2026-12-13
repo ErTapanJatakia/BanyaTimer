@@ -140,6 +140,8 @@ object TimerAlerts {
             .setStyle(Notification.BigTextStyle().bigText(body))
             .setContentIntent(open)
             .setAutoCancel(true)
+            // Keep timer alerts eligible for Android's normal companion/wearable notification routing.
+            .setLocalOnly(!NotificationDeliveryPolicy.shouldForwardToCompanionDevices(localOnly = false))
             .setCategory(Notification.CATEGORY_ALARM)
             .setPriority(Notification.PRIORITY_HIGH)
             .build()
