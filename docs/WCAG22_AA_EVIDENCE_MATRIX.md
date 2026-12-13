@@ -18,7 +18,7 @@ A WCAG 2.2 Level AA claim requires all applicable Level A and Level AA criteria 
 
 ## Level A criteria (31)
 
-| Criterion | Requirement | Current engineering evidence / disposition | Owner physical verification |
+| Criterion | Requirement | Current engineering evidence / disposition | Owner physical verification / evidence |
 |---|---|---|---|
 | 1.1.1 Non-text Content | Text alternatives for meaningful non-text content and controls. | **Code evidence:** app logo and WCAG reference artwork have localized descriptions; controls use visible/localized names. | Confirm TalkBack does not redundantly announce decorative content and that all meaningful images have useful names. |
 | 1.2.1 Audio-only and Video-only (Prerecorded) | Alternatives for prerecorded audio-only/video-only media. | **Candidate N/A:** app contains no prerecorded audio or video content. Timer alert sounds are notifications, not media content. | Confirm no media content has been added in the release build. |
@@ -93,7 +93,7 @@ A WCAG 2.2 Level AA claim requires all applicable Level A and Level AA criteria 
 
 Use `docs/ACCESSIBILITY_AND_DEVICE_QA.md` for the concise physical test sequence. Record, at minimum: device model, Android version, screen size/orientation, system font/display scale, app language, theme, assistive technology/version, criterion(s) exercised, pass/fail/N/A, and reproducible issue details.
 
-**Current disposition:** engineering foundations and automated regression coverage are implemented; several criteria have code evidence, several are candidate N/A, and physical/assistive-technology criteria remain open. Do not mark BT-072 complete or claim WCAG 2.2 AA conformance until the owner has reviewed the applicability decisions, completed the required device checks and recorded the final criterion-level results.
+**Owner-reported acceptance update (13 December 2026):** the owner confirms that all physical-device acceptance and accessibility tests performed from their end passed. BT-071 and BT-072 are closed. This owner acceptance closes the physical QA workstream; it does not claim universal testing across every Android/OEM configuration. The criterion-level table remains the audit-traceability record: retain applicable/N/A decisions and the supporting code/automated/physical evidence. Any formal WCAG 2.2 AA conformance statement should be based on that criterion-level record, not inferred solely from a general test-completion confirmation.
 
 ## Normative references
 
