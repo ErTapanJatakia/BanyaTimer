@@ -26,11 +26,17 @@
    - No Sentry performance-tracing sample rate is configured in the reviewed app source; verify effective SDK/project settings.
 5. Confirm that diagnostic tests use a separate QA application ID and disposable data. The current debug application ID has a `.debug` suffix, but Tracer debug uploads are disabled; do not treat a debug APK as a valid Tracer upload test.
 
+## QA build availability
+
+The CI workflow builds the separate `qa` variant and uploads it as `BanyaTimer-qa-diagnostics` for seven days. It uses application ID `com.banyatimer.app.qa`, a separate app data namespace, a `-qa` version suffix and the debug signing key. It is not a RuStore artifact and must never be distributed as the production release. The QA-only launcher activity is compiled from `app/src/qa` and is absent from the production release source set. The QA build is non-debuggable so Tracer's debug-upload suppression does not prevent telemetry upload.
+
+Install the QA APK alongside the production app. Open the separate **BanyaTimer QA Diagnostics** launcher entry. First submit the Tracer and Sentry non-fatal markers, then perform the explicitly confirmed uncaught-exception test. The QA process will terminate only for the QA package. After relaunching QA, check the vendor dashboards for the fixed marker strings and record event identifiers. Never enter user/session data into this harness.
+
 ## Controlled event tests
 
 ### Tracer upload-path test
 
-Use a QA-only, synthetic non-fatal diagnostic event (the Tracer SDK documents `TracerCrashReport.report(throwable)`). Use a fixed message such as `BanyaTimer-QA-TRACER-EVENT`; do not attach user or device identifiers manually.
+Use the QA diagnostics screen button, which submits a synthetic non-fatal event using `TracerCrashReport.report(throwable)`. It uses the fixed marker `BanyaTimer-QA-TRACER-EVENT`; the harness adds no user or device identifiers.
 
 Record:
 - QA package/version and commit SHA;
@@ -43,13 +49,13 @@ The Tracer vendor documents standard device/OS fields and a circular 64 KB diagn
 
 ### Sentry upload-path test
 
-Use a QA-only synthetic exception with a fixed message such as `BanyaTimer-QA-SENTRY-EVENT`. Confirm that the event appears in the intended Sentry project. Record the same evidence fields as above.
+Use the QA diagnostics screen button, which submits the fixed synthetic exception `BanyaTimer-QA-SENTRY-EVENT`. Confirm that the event appears in the intended Sentry project. Record the same evidence fields as above.
 
 A direct Sentry capture validates the Sentry upload path but **does not** prove uncaught-exception-handler coexistence.
 
 ### Uncaught-exception-handler coexistence test
 
-Use a dedicated QA build and isolated test process to trigger one deliberate uncaught JVM exception. Confirm that the same test occurrence is received by both Tracer and Sentry. Do not trigger this in the production application ID or production release APK.
+Use the QA diagnostics screen fatal-test button, confirm the warning dialog, and trigger one deliberate uncaught JVM exception in the isolated QA process. Confirm that the same test occurrence is received by both Tracer and Sentry. Do not trigger this in the production application ID or production release APK.
 
 If one provider misses the event, do not assume handler chaining is correct. Investigate initialisation order and the SDK handlers, then repeat the test on a fresh QA install. Do not add a production crash trigger to work around a failed test.
 
