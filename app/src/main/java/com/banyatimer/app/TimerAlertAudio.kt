@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Plays app-owned alert audio with an app-level gain control.
@@ -27,29 +28,30 @@ internal object TimerAlertAudio {
         }
 
         val completed = AtomicBoolean(false)
+        val activePlayer = AtomicReference<MediaPlayer?>(null)
         val handler = Handler(Looper.getMainLooper())
-        val timeout = Runnable { finishOnce(completed, onComplete) }
-        handler.postDelayed(timeout, MAX_PLAYBACK_MS)
-
+        fun release(player: MediaPlayer) {
+            runCatching { player.setOnCompletionListener(null) }
+            runCatching { player.setOnErrorListener(null) }
+            runCatching { player.setOnPreparedListener(null) }
+            runCatching { player.release() }
+        }
         fun finish() {
             if (completed.compareAndSet(false, true)) {
-                handler.removeCallbacks(timeout)
+                handler.removeCallbacksAndMessages(null)
+                activePlayer.getAndSet(null)?.let { release(it) }
                 runCatching { onComplete() }
             }
         }
+        handler.postDelayed({ finish() }, MAX_PLAYBACK_MS)
 
         fun start(uri: Uri?, mayFallback: Boolean) {
             if (completed.get()) return
             val player = MediaPlayer()
-            fun release() {
-                runCatching { player.setOnCompletionListener(null) }
-                runCatching { player.setOnErrorListener(null) }
-                runCatching { player.setOnPreparedListener(null) }
-                runCatching { player.release() }
-            }
+            activePlayer.set(player)
             fun fallbackOrFinish() {
-                release()
-                if (mayFallback) {
+                if (activePlayer.compareAndSet(player, null)) release(player)
+                if (mayFallback && !completed.get()) {
                     val fallback = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
                     if (fallback != null && fallback != uri) start(fallback, false) else finish()
                 } else {
@@ -70,7 +72,7 @@ internal object TimerAlertAudio {
                 }
                 player.setDataSource(context.applicationContext, uri)
                 player.setOnCompletionListener {
-                    release()
+                    if (activePlayer.compareAndSet(player, null)) release(player)
                     finish()
                 }
                 player.setOnErrorListener { _, _, _ ->
@@ -81,7 +83,7 @@ internal object TimerAlertAudio {
                     if (!completed.get()) {
                         runCatching { prepared.start() }.onFailure { fallbackOrFinish() }
                     } else {
-                        release()
+                        if (activePlayer.compareAndSet(player, null)) release(player)
                     }
                 }
                 player.prepareAsync()
@@ -91,10 +93,6 @@ internal object TimerAlertAudio {
         }
 
         start(selectedUri ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION), selectedUri != null)
-    }
-
-    private fun finishOnce(completed: AtomicBoolean, onComplete: () -> Unit) {
-        if (completed.compareAndSet(false, true)) runCatching { onComplete() }
     }
 
     private const val MAX_PLAYBACK_MS = 7_500L
