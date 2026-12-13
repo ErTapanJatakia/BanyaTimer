@@ -21,46 +21,51 @@ internal class SecureLocalStorage(
     private val keyAlias: String = DEFAULT_ALIAS
 ) {
     fun readString(key: String): String? =
-        preferences.getString(key, null)?.let(::decryptValue)
+        preferences.getString(key, null)?.let { decryptValue(it, "preferences:$key") }
 
     fun writeString(key: String, value: String) {
-        check(preferences.edit().putString(key, encryptValue(value)).commit()) {
+        check(preferences.edit().putString(key, encryptValue(value, "preferences:$key")).commit()) {
             "Could not persist encrypted local data."
         }
     }
 
     /** Encrypts a value for storage in another app-private data store, such as SQLite. */
-    fun encryptValue(value: String): String {
+    fun encryptValue(value: String, context: String = DEFAULT_VALUE_CONTEXT): String {
         val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(Cipher.ENCRYPT_MODE, secretKey())
+        cipher.updateAAD(associatedData(context))
         val encrypted = SecureCiphertextEnvelope.pack(
             cipher.iv,
             cipher.doFinal(value.toByteArray(StandardCharsets.UTF_8))
         )
-        return VALUE_PREFIX + Base64.encodeToString(encrypted, Base64.NO_WRAP)
+        return VALUE_PREFIX_V2 + Base64.encodeToString(encrypted, Base64.NO_WRAP)
     }
 
     /** Decrypts values produced by [encryptValue]; authentication failures are never ignored. */
-    fun decryptValue(value: String): String {
-        require(value.startsWith(VALUE_PREFIX)) { "Value is not encrypted with this storage format." }
+    fun decryptValue(value: String, context: String = DEFAULT_VALUE_CONTEXT): String {
+        val usesV2 = value.startsWith(VALUE_PREFIX_V2)
+        require(usesV2 || value.startsWith(VALUE_PREFIX_V1)) { "Value is not encrypted with this storage format." }
         return try {
-            val bytes = Base64.decode(value.removePrefix(VALUE_PREFIX), Base64.NO_WRAP)
+            val prefix = if (usesV2) VALUE_PREFIX_V2 else VALUE_PREFIX_V1
+            val bytes = Base64.decode(value.removePrefix(prefix), Base64.NO_WRAP)
             val (iv, ciphertextAndTag) = SecureCiphertextEnvelope.unpack(bytes)
             val cipher = Cipher.getInstance(TRANSFORMATION)
             cipher.init(Cipher.DECRYPT_MODE, secretKey(), GCMParameterSpec(TAG_LENGTH_BITS, iv))
+            if (usesV2) cipher.updateAAD(associatedData(context))
             cipher.doFinal(ciphertextAndTag).toString(StandardCharsets.UTF_8)
         } catch (error: Exception) {
             throw IllegalStateException("Secure local data could not be decrypted. It has been preserved; no data was overwritten.", error)
         }
     }
 
-    fun isEncryptedValue(value: String): Boolean = value.startsWith(VALUE_PREFIX)
+    fun isEncryptedValue(value: String): Boolean =
+        value.startsWith(VALUE_PREFIX_V1) || value.startsWith(VALUE_PREFIX_V2)
 
     fun remove(key: String) {
         check(preferences.edit().remove(key).commit()) { "Could not remove encrypted local data." }
     }
 
-    private fun secretKey(): SecretKey {
+    private fun associatedData(context: String): ByteArray =\n        "banyatimer|$keyAlias|$context".toByteArray(StandardCharsets.UTF_8)\n\n    private fun secretKey(): SecretKey {
         val store = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
         (store.getKey(keyAlias, null) as? SecretKey)?.let { return it }
         val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEYSTORE)
@@ -77,7 +82,7 @@ internal class SecureLocalStorage(
 
     companion object {
         private const val DEFAULT_ALIAS = "banyatimer.local.preferences.v1"
-        private const val VALUE_PREFIX = "enc:v1:"
+        private const val VALUE_PREFIX_V1 = "enc:v1:"\n        private const val VALUE_PREFIX_V2 = "enc:v2:"\n        private const val DEFAULT_VALUE_CONTEXT = "banyatimer.local.value.v2"
         private const val ANDROID_KEYSTORE = "AndroidKeyStore"
         private const val TRANSFORMATION = "AES/GCM/NoPadding"
         private const val TAG_LENGTH_BITS = 128
