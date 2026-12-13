@@ -708,7 +708,7 @@ class MainActivity : Activity() {
                     android.util.TypedValue.COMPLEX_UNIT_SP
                 )
             }
-            contentDescription = AccessibilitySemanticsPolicy.countdownContentDescription(text.toString(), ru)
+            contentDescription = tr("Session countdown", "Обратный отсчёт сеанса")
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
             if (Build.VERSION.SDK_INT >= 19) accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_NONE
         }
