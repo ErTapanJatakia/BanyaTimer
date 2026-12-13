@@ -7,7 +7,7 @@
 
 ## Conformance status
 
-BanyaTimer is being improved toward WCAG 2.2 Level AA. Full conformance has **not yet been established** through an independent audit or completed physical-device and assistive-technology testing. The app should therefore be regarded as **partially conformant** while the outstanding checks listed below remain open.
+The app owner is conducting a self-assessment against WCAG 2.2 Level AA, using the applicable criteria for the native Android interface. The evaluation and supporting evidence are still in progress. A conformance claim will be made only after the app owner completes and records the assessment across applicable criteria and supported Android/device configurations. Until then, this statement does not claim conformance or certification.
 
 WCAG is a web-content standard. Its principles and applicable success criteria are used here as the target for evaluating the native Android user interface; this statement does not claim certification or formal legal compliance.
 
