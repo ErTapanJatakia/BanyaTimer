@@ -66,7 +66,7 @@ internal class SecureLocalStorage(
     }
 
     private fun associatedData(context: String): ByteArray =
-        "banyatimer|$keyAlias|$context".toByteArray(StandardCharsets.UTF_8)
+        SecureCiphertextEnvelope.associatedData(keyAlias, context)
 
     private fun secretKey(): SecretKey {
         val store = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
