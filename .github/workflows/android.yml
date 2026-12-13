@@ -49,6 +49,16 @@ jobs:
             echo "- Advisory only: this check is deliberately non-blocking and cannot prevent builds, pull requests, or releases."
             echo "- Review lint findings as engineering feedback; this scan is not a WCAG 2.2 AA conformance assessment."
           } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload advisory Android lint reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: BanyaTimer-accessibility-lint-report
+          path: |
+            app/build/reports/lint-results-debug.html
+            app/build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt
+          if-no-files-found: warn
+          retention-days: 7
       - name: Decode release keystore
         if: github.event_name != 'pull_request'
         env:
