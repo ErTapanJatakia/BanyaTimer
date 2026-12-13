@@ -1381,8 +1381,8 @@ class MainActivity : Activity() {
         })
         content.addView(TextView(this).apply { text = tr("Android controls notification volume globally. BanyaTimer does not change device volume automatically.", "Android управляет общей громкостью уведомлений. BanyaTimer не меняет громкость устройства автоматически."); textSize = 12f; setTextColor(secondaryTextColor) })
         content.addView(actionButton(tr("Device compatibility report", "Отчёт о совместимости устройства")) { showInfo(tr("Device compatibility", "Совместимость устройства"), DeviceDiagnostics.buildReport(this)) })
-        content.addView(actionButton(tr("How does BanyaTimer process your data?", "Как БаняТаймер обрабатывает ваши данные?")) {
-            showInfo(tr("How does BanyaTimer process your data?", "Как БаняТаймер обрабатывает ваши данные?"), privacyNoticeText())
+        content.addView(actionButton(tr("How does BanyaTimer process your Data?", "Как БаняТаймер обрабатывает ваши данные?")) {
+            showInfo(tr("How does BanyaTimer process your Data?", "Как БаняТаймер обрабатывает ваши данные?"), privacyNoticeText())
         })
         content.addView(ImageView(this).apply {
             setImageResource(R.drawable.wcag_22_aa_gold)
@@ -1532,49 +1532,64 @@ class MainActivity : Activity() {
 
     private fun privacyNoticeText(): String = if (ru) """
 Как БаняТаймер обрабатывает ваши данные?
-Версия приложения: 1.0.0 · Последняя проверка: 12 декабря 2026 г.
+Версия приложения: 1.0.0 · Последняя проверка: 13 декабря 2026 г.
 
 Кратко
-БаняТаймер работает офлайн, не требует учётной записи и не содержит рекламы, аналитики или поведенческого отслеживания. Приложение не запрашивает разрешение на доступ в Интернет и не отправляет ваши записи владельцу приложения или удалённому серверу.
+БаняТаймер работает офлайн и не требует учётной записи. Приложение не содержит рекламы, SDK аналитики или поведенческого отслеживания, не запрашивает разрешение на доступ в Интернет и не отправляет ваши записи владельцу приложения или на удалённый сервер.
 
-Что может храниться на устройстве
-• Настройки таймера, язык, тема, параметры уведомлений и отображения.
+Информация, которая может храниться на устройстве
+• Настройки таймера, выбранный язык, тема, параметры уведомлений и отображения.
 • Профили сеансов, пользовательские последовательности этапов и состояние активного таймера.
 • Даты завершённых сеансов, число заходов и события этапов.
-• Заметки, записи температуры, влажности и использования веника.
-• Локальные диагностические сведения о версии приложения, экране, уведомлениях и ограничениях фоновой работы.
+• Заметки, записи температуры и влажности, а также сведения об использовании веника.
+• Локальные диагностические сведения о версии приложения, характеристиках экрана, состоянии уведомлений и ограничениях фоновой работы.
 
-Где и как хранятся данные
-История сеансов, наблюдения и события этапов хранятся в локальной базе SQLite в закрытом хранилище приложения. Общие настройки находятся в закрытых настройках Android. Состояние таймера, профили, пользовательские последовательности и текстовые значения наблюдений защищаются AES-256-GCM с ключами Android Keystore. Метаданные наблюдений, временные метки, записи завершённых сеансов, события этапов и общие настройки не шифруются отдельным ключом приложения; они полагаются на изоляцию Android для приложения. Это не сквозное шифрование.
+Локальное хранение и защита
+История сеансов, наблюдения и события этапов хранятся в локальной базе SQLite в закрытом хранилище приложения. Общие настройки находятся в закрытых настройках Android. Состояние таймера, сохранённые профили, пользовательские последовательности и введённые значения наблюдений защищаются AES-256-GCM с использованием ключей Android Keystore. Метаданные наблюдений, временные метки, записи завершённых сеансов, события этапов и общие настройки не шифруются отдельным ключом приложения и полагаются на изоляцию Android для приложения. Это не сквозное шифрование.
 
 Разрешения и функции устройства
 • Уведомления — необязательные локальные сигналы таймера и напоминания.
-• Вибрация — тактильная обратная связь и сигналы, если включены.
-• Bluetooth — разрешения запрашиваются только при запуске пользователем поиска совместимого внешнего термометра. На Android 6–11 системное разрешение местоположения может требоваться платформой для BLE-сканирования; приложение не использует его для определения или сохранения местоположения.
-• Встроенный датчик температуры воздуха — используется только при наличии соответствующего датчика; разрешение не требуется. Температура батареи/процессора не используется как температура помещения.
-• Перезагрузка устройства — локальный сигнал восстанавливается после перезагрузки.
-• Голосовые объявления — короткий текст передаётся выбранному системному движку Android Text-to-Speech; поведение сети зависит от этого движка и его настроек.
+• Вибрация — тактильная обратная связь и сигналы, если они включены.
+• Bluetooth — разрешения запрашиваются только при запуске вами поиска совместимого внешнего термометра. На Android 6–11 платформа может требовать разрешение местоположения для BLE-сканирования; приложение не использует его для определения или сохранения вашего местоположения.
+• Встроенный датчик температуры воздуха используется только при наличии соответствующего датчика на устройстве; разрешение не требуется. Температура батареи или процессора не используется как температура помещения.
+• После перезагрузки устройства локальный сигнал таймера восстанавливается.
+• Голосовые объявления передают короткий текст этапа и захода выбранному системному движку Android Text-to-Speech. Сетевое поведение этого движка зависит от его собственной реализации и настроек.
 
-Резервные копии, экспорт и удаление
-Экспорт CSV/JSON и резервное копирование выполняются только по вашему действию через системный выбор файлов. После сохранения или передачи файл находится вне контроля приложения. Восстановление заменяет текущие записи после подтверждения и проверки данных. Историю, отдельный сеанс и связанные записи можно удалить в приложении. Экспортированные файлы удаляются вами отдельно. Очистка данных приложения или удаление приложения удаляет его локальные данные.
+Копирование, экспорт, резервное копирование и удаление
+Экспорт CSV/JSON и резервное копирование выполняются только по вашему действию через системный выбор файлов Android. После сохранения или передачи экспортированный файл находится вне контроля приложения. Восстановление заменяет текущие записи только после подтверждения и проверки данных. Вы можете удалить всю историю сеансов, отдельный сеанс и связанные с ним записи в приложении. Экспортированные файлы необходимо удалять отдельно. Очистка данных приложения или его удаление удаляет локальные данные приложения.
 
-Хранение и контакт
-Данные остаются на устройстве до удаления пользователем, очистки данных приложения или его удаления. По вопросам конфиденциальности используйте контактный канал, опубликованный в официальной карточке приложения.
+Срок хранения и контакт
+Записи остаются на вашем устройстве до тех пор, пока вы не удалите их, не очистите данные приложения или не удалите приложение.
+
+Разработчик и поддержка
+Имя: Er. Tapan Jatakia (C. Eng.)
+Электронная почта (Россия): ertapanjatakia@yandex.com
+Электронная почта (другие регионы): tapan_ditu_17.20@outlook.com
+Телефон: +91 9664332984
+Веб-сайт: https://linktr.ee/ertapanjatakia
+
+Контакт по вопросам конфиденциальности
+Ответственный за вопросы конфиденциальности: Er. Tapan Jatakia (C. Eng.)
+Электронная почта: cyber.litigation.advisor@gmail.com
+Телефон: +91 9664332984
+Веб-сайт: https://linktr.ee/ertapanjatakia
+
+По вопросам обработки данных или настоящего уведомления свяжитесь с ответственным за вопросы конфиденциальности.
 """ .trimIndent() else """
-How does BanyaTimer process your data?
-App version: 1.0.0 · Last reviewed: 12 December 2026
+How does BanyaTimer process your Data?
+App version: 1.0.0 · Last reviewed: 13 December 2026
 
 In brief
-BanyaTimer works offline, requires no account, and contains no advertising, analytics SDK or behavioural tracking. The app does not request Internet permission and does not send your records to the app owner or a remote server.
+BanyaTimer works offline and does not require an account. The app contains no advertising, analytics SDK or behavioural tracking, does not request Internet permission, and does not send your records to the app owner or a remote server.
 
-What may be stored on your device
-• Timer settings, language, theme, notification and display preferences.
+Information that may be stored on your device
+• Timer settings, selected language, theme, notification and display preferences.
 • Session profiles, custom phase sequences and active-timer state.
 • Completed-session dates, round counts and phase events.
 • Notes, temperature and humidity observations, and venik-use entries.
 • Local compatibility diagnostics such as app version, display characteristics, notification state and background-delivery restrictions.
 
-Where data is stored and how it is protected
+Local storage and protection
 Session history, observations and phase events are stored in a local SQLite database in the app-private sandbox. General preferences are held in Android app-private preferences. Active timer state, saved profiles, custom sequences and user-entered observation values are protected with AES-256-GCM using keys held by Android Keystore. Observation metadata, timestamps, completed-session records, phase events and general preferences are not separately encrypted with an app-managed key; they rely on Android's app sandbox. This is not end-to-end encryption.
 
 Permissions and device features
@@ -1582,66 +1597,105 @@ Permissions and device features
 • Vibration is used for enabled tactile feedback and alerts.
 • Bluetooth permissions are requested only when you start a search for a compatible external thermometer. On Android 6–11, the platform may require location permission for BLE scanning; the app does not use that permission to determine or store your location.
 • A built-in ambient-temperature sensor is used only when the device exposes one; no permission is required. Battery/CPU temperature is never treated as room temperature.
-• A local alarm is re-armed after device reboot.
-• Voice announcements send short phase/round text to the Android Text-to-Speech engine selected on your device; that engine's network behaviour depends on its own implementation and settings.
+• A local timer alarm is re-armed after device reboot.
+• Voice announcements send short phase and round text to the Android Text-to-Speech engine selected on your device; that engine's network behaviour depends on its own implementation and settings.
 
-Backups, exports and deletion
+Copying, exports, backups and deletion
 CSV/JSON export and backup happen only when you choose them through Android's document picker. Once saved or shared, exported files are outside the app's control. Restore replaces current records only after confirmation and validation. You can delete all session history or an individual session and its linked records in the app. Exported files must be deleted separately. Clearing app data or uninstalling the app removes its local app data.
 
 Retention and contact
-Records remain on your device until you delete them, clear app data or uninstall the app. For privacy questions, use the contact channel published with the official app listing.
-""".trimIndent()
+Records remain on your device until you delete them, clear app data or uninstall the app.
 
+Developer and support
+Name: Er. Tapan Jatakia (C. Eng.)
+Email (Russia): ertapanjatakia@yandex.com
+Email (other regions): tapan_ditu_17.20@outlook.com
+Phone: +91 9664332984
+Website: https://linktr.ee/ertapanjatakia
+
+Privacy contact
+Privacy contact: Er. Tapan Jatakia (C. Eng.)
+Email: cyber.litigation.advisor@gmail.com
+Phone: +91 9664332984
+Website: https://linktr.ee/ertapanjatakia
+
+For questions about data handling or this notice, contact the privacy contact above.
+""".trimIndent()
     private fun accessibilityStatementText(): String = if (ru) """
 Заявление о доступности
 Приложение: БаняТаймер для Android · Версия 1.0.0
-Стандарт: Руководство по доступности веб-контента WCAG 2.2, уровень AA
+Стандарт оценки: Руководство по доступности веб-контента WCAG 2.2, уровень AA
 Дата заявления: 13 декабря 2026 г.
 
-Статус соответствия
-Владелец приложения проводит самостоятельную оценку соответствия WCAG 2.2 AA. Заявление о соответствии будет сделано только после завершения и документирования оценки применимых критериев на поддерживаемых версиях Android и конфигурациях устройств. До этого момента настоящее заявление не подтверждает соответствие или сертификацию.
+Наше обязательство
+Мы стремимся сделать БаняТаймер удобным для людей с различными потребностями в доступности. Доступность является постоянной частью проектирования, разработки и тестирования. WCAG 2.2 уровня AA используется как ориентир для проектирования и оценки. Изображение стандарта является справочным знаком и не означает, что W3C или WAI проверили, одобрили или сертифицировали приложение.
 
-Что уже реализовано
-• Четыре основных раздела с нижней навигацией: Главная, История, Условия и Настройки.
-• Кнопки, переключатели, числовые и текстовые поля, а также списки выбора имеют минимальную высоту около 52 dp; масштабирование текста Android не отключается.
-• Текстовые поля имеют локализованные подсказки и сохраняют доступные имена после ввода; списки выбора и навигация объявляют понятные подписи и выбранное состояние.
-• Основные разделы имеют названия областей доступности на поддерживаемых версиях Android; заголовки разделов размечаются семантически.
-• Обновления статуса, календаря, предварительного просмотра последовательности и статистики объявляются вежливо; завершение поиска сообщается через общую область статуса без чтения всего списка истории; при получении фокуса таймер сообщает текущее оставшееся время, но не объявляет каждую секунду.
-• Основной, вторичный текст и акцентные цвета встроенных тем проверяются автоматическими тестами контрастности.
+Статус оценки соответствия
+Владелец приложения проводит физическую проверку на устройствах и самостоятельную оценку применимых критериев WCAG 2.2 AA. Результаты фиксируются по мере проверки. Заявление о соответствии будет опубликовано только после завершения оценки и документирования результатов для поддерживаемых конфигураций Android и устройств. До этого момента настоящее заявление описывает текущие меры и процесс оценки, но не заявляет о завершённом соответствии или сертификации.
 
-Известные ограничения и проверки
-Проверка TalkBack, порядка фокуса, видимости фокуса, крупного системного шрифта, альбомной ориентации, планшетов, виджета и плитки быстрых настроек на физических устройствах ещё не завершена. Автоматические тесты контрастности не заменяют ручную проверку. Некоторые системные элементы (выбор файлов, Bluetooth, уведомления и синтез речи) зависят от версии Android и производителя устройства.
+Реализованные меры доступности
+• Четыре постоянных основных раздела: Главная, История, Условия и Настройки; навигация расположена внутри приложения отдельно от системной навигации Android.
+• Кнопки, переключатели, числовые и текстовые поля, а также элементы выбора имеют минимальную высоту около 52 dp; масштабирование системного текста Android не отключается.
+• Поля ввода имеют локализованные подсказки и сохраняют доступные имена после ввода; элементы выбора и навигация предоставляют понятные подписи и объявляют выбранное состояние.
+• Основные разделы имеют названия областей доступности на поддерживаемых версиях Android; заголовки разделов размечены семантически.
+• Обновления статуса, результаты календаря, предварительный просмотр пользовательских последовательностей и статистика используют ненавязчивые объявления. Завершение поиска объявляется без чтения всего списка истории. При получении фокуса таймер сообщает текущее оставшееся время, не объявляя каждую секунду.
+• Автоматические регрессионные тесты контрастности охватывают основной и вторичный текст, а также акцентные цвета встроенных тем.
 
-Обратная связь
-Если вы столкнулись с барьером доступности, сообщите модель устройства, версию Android, язык, используемую функцию и шаги воспроизведения через контактный канал в официальной карточке приложения. Мы используем эти сведения для исправления проблем.
+Тестирование и текущая проверка
+Физическая проверка TalkBack, порядка и видимости фокуса, крупного системного текста, альбомной ориентации, планшетных макетов, виджета и плитки быстрых настроек проводится в рамках оценки владельцем приложения. Автоматические тесты контрастности дополняют, но не заменяют практическую проверку. Поведение системных элементов — выбора файлов, Bluetooth, уведомлений и синтеза речи — может различаться в зависимости от версии Android и производителя устройства.
 
-Это заявление описывает известные возможности и ограничения версии 1.0.0; оно не является сертификатом соответствия WCAG.
+Известные ограничения
+Системные интерфейсы Android и сторонние приложения, открываемые для выбора файлов, передачи данных или синтеза речи, контролируются соответствующими платформами и поставщиками. Поведение вспомогательных технологий может различаться в зависимости от версии Android, устройства и используемой функции доступности.
+
+Сообщить о барьере доступности
+Пожалуйста, укажите затронутый экран или элемент, шаги воспроизведения, ожидаемый и фактический результат, модель устройства, версию Android, язык и используемую вспомогательную технологию. Не включайте конфиденциальные персональные данные.
+
+Контакт по вопросам доступности
+Имя: Er. Tapan Jatakia (C. Eng.)
+Электронная почта: cyber.litigation.advisor@gmail.com
+Телефон: +91 9664332984
+Веб-сайт: https://linktr.ee/ertapanjatakia
+
+Справочный материал
+W3C — Руководство по доступности веб-контента (WCAG) 2.2: https://www.w3.org/TR/WCAG22/
 """ .trimIndent() else """
-Accessibility statement
+Accessibility Statement
 App: BanyaTimer for Android · Version 1.0.0
-Standard: Web Content Accessibility Guidelines (WCAG) 2.2, Level AA
+Evaluation standard: Web Content Accessibility Guidelines (WCAG) 2.2, Level AA
 Statement date: 13 December 2026
 
-Conformance status
-An owner-led WCAG 2.2 AA self-assessment is in progress. A conformance claim will be made only after the app owner completes and records the evaluation against applicable criteria across supported Android and device configurations. Until then, this statement does not claim conformance or certification.
+Our commitment
+We aim to make BanyaTimer usable by people with different access needs. Accessibility is an ongoing design, engineering and testing activity. We use WCAG 2.2 Level AA as a design and evaluation target. The reference graphic is provided for information; it does not mean that W3C or WAI has reviewed, approved or certified the app.
+
+Conformance assessment status
+The app owner is conducting physical-device acceptance testing and an owner-led assessment of applicable WCAG 2.2 AA criteria. Findings are being recorded as the assessment progresses. A conformance claim will be published only after the evaluation has been completed and its results documented across supported Android and device configurations. Until then, this statement describes current measures and the assessment process; it does not claim completed conformance or certification.
 
 Current accessibility measures
-• Four primary destinations with persistent top navigation: Home, History, Environment and Settings, positioned within the app content and separate from Android system navigation controls.
+• Four persistent primary destinations: Home, History, Environment and Settings. Navigation is positioned within the app content, separately from Android system navigation controls.
 • Buttons, switches, numeric/free-form text fields and selection controls have a minimum height of approximately 52 dp; Android system font scaling remains enabled.
 • Text fields expose localized hints and retain accessible names after entry; selection controls and navigation expose localized labels and selected state.
 • Primary destinations expose named accessibility panes on supported Android versions; section headings are marked semantically.
-• Status, calendar results, custom-sequence previews and statistics use polite accessibility announcements; search completion is announced without reading the entire history list; the countdown exposes its current remaining-time value when focused and is not announced every second.
+• Status updates, calendar results, custom-sequence previews and statistics use polite accessibility announcements. Search completion is announced without reading the entire history list. The countdown exposes its current remaining-time value when focused and is not announced every second.
 • Automated contrast regression tests cover primary text, secondary text and accent colours in the built-in themes.
 
-Known limitations and testing still required
-TalkBack testing, logical focus order, visible focus, large system text, landscape layout, tablet layouts, widget and Quick Settings tile testing on physical devices are not yet complete. Automated contrast tests do not replace manual review. Some system surfaces (file picker, Bluetooth, notifications and speech synthesis) vary by Android version and device manufacturer.
+Testing and ongoing evaluation
+Physical-device checks for TalkBack, logical and visible focus, large system text, landscape orientation, tablet layouts, the app widget and the Quick Settings tile are being conducted as part of the app owner's assessment. Automated contrast tests complement, but do not replace, practical review. System surfaces such as the file picker, Bluetooth, notifications and speech synthesis vary by Android version and device manufacturer.
 
-Feedback
-If you encounter an accessibility barrier, report the device model, Android version, language, feature used and reproducible steps through the contact channel published with the official app listing. Reports will be used to prioritise corrections.
+Known limitations
+Android system interfaces and third-party apps opened for file selection, sharing or speech synthesis are controlled by their respective platform providers. Assistive-technology behaviour can vary by Android version, device and accessibility service.
 
-This statement describes the known capabilities and limitations of version 1.0.0; it is not a WCAG conformance certificate.
+Report an accessibility barrier
+Please include the affected screen or control, steps to reproduce, expected and actual results, device model, Android version, language and assistive technology used. Do not include sensitive personal information.
+
+Accessibility contact
+Name: Er. Tapan Jatakia (C. Eng.)
+Email: cyber.litigation.advisor@gmail.com
+Phone: +91 9664332984
+Website: https://linktr.ee/ertapanjatakia
+
+Reference
+W3C — Web Content Accessibility Guidelines (WCAG) 2.2: https://www.w3.org/TR/WCAG22/
 """.trimIndent()
-
     private fun showInfo(title: String, message: String) {
         android.app.AlertDialog.Builder(this).setTitle(title).setMessage(message).setPositiveButton(tr("Close", "Закрыть"), null).show()
     }
