@@ -1248,6 +1248,26 @@ class MainActivity : Activity() {
         content.addView(actionButton(tr("How does BanyaTimer process your data?", "Как БаняТаймер обрабатывает ваши данные?")) {
             showInfo(tr("How does BanyaTimer process your data?", "Как БаняТаймер обрабатывает ваши данные?"), privacyNoticeText())
         })
+        content.addView(ImageView(this).apply {
+            setImageResource(R.drawable.wcag_22_aa_gold)
+            contentDescription = tr(
+                "WCAG 2.2 AA reference logo. Owner-led self-assessment is in progress; conformance is not yet claimed.",
+                "Логотип стандарта WCAG 2.2 AA. Самооценка владельцем приложения продолжается; соответствие пока не заявляется."
+            )
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+            layoutParams = LinearLayout.LayoutParams(
+                (184 * resources.displayMetrics.density).toInt(),
+                (92 * resources.displayMetrics.density).toInt()
+            ).apply { gravity = Gravity.CENTER; topMargin = (12 * resources.displayMetrics.density).toInt() }
+        })
+        content.addView(TextView(this).apply {
+            text = tr("WCAG 2.2 AA · owner-led self-assessment in progress", "WCAG 2.2 AA · самооценка владельцем приложения продолжается")
+            textSize = 12f
+            setTextColor(secondaryTextColor)
+            gravity = Gravity.CENTER
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+        })
         content.addView(actionButton(tr("Accessibility statement · WCAG 2.2 AA", "Заявление о доступности · WCAG 2.2 AA")) {
             showInfo(tr("Accessibility statement", "Заявление о доступности"), accessibilityStatementText())
         })
@@ -1436,7 +1456,7 @@ Records remain on your device until you delete them, clear app data or uninstall
 Дата заявления: 13 декабря 2026 г.
 
 Статус соответствия
-Приложение находится в процессе улучшения доступности. На дату заявления соответствие WCAG 2.2 AA не подтверждено независимым аудитом или полным тестированием на физических устройствах. Поэтому приложение следует считать частично соответствующим требованиям до завершения проверки.
+Владелец приложения проводит самостоятельную оценку соответствия WCAG 2.2 AA. Заявление о соответствии будет сделано только после завершения и документирования оценки применимых критериев на поддерживаемых версиях Android и конфигурациях устройств. До этого момента настоящее заявление не подтверждает соответствие или сертификацию.
 
 Что уже реализовано
 • Четыре основных раздела с нижней навигацией: Главная, История, Условия и Настройки.
@@ -1460,7 +1480,7 @@ Standard: Web Content Accessibility Guidelines (WCAG) 2.2, Level AA
 Statement date: 13 December 2026
 
 Conformance status
-Accessibility improvements are in progress. As of this statement, conformance with WCAG 2.2 AA has not been established through an independent audit or complete physical-device testing. The app should therefore be regarded as partially conformant pending completion of the stated checks.
+An owner-led WCAG 2.2 AA self-assessment is in progress. A conformance claim will be made only after the app owner completes and records the evaluation against applicable criteria across supported Android and device configurations. Until then, this statement does not claim conformance or certification.
 
 Current accessibility measures
 • Four primary destinations with persistent bottom navigation: Home, History, Environment and Settings.
