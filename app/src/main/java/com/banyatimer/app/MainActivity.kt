@@ -1311,9 +1311,16 @@ class MainActivity : Activity() {
             val isCurrentDestination = name == selected
             button.isSelected = isCurrentDestination
             button.setTextColor(if (isCurrentDestination) accentColor else secondaryTextColor)
-            button.contentDescription = (if (isCurrentDestination) tr("Selected: ", "Выбрано: ") else "") + button.text
+            button.contentDescription = AccessibilitySemanticsPolicy.navigationContentDescription(
+                button.text.toString(),
+                isCurrentDestination,
+                tr("Selected: ", "Выбрано: ")
+            )
             if (Build.VERSION.SDK_INT >= 30) {
-                button.stateDescription = if (isCurrentDestination) tr("Current section", "Текущий раздел") else ""
+                button.stateDescription = AccessibilitySemanticsPolicy.navigationStateDescription(
+                    isCurrentDestination,
+                    tr("Current section", "Текущий раздел")
+                )
             }
         }
     }
