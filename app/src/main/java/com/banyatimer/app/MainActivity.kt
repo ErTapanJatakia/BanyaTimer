@@ -1391,17 +1391,18 @@ Records remain on your device until you delete them, clear app data or uninstall
 Заявление о доступности
 Приложение: БаняТаймер для Android · Версия 1.0.0
 Стандарт: Руководство по доступности веб-контента WCAG 2.2, уровень AA
-Дата заявления: 12 декабря 2026 г.
+Дата заявления: 13 декабря 2026 г.
 
 Статус соответствия
 Приложение находится в процессе улучшения доступности. На дату заявления соответствие WCAG 2.2 AA не подтверждено независимым аудитом или полным тестированием на физических устройствах. Поэтому приложение следует считать частично соответствующим требованиям до завершения проверки.
 
 Что уже реализовано
 • Четыре основных раздела с нижней навигацией: Главная, История, Условия и Настройки.
-• Кнопки и числовые поля имеют минимальную высоту около 52 dp; системное масштабирование текста не отключается.
+• Кнопки, переключатели, числовые и текстовые поля, а также списки выбора имеют минимальную высоту около 52 dp; масштабирование текста Android не отключается.
+• Текстовые поля имеют локализованные подсказки; списки выбора и навигация объявляют понятные подписи и выбранное состояние.
+• Основные разделы имеют названия областей доступности на поддерживаемых версиях Android; заголовки разделов размечаются семантически.
+• Обновления статуса, календаря, предварительного просмотра последовательности, истории и статистики объявляются вежливо; обратный отсчёт не объявляется каждую секунду.
 • Основной, вторичный текст и акцентные цвета встроенных тем проверяются автоматическими тестами контрастности.
-• Элементы управления имеют описательные подписи; заголовки разделов размечаются как заголовки для средств доступности на поддерживаемых версиях Android.
-• Обратный отсчёт не объявляется каждую секунду; сообщения о состоянии используют вежливое обновление области доступности.
 
 Известные ограничения и проверки
 Проверка TalkBack, порядка фокуса, видимости фокуса, крупного системного шрифта, альбомной ориентации, планшетов, виджета и плитки быстрых настроек на физических устройствах ещё не завершена. Автоматические тесты контрастности не заменяют ручную проверку. Некоторые системные элементы (выбор файлов, Bluetooth, уведомления и синтез речи) зависят от версии Android и производителя устройства.
@@ -1414,17 +1415,18 @@ Records remain on your device until you delete them, clear app data or uninstall
 Accessibility statement
 App: BanyaTimer for Android · Version 1.0.0
 Standard: Web Content Accessibility Guidelines (WCAG) 2.2, Level AA
-Statement date: 12 December 2026
+Statement date: 13 December 2026
 
 Conformance status
 Accessibility improvements are in progress. As of this statement, conformance with WCAG 2.2 AA has not been established through an independent audit or complete physical-device testing. The app should therefore be regarded as partially conformant pending completion of the stated checks.
 
 Current accessibility measures
 • Four primary destinations with persistent bottom navigation: Home, History, Environment and Settings.
-• Buttons and numeric fields have a minimum height of approximately 52 dp; system font scaling is not disabled.
+• Buttons, switches, numeric/free-form text fields and selection controls have a minimum height of approximately 52 dp; Android system font scaling remains enabled.
+• Text fields expose localized hints; selection controls and navigation expose localized labels and selected state.
+• Primary destinations expose named accessibility panes on supported Android versions; section headings are marked semantically.
+• Status, calendar results, custom-sequence previews, history and statistics use polite accessibility announcements; the countdown is not announced every second.
 • Automated contrast regression tests cover primary text, secondary text and accent colours in the built-in themes.
-• Controls expose descriptive labels; section headings are exposed semantically on supported Android versions.
-• The countdown is not announced every second; status messages use a polite accessibility live region.
 
 Known limitations and testing still required
 TalkBack testing, logical focus order, visible focus, large system text, landscape layout, tablet layouts, widget and Quick Settings tile testing on physical devices are not yet complete. Automated contrast tests do not replace manual review. Some system surfaces (file picker, Bluetooth, notifications and speech synthesis) vary by Android version and device manufacturer.
