@@ -19,7 +19,7 @@
 
 ## Comprehensive register
 
-**Current verified engineering progress (register average):** 96.5% across 87 tracked items. BT-028 is merged into `main`; its blocking Android build and unit tests passed. BT-087 now includes RuStore Tracer plus complementary Sentry JVM crash reporting on an open PR branch; rotated Tracer tokens, the `SENTRY_DSN` Actions secret, CI validation and controlled event-delivery/handler-chain verification remain pending.
+**Current verified engineering progress (register average):** 96.5% across 87 tracked items. BT-028 is merged into `main`; its blocking Android build and unit tests passed. BT-087 now includes RuStore Tracer plus complementary Sentry JVM crash reporting on an open PR branch; rotated Tracer tokens, the `TRACER_SENTRY_DSN` Actions secret, CI validation and controlled event-delivery/handler-chain verification remain pending.
 
 | ID | Proposed Feature | What it will do? | Priority | Implementation Status |
 |---|---|---|---|---|
@@ -133,7 +133,7 @@
 
 ## BT-087 — RuStore Tracer and Sentry integration notes
 1. Use the native Android Tracer SDK for ANR, native crash, heap-dump, disk-usage and profiling diagnostics. Add the Sentry Android SDK as a separate JVM-fatal-crash destination; both vendors may receive JVM fatal crash events by design.
-2. Tracer app/plugin tokens must be rotated after exposure and supplied only through GitHub Actions secrets `TRACER_APP_TOKEN` and `TRACER_PLUGIN_TOKEN`. Supply the previously provided Sentry DSN through the `SENTRY_DSN` Actions secret; do not commit credentials or DSN configuration to source.
+2. Tracer app/plugin tokens must be rotated after exposure and supplied only through GitHub Actions secrets `TRACER_APP_TOKEN` and `TRACER_PLUGIN_TOKEN`. Supply the previously provided Sentry DSN through the `TRACER_SENTRY_DSN` Actions secret; do not commit credentials or DSN configuration to source.
 3. Sentry ANR detection, native/NDK reporting, automatic sessions, performance tracing, screenshots, view hierarchies and automatic breadcrumbs are disabled to reduce overlap and data collection. No Sentry Gradle plugin is added; release mapping uploads are not required while minification is disabled.
 4. Debug Tracer uploads remain disabled. Release mapping/native-symbol uploads are conditional on both Tracer secrets; upload failures must not block build/test/release jobs.
 5. Disclose both diagnostic data flows in repository and bilingual in-app privacy notices. Core timer and session-data features remain local/offline-first; diagnostic uploads require network connectivity.
