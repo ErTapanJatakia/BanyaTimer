@@ -1,11 +1,16 @@
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
+    id("ru.ok.tracer") version "1.6.0"
 }
 
 android {
     namespace = "com.banyatimer.app"
     compileSdk = 35
+
+    buildFeatures {
+        resValues = true
+    }
 
     defaultConfig {
         applicationId = "com.banyatimer.app"
@@ -41,6 +46,41 @@ android {
     kotlinOptions { jvmTarget = "17" }
 }
 
+val tracerAppToken = providers.gradleProperty("tracerAppToken")
+    .orElse(providers.environmentVariable("TRACER_APP_TOKEN"))
+    .getOrElse("")
+val tracerPluginToken = providers.gradleProperty("tracerPluginToken")
+    .orElse(providers.environmentVariable("TRACER_PLUGIN_TOKEN"))
+    .getOrElse("")
+
+tracer {
+    create("defaultConfig") {
+        appToken = tracerAppToken
+        pluginToken = tracerPluginToken
+        // Keep normal builds working when owner-managed Tracer secrets are not configured.
+        isDisabled = tracerAppToken.isBlank()
+        // Mapping uploads are release-only and require the project plugin token.
+        uploadMapping = false
+        uploadNativeSymbols = false
+        dontFailOnUploadFailure = true
+    }
+    create("release") {
+        uploadMapping = tracerAppToken.isNotBlank() && tracerPluginToken.isNotBlank()
+        uploadNativeSymbols = tracerAppToken.isNotBlank() && tracerPluginToken.isNotBlank()
+        uploadRetryCount = 2
+        dontFailOnUploadFailure = true
+    }
+}
+
 dependencies {
+    implementation(platform("ru.ok.tracer:tracer-platform:1.6.0"))
+    implementation("ru.ok.tracer:tracer-crash-report")
+    implementation("ru.ok.tracer:tracer-crash-report-native")
+    implementation("ru.ok.tracer:tracer-heap-dumps")
+    implementation("ru.ok.tracer:tracer-disk-usage")
+    implementation("ru.ok.tracer:tracer-profiler-sampling")
+    implementation("ru.ok.tracer:tracer-profiler-systrace")
+
     testImplementation("junit:junit:4.13.2")
 }
+
