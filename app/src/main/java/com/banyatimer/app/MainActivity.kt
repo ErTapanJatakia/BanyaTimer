@@ -925,6 +925,7 @@ class MainActivity : Activity() {
         val alertPrefs = getSharedPreferences("banyatimer_alerts", MODE_PRIVATE)
         content.addView(Switch(this).apply {
             minHeight = (AdaptiveLayoutPolicy.actionTargetMinHeightDp() * resources.displayMetrics.density).toInt()
+            setTextColor(primaryTextColor)
             text = tr("Background timer notifications", "Уведомления таймера в фоне")
             isChecked = alertPrefs.getBoolean("notifications_enabled", true)
             setOnCheckedChangeListener { control, checked ->
@@ -933,6 +934,7 @@ class MainActivity : Activity() {
         })
         content.addView(Switch(this).apply {
             minHeight = (AdaptiveLayoutPolicy.actionTargetMinHeightDp() * resources.displayMetrics.density).toInt()
+            setTextColor(primaryTextColor)
             text = tr("Cooling break reminders", "Напоминания об охлаждении")
             isChecked = ReminderPreferencesPolicy.isEnabled(
                 if (alertPrefs.contains("cooling_reminders_enabled")) alertPrefs.getBoolean("cooling_reminders_enabled", true) else null,
@@ -945,6 +947,7 @@ class MainActivity : Activity() {
         })
         content.addView(Switch(this).apply {
             minHeight = (AdaptiveLayoutPolicy.actionTargetMinHeightDp() * resources.displayMetrics.density).toInt()
+            setTextColor(primaryTextColor)
             text = tr("Hydration reminders", "Напоминания о воде")
             isChecked = ReminderPreferencesPolicy.isEnabled(
                 if (alertPrefs.contains("hydration_reminders_enabled")) alertPrefs.getBoolean("hydration_reminders_enabled", true) else null,
@@ -957,6 +960,7 @@ class MainActivity : Activity() {
         })
         content.addView(Switch(this).apply {
             minHeight = (AdaptiveLayoutPolicy.actionTargetMinHeightDp() * resources.displayMetrics.density).toInt()
+            setTextColor(primaryTextColor)
             text = tr("Sound alerts", "Звуковые сигналы")
             isChecked = alertPrefs.getBoolean("audio_enabled", true)
             setOnCheckedChangeListener { control, checked ->
@@ -965,6 +969,7 @@ class MainActivity : Activity() {
         })
         content.addView(Switch(this).apply {
             minHeight = (AdaptiveLayoutPolicy.actionTargetMinHeightDp() * resources.displayMetrics.density).toInt()
+            setTextColor(primaryTextColor)
             text = tr("Vibration alerts", "Вибросигналы")
             isChecked = alertPrefs.getBoolean("vibration_enabled", true)
             setOnCheckedChangeListener { control, checked ->
@@ -973,6 +978,7 @@ class MainActivity : Activity() {
         })
         content.addView(Switch(this).apply {
             minHeight = (AdaptiveLayoutPolicy.actionTargetMinHeightDp() * resources.displayMetrics.density).toInt()
+            setTextColor(primaryTextColor)
             text = tr("Voice announcements", "Голосовые объявления")
             isChecked = alertPrefs.getBoolean("voice_enabled", false)
             setOnCheckedChangeListener { control, checked ->
@@ -1143,6 +1149,7 @@ class MainActivity : Activity() {
         content.addView(sectionTitle(tr("Appearance, language & accessibility", "Внешний вид, язык и доступность")))
         content.addView(Switch(this).apply {
             minHeight = (AdaptiveLayoutPolicy.actionTargetMinHeightDp() * resources.displayMetrics.density).toInt()
+            setTextColor(primaryTextColor)
             text = tr("Use Russian language", "Использовать русский язык")
             isChecked = ru
             setOnCheckedChangeListener { control, checked ->
@@ -1168,6 +1175,7 @@ class MainActivity : Activity() {
         content.addView(themeSpinner)
         content.addView(Switch(this).apply {
             minHeight = (AdaptiveLayoutPolicy.actionTargetMinHeightDp() * resources.displayMetrics.density).toInt()
+            setTextColor(primaryTextColor)
             text = tr("Large countdown display", "Крупный таймер")
             isChecked = settingsPrefs.getBoolean("large_countdown", false)
             setOnCheckedChangeListener { control, checked ->
@@ -1178,6 +1186,7 @@ class MainActivity : Activity() {
         })
         content.addView(Switch(this).apply {
             minHeight = (AdaptiveLayoutPolicy.actionTargetMinHeightDp() * resources.displayMetrics.density).toInt()
+            setTextColor(primaryTextColor)
             text = tr("Haptic feedback for controls", "Тактильный отклик кнопок")
             isChecked = settingsPrefs.getBoolean("haptics_enabled", true)
             setOnCheckedChangeListener { control, checked ->
@@ -1188,6 +1197,7 @@ class MainActivity : Activity() {
         val displayPrefs = getSharedPreferences("banyatimer_display", MODE_PRIVATE)
         content.addView(Switch(this).apply {
             minHeight = (AdaptiveLayoutPolicy.actionTargetMinHeightDp() * resources.displayMetrics.density).toInt()
+            setTextColor(primaryTextColor)
             text = tr("Keep screen awake during a running session", "Не выключать экран во время сеанса")
             isChecked = displayPrefs.getBoolean("keep_awake", true)
             setOnCheckedChangeListener { control, checked ->
