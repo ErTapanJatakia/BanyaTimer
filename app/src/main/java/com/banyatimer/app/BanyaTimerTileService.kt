@@ -61,6 +61,7 @@ class BanyaTimerTileService : TileService() {
      * Android 14 deprecated the Intent overload in favour of PendingIntent.
      * Keep the legacy overload only on API 24–33 for backward compatibility.
      */
+    @SuppressLint("StartActivityAndCollapseDeprecated")
     private fun collapseToMainActivity() {
         val intent = Intent(this, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
@@ -74,7 +75,6 @@ class BanyaTimerTileService : TileService() {
             startActivityAndCollapse(pendingIntent)
         } else {
             // The Intent overload is required for API 24–33; API 34+ uses PendingIntent above.
-            @SuppressLint("StartActivityAndCollapseDeprecated")
             @Suppress("DEPRECATION")
             startActivityAndCollapse(intent)
         }
