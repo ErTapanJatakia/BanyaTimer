@@ -126,3 +126,13 @@ Do not mark BT-087 100%, merge PR #95, or describe the app as release-cleared un
 The current privacy notice now records the Tracer vendor-documented device/OS fields and 64 KB circular diagnostic log buffer that may accompany crash/non-fatal events. Application code should not place user-authored notes, observations or other sensitive user content in diagnostic logs. The Tracer disk-usage configuration uses `setProbability(100)`; the vendor defines this parameter as probability `1/n`, so this is a 1-in-100 daily sampling probability, not a 100% daily check.
 
 Sentry's `sendDefaultPii=false` is configured, but vendor-side connection metadata/IP processing is a separate setting. Confirm IP scrubbing and project access controls in the Sentry project. Reconcile the final privacy disclosures with the actual vendor-side configuration before submission.
+
+
+## SEC-09 — Isolated diagnostic QA build
+**Priority:** High
+
+A dedicated `qa` build variant uses application ID `com.banyatimer.app.qa`, a separate data namespace and Tracer/Sentry environment `qa`. Its diagnostic launcher and deliberate uncaught-exception control live only under `app/src/qa`; they are not part of the main or release source sets. The QA variant is non-debuggable so Tracer's debug-upload suppression does not disable telemetry upload. It is debug-key signed and must never be submitted to RuStore.
+
+The CI workflow now builds the QA variant and uploads a short-lived `BanyaTimer-qa-diagnostics` artifact. The production release workflow scans DEX files and fails if `DiagnosticsActivity` is present. This source/CI guard is not yet validated on the latest head; wait for the current PR workflow and a signed release workflow to pass.
+
+RuStore Tracer documents `setDebugUpload` as a switch for uploads in debug builds only. Sentry's `UncaughtExceptionHandlerIntegration` is documented to capture the uncaught exception and pass it to the pre-existing handler. These SDK semantics make handler coexistence plausible but do not establish the actual initialisation order and delivery in this app. The isolated QA fatal-event test remains mandatory.
