@@ -55,13 +55,13 @@ Based on the current application manifest and source:
 - No account or registration is required.
 - Core timer settings and session state are stored locally using Android preferences.
 - Completed session history is stored in a local SQLite database.
-- The application declares no Internet permission and has no cloud-sync feature.
-- The application does not intentionally transmit session history to a developer-controlled server.
+- The application declares Android INTERNET permission for technical diagnostic uploads through RuStore Tracer and Sentry; the core timer and session-history features have no cloud-sync dependency.
+- The application does not intentionally transmit session history, journal entries, saved profiles or user-authored notes as business records. Technical crash/ANR/heap-dump/profiling diagnostics may be sent to RuStore Tracer; JVM fatal-crash diagnostics may be sent to Sentry. Exception text and stack traces can still contain technical values surfaced by application code.
 - Android boot-recovery permission is used to re-arm a locally scheduled timer after device restart.
 - Android app backup is disabled in the manifest.
 - The app has no in-app account deletion flow because it has no account system. Local app data can be cleared through Android system app settings; uninstalling removes app-private data.
 
-**Submission verification required:** re-check the final merged APK, merged manifest and all packaged SDK dependencies before making formal RuStore privacy/data-safety declarations. Store questionnaire answers must reflect the final binary, not this draft.
+**Submission verification required:** re-check the final merged APK, merged manifest and all packaged SDK dependencies before making formal RuStore privacy/data-safety declarations. The current diagnostics integration is on open PR #95 and is not merged. Store questionnaire answers must reflect the final merged binary, not this draft.
 
 ## Assets and owner actions still pending
 
