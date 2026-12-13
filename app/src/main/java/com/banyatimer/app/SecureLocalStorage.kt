@@ -65,7 +65,10 @@ internal class SecureLocalStorage(
         check(preferences.edit().remove(key).commit()) { "Could not remove encrypted local data." }
     }
 
-    private fun associatedData(context: String): ByteArray =\n        "banyatimer|$keyAlias|$context".toByteArray(StandardCharsets.UTF_8)\n\n    private fun secretKey(): SecretKey {
+    private fun associatedData(context: String): ByteArray =
+        "banyatimer|$keyAlias|$context".toByteArray(StandardCharsets.UTF_8)
+
+    private fun secretKey(): SecretKey {
         val store = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
         (store.getKey(keyAlias, null) as? SecretKey)?.let { return it }
         val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEYSTORE)
@@ -82,7 +85,9 @@ internal class SecureLocalStorage(
 
     companion object {
         private const val DEFAULT_ALIAS = "banyatimer.local.preferences.v1"
-        private const val VALUE_PREFIX_V1 = "enc:v1:"\n        private const val VALUE_PREFIX_V2 = "enc:v2:"\n        private const val DEFAULT_VALUE_CONTEXT = "banyatimer.local.value.v2"
+        private const val VALUE_PREFIX_V1 = "enc:v1:"
+        private const val VALUE_PREFIX_V2 = "enc:v2:"
+        private const val DEFAULT_VALUE_CONTEXT = "banyatimer.local.value.v2"
         private const val ANDROID_KEYSTORE = "AndroidKeyStore"
         private const val TRANSFORMATION = "AES/GCM/NoPadding"
         private const val TAG_LENGTH_BITS = 128
