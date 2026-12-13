@@ -826,7 +826,12 @@ class MainActivity : Activity() {
                 draftPhases += CustomSessionPhase(type, minutes)
                 refreshDraft()
                 phaseMinutesInput.setText("5")
-            } catch (error: Exception) { statusLabel.text = error.message ?: tr("Phase could not be added.", "Не удалось добавить этап.") }
+            } catch (_: Exception) {
+                statusLabel.text = tr(
+                    "Phase not added. Enter 1–60 minutes, start with heat, alternate heat and rest, and use no more than 12 phases. Remove a phase if the sequence is full.",
+                    "Этап не добавлен. Укажите 1–60 минут, начните с парной, чередуйте парную и отдых и добавьте не более 12 этапов. Если последовательность заполнена, удалите один этап."
+                )
+            }
         })
         content.addView(actionButton(tr("Remove last phase", "Удалить последний этап")) {
             if (draftPhases.isNotEmpty()) draftPhases.removeAt(draftPhases.lastIndex)
@@ -842,7 +847,10 @@ class MainActivity : Activity() {
                 refreshSequenceChoices()
                 statusLabel.text = tr("Custom sequence saved securely on this device.", "Пользовательская последовательность безопасно сохранена на этом устройстве.")
             } catch (error: Exception) {
-                statusLabel.text = trFormat("Sequence not saved: %1\$s", "Последовательность не сохранена: %1\$s", error.message ?: "invalid values")
+                statusLabel.text = tr(
+                    "Sequence not saved. Use a name of 1–32 characters, add 2–12 alternating heat/rest phases starting with heat, and set each phase to 1–60 minutes. Up to 12 sequences can be saved.",
+                    "Последовательность не сохранена. Используйте название длиной 1–32 символа, добавьте 2–12 чередующихся этапов, начиная с парной, и задайте для каждого 1–60 минут. Можно сохранить до 12 последовательностей."
+                )
             }
         })
         refreshSequenceChoices()
@@ -871,7 +879,10 @@ class MainActivity : Activity() {
                 updateTimer(sessionState.remainingMs)
                 statusLabel.text = tr("Custom sequence ready. Press Start to begin.", "Последовательность готова. Нажмите «Старт».")
             } catch (error: Exception) {
-                statusLabel.text = trFormat("Sequence not applied: %1\$s", "Не удалось применить последовательность: %1\$s", error.message ?: "invalid sequence")
+                statusLabel.text = tr(
+                    "Sequence could not be applied. Select a valid saved sequence, or save one first if the list is empty.",
+                    "Не удалось применить последовательность. Выберите сохранённую последовательность или сначала сохраните её, если список пуст."
+                )
             }
         })
         content.addView(actionButton(tr("Delete selected sequence", "Удалить выбранную последовательность")) {
@@ -910,7 +921,10 @@ class MainActivity : Activity() {
                 profileNameInput.text.clear()
                 statusLabel.text = tr("Profile saved on this device.", "Профиль сохранён на этом устройстве.")
             } catch (e: Exception) {
-                statusLabel.text = trFormat("Profile not saved: %1\$s", "Профиль не сохранён: %1\$s", e.message ?: "invalid values")
+                statusLabel.text = tr(
+                    "Profile not saved. Use a name of 1–32 characters, heat/rest durations of 1–60 minutes, and 1–12 rounds. Up to 12 profiles can be saved.",
+                    "Профиль не сохранён. Используйте название длиной 1–32 символа, задайте парную/отдых на 1–60 минут и 1–12 заходов. Можно сохранить до 12 профилей."
+                )
             }
         })
         content.addView(actionButton(tr("Load selected profile", "Загрузить выбранный профиль")) {
