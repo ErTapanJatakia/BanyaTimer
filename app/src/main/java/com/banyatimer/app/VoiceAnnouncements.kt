@@ -51,7 +51,16 @@ object VoiceAnnouncements {
     private fun speakNow(tts: TextToSpeech, text: String, locale: Locale) {
         // Declare speech/navigation audio semantics and let Android's audio policy route it
         // through the user's active output (including paired Bluetooth audio devices).
-        // No Bluetooth discovery, connection, or device-selection permission is needed.\n        runCatching {\n            tts.setAudioAttributes(\n                AudioAttributes.Builder()\n                    .setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)\n                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)\n                    .build()\n            )\n        }\n        val selected = VoiceAnnouncementPolicy.localeCandidates(locale).firstNotNullOfOrNull { candidate ->
+        // No Bluetooth discovery, connection, or device-selection permission is needed.
+        runCatching {
+            tts.setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                    .build()
+            )
+        }
+        val selected = VoiceAnnouncementPolicy.localeCandidates(locale).firstNotNullOfOrNull { candidate ->
             val availability = runCatching { tts.isLanguageAvailable(candidate) }
                 .getOrDefault(TextToSpeech.LANG_NOT_SUPPORTED)
             if (availability >= TextToSpeech.LANG_AVAILABLE) candidate else null
