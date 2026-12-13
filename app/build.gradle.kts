@@ -4,9 +4,9 @@ plugins {
     id("ru.ok.tracer") version "1.6.0"
 }
 
-// Sentry DSN is injected at build time from the owner-managed SENTRY_DSN environment
+// Sentry DSN is injected at build time from the owner-managed TRACER_SENTRY_DSN environment
 // variable or Gradle property. An empty value keeps Sentry fully disabled for local/CI builds.
-val sentryDsn = providers.environmentVariable("SENTRY_DSN")
+val sentryDsn = providers.environmentVariable("TRACER_SENTRY_DSN")
     .orElse(providers.gradleProperty("sentryDsn"))
     .getOrElse("")
 val escapedSentryDsn = sentryDsn.replace("\\", "\\\\").replace("\"", "\\\"")
@@ -27,7 +27,7 @@ android {
         versionCode = 1
         versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        buildConfigField("String", "SENTRY_DSN", "\"$escapedSentryDsn\"")
+        buildConfigField("String", "TRACER_SENTRY_DSN", "\"$escapedSentryDsn\"")
     }
 
     signingConfigs {
