@@ -38,4 +38,15 @@ class AccessibilitySemanticsPolicyTest {
     fun rejectsBlankDestinationLabel() {
         AccessibilitySemanticsPolicy.navigationContentDescription(" ", true, "Selected: ")
     }
+
+    @Test fun countdownDescriptionExposesCurrentValueInEnglishAndRussian() {
+        assertEquals("Time remaining: 05:30", AccessibilitySemanticsPolicy.countdownContentDescription("05:30", false))
+        assertEquals("Осталось времени: 05:30", AccessibilitySemanticsPolicy.countdownContentDescription("05:30", true))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsBlankCountdownValue() {
+        AccessibilitySemanticsPolicy.countdownContentDescription(" ", false)
+    }
+
 }
