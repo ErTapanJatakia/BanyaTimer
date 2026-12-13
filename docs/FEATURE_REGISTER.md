@@ -19,7 +19,7 @@
 
 ## Comprehensive register
 
-**Current verified engineering progress (register average):** 96.6% across 86 tracked items. BT-028 is merged into `main`; its blocking Android build and unit tests passed. Owner device-level audio verification is tracked separately from engineering completion.
+**Current verified engineering progress (register average):** 97.0% across 86 tracked items. BT-028 is merged into `main`; its blocking Android build and unit tests passed. Owner device-level audio verification is tracked separately from engineering completion.
 
 | ID | Proposed Feature | What it will do? | Priority | Implementation Status |
 |---|---|---|---|---|
@@ -63,7 +63,7 @@
 | BT-038 | Personal Records | Highlight user-defined or automatically calculated personal session records. | P3 | **80%** ▰▰▰▰▰▰▰▰▱▱ Personal records now identify the date associated with most completed rounds, longest configured heat/rest and most planned session time; localized output
 | BT-039 | Light Theme | Provide a light appearance option. | P2 | **80%** ▰▰▰▰▰▰▰▰▱▱ Persistent light appearance theme; UI-wide visual audit remains
 | BT-040 | Dark Theme | Provide a dark appearance option suitable for low-light environments. | P1 | **80%** ▰▰▰▰▰▰▰▰▱▱ Persistent dark appearance theme; UI-wide visual audit remains
-| BT-041 | Multiple Colour Themes | Offer additional user-selectable colour schemes. | P3 | **65%** ▰▰▰▰▰▰▱▱▱▱ Light, dark and forest colour palettes; broader customisation remains
+| BT-041 | Multiple Colour Themes | Offer additional user-selectable colour schemes. | P3 | **100%** ▰▰▰▰▰▰▰▰▰▰ Three persistent, selectable built-in palettes (light, dark and forest); automated WCAG contrast regression tests cover all three. A user-defined palette editor is outside this feature's defined scope. |
 | BT-042 | English/Russian Localisation | Provide English and Russian user-interface strings. | P0 | **100%** ▰▰▰▰▰▰▰▰▰▰ Implemented baseline |
 | BT-043 | Language Persistence | Remember the user's selected language across app restarts. | P1 | **100%** ▰▰▰▰▰▰▰▰▰▰ Owner-reported English/Russian language persistence acceptance passed
 | BT-044 | Custom Timer Labels | Allow users to personalise timer labels. | P3 | **90%** ▰▰▰▰▰▰▰▰▰▱ Optional heat/rest labels now validate trimmed text, enforce a 32-Unicode-code-point limit without splitting emoji, reject control characters and allow blank reset to built-in labels; unit tests added |
