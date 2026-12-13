@@ -1571,7 +1571,7 @@ class MainActivity : Activity() {
 Версия приложения: 1.0.0 · Последняя проверка: 14 декабря 2026 г.
 
 Кратко
-Основные функции БаняТаймера — таймер, история сеансов, заметки, профили, экспорт и резервное копирование — работают локально и офлайн. Для технической диагностики подключён RuStore Tracer. При наличии сети он может отправлять технические отчёты о сбоях и ANR, метрики стабильности, сведения о нативных сбоях, выборочные данные профилирования и ограниченные технические сведения об устройстве и приложении. История сеансов, заметки, профили и записи температуры/влажности не отправляются как пользовательские данные приложения. Дамп памяти при OOM проходит предусмотренную Tracer очистку перед отправкой; он всё равно может содержать техническую информацию. По документации Tracer хранит события о сбоях 90 дней. Реклама и поведенческое отслеживание отсутствуют.
+Основные функции БаняТаймера — таймер, история сеансов, заметки, профили, экспорт и резервное копирование — работают локально и офлайн. Для технической диагностики используются RuStore Tracer и Sentry. Tracer при наличии сети может отправлять отчёты о сбоях и ANR, метрики стабильности, сведения о нативных сбоях, диагностику OOM, выборочные данные профилирования и ограниченные технические сведения об устройстве и приложении. Sentry дополнительно получает отчёты о критических сбоях JVM, сведения об исключениях и стеки вызовов. В Sentry отключены сбор ANR и нативных сбоев, профилирование, автоматические метрики сеансов, снимки экрана, иерархия интерфейса и автоматические breadcrumbs. История сеансов, заметки, профили и записи температуры/влажности не отправляются намеренно как пользовательские данные приложения; технические сообщения об исключениях могут содержать значения, сформированные кодом приложения. Дамп памяти при OOM проходит предусмотренную Tracer очистку перед отправкой; он всё равно может содержать техническую информацию. Tracer документирует хранение событий о сбоях в течение 90 дней; срок хранения Sentry определяется настройками проекта и тарифом сервиса. Реклама и поведенческое отслеживание отсутствуют.
 
 Информация, которая может храниться на устройстве
 • Настройки таймера, выбранный язык, тема, параметры уведомлений и отображения.
@@ -1588,7 +1588,7 @@ class MainActivity : Activity() {
 • Вибрация — тактильная обратная связь и сигналы, если они включены.
 • Bluetooth — разрешения запрашиваются только при запуске вами поиска совместимого внешнего термометра. На Android 6–11 платформа может требовать разрешение местоположения для BLE-сканирования; приложение не использует его для определения или сохранения вашего местоположения.
 • Встроенный датчик температуры воздуха используется только при наличии соответствующего датчика на устройстве; разрешение не требуется. Температура батареи или процессора не используется как температура помещения.
-• Для отправки диагностических отчётов RuStore Tracer используется разрешение Интернет; без сети основные функции приложения продолжают работать.
+• Разрешение Интернет используется RuStore Tracer и Sentry только для отправки технических диагностических отчётов; без сети основные функции приложения продолжают работать.
 • После перезагрузки устройства локальный сигнал таймера восстанавливается.
 • Голосовые объявления передают короткий текст этапа и захода выбранному системному движку Android Text-to-Speech. Сетевое поведение этого движка зависит от его собственной реализации и настроек.
 
@@ -1617,7 +1617,7 @@ How does BanyaTimer process your Data?
 App version: 1.0.0 · Last reviewed: 14 December 2026
 
 In brief
-BanyaTimer's core timer, history, notes, profiles, export and backup features remain local and work offline. RuStore Tracer is integrated for technical reliability diagnostics. When network connectivity is available, it may transmit crash/ANR reports, crash-free metrics, native-crash diagnostics, sampled profiler data and limited technical app/device metadata. Session history, notes, profiles and temperature/humidity records are not sent as BanyaTimer business data. OOM heap dumps undergo Tracer's documented sanitisation step before upload, but may still contain technical diagnostic information. Tracer documents 90-day retention for crash events. The app has no advertising or behavioural tracking.
+BanyaTimer's core timer, history, notes, profiles, export and backup features remain local and work offline. RuStore Tracer and Sentry are used for technical reliability diagnostics. When network connectivity is available, Tracer may transmit crash/ANR reports, crash-free metrics, native-crash diagnostics, OOM heap-dump diagnostics, sampled profiler data and limited technical app/device metadata. Sentry additionally receives JVM fatal-crash reports, exception details and stack traces. Sentry ANR/native reporting, performance profiling, automatic session metrics, screenshots, view hierarchies and automatic breadcrumbs are disabled. Session history, notes, profiles and temperature/humidity records are not intentionally sent as BanyaTimer business data; exception messages may still contain technical values surfaced by application code. OOM heap dumps undergo Tracer's documented sanitisation step before upload, but may still contain technical diagnostic information. Tracer documents 90-day retention for crash events; Sentry retention is controlled by the configured project and service plan. The app has no advertising or behavioural tracking.
 
 Information that may be stored on your device
 • Timer settings, selected language, theme, notification and display preferences.
@@ -1634,7 +1634,7 @@ Permissions and device features
 • Vibration is used for enabled tactile feedback and alerts.
 • Bluetooth permissions are requested only when you start a search for a compatible external thermometer. On Android 6–11, the platform may require location permission for BLE scanning; the app does not use that permission to determine or store your location.
 • A built-in ambient-temperature sensor is used only when the device exposes one; no permission is required. Battery/CPU temperature is never treated as room temperature.
-• Internet permission is used only by RuStore Tracer to transmit technical diagnostic reports; core app features continue to work without network access.
+• Internet permission is used only by RuStore Tracer and Sentry to transmit technical diagnostic reports; core app features continue to work without network access.
 • A local timer alarm is re-armed after device reboot.
 • Voice announcements send short phase and round text to the Android Text-to-Speech engine selected on your device; that engine's network behaviour depends on its own implementation and settings.
 
