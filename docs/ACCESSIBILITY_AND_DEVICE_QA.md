@@ -8,7 +8,7 @@
 
 ## Status and scope
 
-BanyaTimer is being improved toward WCAG 2.2 AA. The engineering safeguards below and automated tests are not, by themselves, proof of full conformance. TalkBack, visible focus, large-font, orientation, tablet, widget and Quick Settings acceptance on physical devices remain outstanding under BT-071 and BT-072. Until those checks are completed and documented, the app must be described as **partially conformant / conformance not yet established**.
+BanyaTimer's engineering safeguards and automated tests are in place. On 13 December 2026, the owner reported that the physical-device and accessibility checks performed from their end passed. The owner-reported result is recorded in the feature register. The detailed device/configuration matrix and criterion-level pass/N/A evidence still need to be entered below and in the WCAG evidence matrix; this document therefore does not independently assert that every supported device configuration or every criterion has been verified.
 
 The current V1 interface is organised into four primary destinations: Home, History, Environment, and Settings. The bottom navigation remains available while moving between these destinations. The timer state and local records remain owned by the existing activity/session store; navigation changes the visible content and does not create a separate timer or database.
 
@@ -48,7 +48,11 @@ The current V1 interface is organised into four primary destinations: Home, Hist
 - AccessibilitySemanticsPolicyTest verifies selected-destination announcements in English and Russian, including the unselected state, and localized countdown values on focus.
 - The Android CI workflow runs the JVM regression suite and Android build. Passing CI does not establish assistive-technology conformance.
 
-## Required physical acceptance (BT-071 / BT-072)
+## Owner-reported acceptance update — 13 December 2026
+
+The owner reports that all physical-device and accessibility tests performed from their end passed. This is recorded as a successful owner-reported test outcome. The exact device models, Android versions, display scales, languages, themes, assistive-technology versions and criterion-level results were not included in that confirmation, so the checklist below remains available to capture the detailed evidence without inventing test coverage. Complete the matrix before publishing a criterion-by-criterion conformance claim.
+
+## Physical acceptance evidence record (BT-071 / BT-072)
 
 - [ ] Compact phone portrait: all primary controls visible and tappable; no horizontal clipping.
 - [ ] Phone landscape: timer, controls, page navigation and scrolling remain usable.
