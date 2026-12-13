@@ -19,7 +19,7 @@ class BanyaTimerTracerApplication : Application(), HasTracerConfiguration {
         // Sentry complements Tracer for JVM crashes only. ANR, native crash, profiling,
         // replay, screenshots, view hierarchies and automatic session metrics stay with Tracer
         // or disabled here to avoid duplicate collection and unnecessary user-data capture.
-        BuildConfig.SENTRY_DSN.takeIf { it.isNotBlank() }?.let { dsn ->
+        BuildConfig.TRACER_SENTRY_DSN.takeIf { it.isNotBlank() }?.let { dsn ->
             SentryAndroid.init(this) { options ->
                 options.dsn = dsn
                 options.environment = BuildConfig.BUILD_TYPE
