@@ -93,7 +93,7 @@ RuStore Tracer is integrated for technical crash/ANR reporting, crash-free metri
 - Debug uploads are disabled. Release mapping and native-symbol upload is enabled only when both owner-managed secrets are configured. Upload failure is configured as non-fatal so Tracer availability cannot block the Android build.
 - OOM heap dumps use Tracer's documented sanitisation/rebuild process before upload. They remain diagnostic data and are disclosed in the privacy notice.
 - Tracer documents 90-day retention for crash events. Verify current vendor terms and project settings before public release.
-- Sentry Android SDK 8.59.0 is integrated as a separate, complementary JVM-fatal-crash destination. It is initialised manually from the same Application class only when `SENTRY_DSN` is present; the DSN is supplied through GitHub Actions and is not committed.
+- Sentry Android SDK 8.59.0 is integrated as a separate, complementary JVM-fatal-crash destination. It is initialised manually from the same Application class only when `TRACER_SENTRY_DSN` is present; the DSN is supplied through GitHub Actions and is not committed.
 - Sentry ANR detection, NDK/native reporting, automatic sessions, performance tracing, screenshots, view hierarchies and automatic breadcrumbs are disabled to avoid duplicating Tracer's diagnostics and reduce data collection.
 - JVM fatal crashes are intentionally reported to both Tracer and Sentry. Verify uncaught-exception-handler chaining and controlled event delivery in CI/device validation before release.
 - Sentry's DSN is a client-side project identifier, not an authentication secret; repository secret storage is used to keep configuration out of source control. Sentry's project retention and access controls must be reviewed separately.
