@@ -17,7 +17,7 @@ The current V1 interface is organised into four primary destinations: Home, Hist
 - Each destination has its own scrollable content area; the shared status area and navigation remain available.
 - Buttons, switches, numeric/free-form text inputs and selection controls use a minimum target height of approximately 52 dp, sourced from the shared adaptive target-size policy.
 - Android system font scaling remains enabled; the app does not force a fixed system font scale.
-- Responsive content width is capped on large displays, with intermediate-width gutters and wrapped action rows.
+- Responsive content width is capped on large displays, with intermediate-width gutters and wrapped action rows. Bottom navigation reflows to two rows on narrow screens or when the system font scale is 1.5x or larger; the countdown auto-sizes on Android 8.0+.
 - Text fields expose localized hints; spinners and navigation controls expose localized labels and selected state. The current navigation destination also exposes a localized state description on Android 11+.
 - Each navigation destination has a named accessibility pane on Android 9+; the app title and section headings are exposed semantically on supported Android versions.
 - The countdown does not announce every second. Status, calendar results, sequence draft/preview and statistics use polite accessibility live regions; search completion is announced through the shared status region without reading the entire history list.
@@ -52,7 +52,7 @@ The current V1 interface is organised into four primary destinations: Home, Hist
 - [ ] Phone landscape: timer, controls, page navigation and scrolling remain usable.
 - [ ] Tablet portrait and landscape: centered readable content; no stretched text or clipped controls.
 - [ ] English and Russian: long labels wrap without overlap or truncation.
-- [ ] Android display/font scaling at default, 1.3x and largest available setting.
+- [ ] Android display/font scaling at default, 1.3x and largest available setting; confirm the 2x2 navigation reflow and countdown auto-sizing preserve all labels and digits.
 - [ ] TalkBack: logical focus order, meaningful labels, navigation destination announcements, heading navigation and status updates.
 - [ ] Keyboard/switch access: focus traversal, activation and visible focus indication.
 - [ ] Countdown does not generate noisy per-second spoken announcements.
