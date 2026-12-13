@@ -19,7 +19,7 @@
 
 ## Comprehensive register
 
-**Current verified engineering progress (register average):** 96.5% across 87 tracked items. BT-028 is merged into `main`; its blocking Android build and unit tests passed. BT-087 adds RuStore Tracer diagnostics and is implemented on an open PR branch; token rotation, CI validation and a controlled Tracer event remain pending.
+**Current verified engineering progress (register average):** 96.5% across 87 tracked items. BT-028 is merged into `main`; its blocking Android build and unit tests passed. BT-087 now includes RuStore Tracer plus complementary Sentry JVM crash reporting on an open PR branch; rotated Tracer tokens, the `SENTRY_DSN` Actions secret, CI validation and controlled event-delivery/handler-chain verification remain pending.
 
 | ID | Proposed Feature | What it will do? | Priority | Implementation Status |
 |---|---|---|---|---|
