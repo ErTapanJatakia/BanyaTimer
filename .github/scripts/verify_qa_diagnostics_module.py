@@ -30,6 +30,26 @@ def verify(root: Path) -> list[str]:
     for safeguard in required_build_safeguards:
         if safeguard not in build:
             errors.append(f"QA diagnostics build is missing secret-handling or upload safeguard: {safeguard}")
+    default_config = re.search(r"defaultConfig\s*\{(?P<body>.*?)\n\s*\}", build, re.S)
+    if default_config and any(token in default_config.group("body") for token in (
+        "TRACER_SENTRY_DSN", "appToken", "pluginToken",
+    )):
+        errors.append("QA telemetry DSN and Tracer credentials must not be configured in defaultConfig.")
+    qa_build_type = re.search(r'create\("qa"\)\s*\{(?P<body>.*?)\n\s*\}', build, re.S)
+    if not qa_build_type:
+        errors.append("Diagnostics module must define an explicit qa build type.")
+    else:
+        qa_body = qa_build_type.group("body")
+        for safeguard in (
+            'buildConfigField("String", "TRACER_SENTRY_DSN"',
+            "appToken = tracerAppToken",
+            "pluginToken = tracerPluginToken",
+            "isDisabled = tracerAppToken.isBlank()",
+        ):
+            if safeguard not in qa_body:
+                errors.append(f"QA-only telemetry configuration is missing from the qa build type: {safeguard}")
+    if re.search(r'create\("defaultConfig"\)', build):
+        errors.append("Tracer credentials must not be configured in the diagnostics defaultConfig plugin scope.")
     if 'providers.gradleProperty("sentryDsn")' in build:
         errors.append("QA Sentry DSN must be supplied only through the Actions environment secret.")
     if "setDebugUpload(" in build:
