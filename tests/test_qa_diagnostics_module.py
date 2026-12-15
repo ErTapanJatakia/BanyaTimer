@@ -2,6 +2,7 @@ import sys, tempfile, unittest
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/".github"/"scripts"))
 from verify_qa_diagnostics_module import verify
+
 class QaDiagnosticsModuleTests(unittest.TestCase):
  def setUp(self):
   self.temp=tempfile.TemporaryDirectory(); self.root=Path(self.temp.name)
@@ -22,6 +23,7 @@ class QaDiagnosticsModuleTests(unittest.TestCase):
   (self.root/"app/build.gradle.kts").write_text('plugins { id("com.android.application") }',encoding="utf-8")
   (self.root/"app/src/main/AndroidManifest.xml").write_text('<manifest xmlns:android="http://schemas.android.com/apk/res/android"><application android:name=".MainApplication"/></manifest>',encoding="utf-8")
   self.addCleanup(self.temp.cleanup)
+
  def test_valid_standalone_qa_module_passes(self): self.assertEqual([],verify(self.root))
  def test_rejects_production_app_dependency(self):
   p=self.root/"diagnostics/build.gradle.kts"; p.write_text(p.read_text()+'\ndependencies { implementation(project(":app")) }',encoding="utf-8")
@@ -38,7 +40,6 @@ class QaDiagnosticsModuleTests(unittest.TestCase):
  def test_rejects_diagnostic_sdk_outside_qa_configuration(self):
   p=self.root/"diagnostics/build.gradle.kts"; p.write_text(p.read_text().replace('add("qaImplementation", "ru.ok.tracer:', 'add("implementation", "ru.ok.tracer:'),encoding="utf-8")
   self.assertTrue(any("qaImplementation" in e for e in verify(self.root)))
-
  def test_rejects_sentry_default_pii_enabled(self):
   p=self.root/"diagnostics/src/qa/java/com/banyatimer/diagnostics/BanyaTimerTracerApplication.kt"
   p.write_text("""class BanyaTimerTracerApplication {
@@ -53,7 +54,7 @@ class QaDiagnosticsModuleTests(unittest.TestCase):
   self.assertTrue(any("must not enable PII" in e for e in verify(self.root)))
  def test_rejects_user_data_access_in_qa_harness(self):
   p=self.root/"diagnostics/src/qa/java/com/banyatimer/diagnostics/DiagnosticsActivity.kt"
-  p.write_text("class DiagnosticsActivity { fun read() = getSharedPreferences(\\"sessions\\", 0) }",encoding="utf-8")
+  p.write_text('class DiagnosticsActivity { fun read() = getSharedPreferences("sessions", 0) }',encoding="utf-8")
   self.assertTrue(any("must not access user/device records" in e for e in verify(self.root)))
 
 if __name__=="__main__": unittest.main()
