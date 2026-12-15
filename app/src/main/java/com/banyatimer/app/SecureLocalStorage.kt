@@ -32,7 +32,7 @@ internal class SecureLocalStorage(
     /** Encrypts a value for storage in another app-private data store, such as SQLite. */
     fun encryptValue(value: String, context: String = DEFAULT_VALUE_CONTEXT): String {
         val cipher = Cipher.getInstance(TRANSFORMATION)
-        cipher.init(Cipher.ENCRYPT_MODE, secretKey())
+        cipher.init(Cipher.ENCRYPT_MODE, secretKey(createIfMissing = true))
         cipher.updateAAD(associatedData(context))
         val encrypted = SecureCiphertextEnvelope.pack(
             cipher.iv,
@@ -50,7 +50,7 @@ internal class SecureLocalStorage(
             val bytes = Base64.decode(value.removePrefix(prefix), Base64.NO_WRAP)
             val (iv, ciphertextAndTag) = SecureCiphertextEnvelope.unpack(bytes)
             val cipher = Cipher.getInstance(TRANSFORMATION)
-            cipher.init(Cipher.DECRYPT_MODE, secretKey(), GCMParameterSpec(TAG_LENGTH_BITS, iv))
+            cipher.init(Cipher.DECRYPT_MODE, secretKey(createIfMissing = false), GCMParameterSpec(TAG_LENGTH_BITS, iv))
             if (usesV2) cipher.updateAAD(associatedData(context))
             cipher.doFinal(ciphertextAndTag).toString(StandardCharsets.UTF_8)
         } catch (error: Exception) {
@@ -68,9 +68,10 @@ internal class SecureLocalStorage(
     private fun associatedData(context: String): ByteArray =
         SecureCiphertextEnvelope.associatedData(keyAlias, context)
 
-    private fun secretKey(): SecretKey {
+    private fun secretKey(createIfMissing: Boolean): SecretKey {
         val store = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
         (store.getKey(keyAlias, null) as? SecretKey)?.let { return it }
+        check(createIfMissing) { "The Android Keystore key is unavailable. Encrypted data was preserved and no replacement key was generated." }
         val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEYSTORE)
         generator.init(KeyGenParameterSpec.Builder(
             keyAlias,
