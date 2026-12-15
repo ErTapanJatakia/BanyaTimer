@@ -13,9 +13,9 @@
 
 ## Build and artifact
 
-GitHub Actions builds `:diagnostics:assembleQa` independently and uploads `BanyaTimer-qa-diagnostics` as a short-lived CI artifact. This QA APK is a test utility, not a RuStore release.
+GitHub Actions builds `:diagnostics:assembleQa` independently for compile/package validation, but deliberately does **not** upload the QA APK as a workflow artifact. This repository is public, and a QA APK built with telemetry configuration should not be exposed through a publicly accessible artifact. The QA APK is a test utility, not a RuStore release. Do not weaken this restriction merely to make the binary convenient to download.
 
-Tracer credentials and the Sentry DSN are injected only into the QA build step from GitHub Actions secrets. Never put them in source control, chat, build logs, issue comments or artifacts. Rotate previously exposed Tracer credentials if this has not already been completed.
+Tracer credentials and the Sentry DSN are injected only into the QA build step from GitHub Actions secrets. The QA APK is not uploaded, and no QA binary or generated build output containing telemetry configuration should be published as a workflow artifact or release asset. Never put credentials in source control, chat, build logs, issue comments or artifacts. Rotate previously exposed Tracer credentials if this has not already been completed.
 
 ## Collection minimisation
 
@@ -23,7 +23,7 @@ The harness uses fixed synthetic markers only. It does not read BanyaTimer's dat
 
 ## Runtime validation gates
 
-1. Confirm installation under the separate `com.banyatimer.diagnostics.qa` identity.
+1. Obtain the QA APK only through an owner-controlled, non-public build/distribution route; the public repository workflow intentionally does not publish it. Confirm installation under the separate `com.banyatimer.diagnostics.qa` identity.
 2. Submit the fixed Tracer non-fatal marker and verify it in the intended Tracer QA project.
 3. Submit the fixed Sentry non-fatal marker and verify it in the intended Sentry QA project.
 4. Review actual payloads, attached logs, device/network metadata, project access, retention and deletion controls.
