@@ -16,6 +16,7 @@
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:allowBackup="false"
+        android:usesCleartextTraffic="false"
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
@@ -36,9 +37,12 @@
             </intent-filter>
         </service>
         <receiver android:name=".BanyaTimerWidgetProvider" android:exported="true" android:label="@string/widget_name">
-            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /><action android:name="com.banyatimer.app.WIDGET_TOGGLE" /></intent-filter>
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/banya_timer_widget_info" />
         </receiver>
+        <receiver android:name=".BanyaTimerWidgetActionReceiver" android:enabled="true" android:exported="false" />
         <activity
             android:name=".MainActivity"
             android:configChanges="orientation|screenSize|keyboardHidden"
