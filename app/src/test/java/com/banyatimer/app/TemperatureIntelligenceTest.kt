@@ -19,6 +19,22 @@ class TemperatureIntelligenceTest {
         assertTrue(result.contains("Recorded range: 20.0–22.0 °C"))
         assertTrue(result.contains("(rising)"))
     }
+    @Test fun reportsAverageAndObservationSpan() {
+        val result = TemperatureIntelligence.summarize(listOf(
+            TemperatureSample(0L, 20f),
+            TemperatureSample(30L * 60_000L, 22f),
+            TemperatureSample(90L * 60_000L, 24f)
+        ))
+        assertTrue(result.contains("Average: 22.0 °C"))
+        assertTrue(result.contains("Observation span: 90 min"))
+    }
+    @Test fun russianSummaryIncludesAverageAndObservationSpan() {
+        val result = TemperatureIntelligence.summarize(listOf(
+            TemperatureSample(0L, 20f), TemperatureSample(60L * 60_000L, 22f)
+        ), true)
+        assertTrue(result.contains("Среднее: 21.0 °C"))
+        assertTrue(result.contains("Период записей: 60 мин"))
+    }
     @Test fun reportsFallingTrend() {
         val result = TemperatureIntelligence.summarize(listOf(TemperatureSample(1L, 25f), TemperatureSample(2L, 24f), TemperatureSample(3L, 23f)))
         assertTrue(result.contains("(falling)"))
