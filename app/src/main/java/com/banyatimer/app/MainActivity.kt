@@ -230,8 +230,9 @@ internal class SessionStore(context: android.content.Context) : SQLiteOpenHelper
         val planned = scalar("SELECT COALESCE(SUM((heat_minutes + rest_minutes) * rounds),0) FROM sessions")
         val weeklyMinutes = scalar("SELECT COALESCE(SUM((heat_minutes + rest_minutes) * rounds),0) FROM sessions WHERE started_at >= ?", arrayOf(week.toString()))
         val monthlyMinutes = scalar("SELECT COALESCE(SUM((heat_minutes + rest_minutes) * rounds),0) FROM sessions WHERE started_at >= ?", arrayOf(month.toString()))
-        val averageRounds = if (total == 0L) 0L else rounds / total
-        val averagePlannedMinutes = if (total == 0L) 0L else planned / total
+        val locale = if (russian) Locale.forLanguageTag("ru") else Locale.ENGLISH
+        val averageRounds = SessionStatisticsFormatter.average(rounds, total, locale)
+        val averagePlannedMinutes = SessionStatisticsFormatter.average(planned, total, locale)
         return if (russian) {
             "Статистика сеансов\nВсего сеансов: $total\nЗавершённые заходы: $rounds\nСреднее число заходов: $averageRounds\nСреднее плановое время сеанса: $averagePlannedMinutes мин\nПлановое время всего: $planned мин\nЗа 7 дней: $weekly сеансов · $weeklyMinutes мин\nЗа 30 дней: $monthly сеансов · $monthlyMinutes мин"
         } else {
