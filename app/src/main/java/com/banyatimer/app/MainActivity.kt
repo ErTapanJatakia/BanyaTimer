@@ -1836,7 +1836,7 @@ W3C — Web Content Accessibility Guidelines (WCAG) 2.2: https://www.w3.org/TR/W
         val primaryAction = listOf("start", "quick", "apply", "save", "старт", "примен", "сохран", "начать").any { normalized.contains(it) }
         val fill = if (primaryAction) accentColor else surfaceColor
         val foreground = if (primaryAction) {
-            ThemeContrastPolicy.bestForeground(accentColor, 0xFFFFFFFF.toInt(), primaryTextColor)
+            ThemeContrastPolicy.bestForeground(accentColor, 0xFFFFFFFF.toInt(), backgroundColor)
         } else accentColor
         setTextColor(foreground)
         setPadding(dp(14), dp(10), dp(14), dp(10))
