@@ -30,7 +30,40 @@ def verify(root: Path) -> list[str]:
     elif any(configuration != "qaImplementation" for configuration in sdk_declarations):
         errors.append("Every Tracer/Sentry SDK dependency must use qaImplementation.")
     qa_sources = root/"diagnostics/src/qa"
-    if not (qa_sources/"java/com/banyatimer/diagnostics/BanyaTimerTracerApplication.kt").is_file():
+    initializer_path = qa_sources/"java/com/banyatimer/diagnostics/BanyaTimerTracerApplication.kt"
+    activity_path = qa_sources/"java/com/banyatimer/diagnostics/DiagnosticsActivity.kt"
+    if initializer_path.is_file() and activity_path.is_file():
+        initializer = initializer_path.read_text(encoding="utf-8", errors="ignore")
+        activity = activity_path.read_text(encoding="utf-8", errors="ignore")
+        required_sentry_guards = (
+            "options.isAttachScreenshot = false",
+            "options.isAttachViewHierarchy = false",
+            "options.enableAllAutoBreadcrumbs(false)",
+            "options.isSendDefaultPii = false",
+            "options.isAnrEnabled = false",
+            "options.isEnableNdk = false",
+            "options.isEnableAutoSessionTracking = false",
+        )
+        for guard in required_sentry_guards:
+            if guard not in initializer:
+                errors.append(f"QA Sentry privacy guard is missing: {guard}")
+        if re.search(r"\bisSendDefaultPii\s*=\s*true\b|\bisAttachScreenshot\s*=\s*true\b|\bisAttachViewHierarchy\s*=\s*true\b", initializer):
+            errors.append("QA Sentry configuration must not enable PII, screenshots or view-hierarchy attachment.")
+        forbidden_data_access = (
+            r"getSharedPreferences\s*\(", r"SharedPreferences", r"SQLiteDatabase",
+            r"android\.database\.sqlite", r"ContentResolver", r"TelephonyManager",
+            r"LocationManager", r"Settings\.Secure", r"Build\.SERIAL",
+            r"getExternalFilesDir\s*\(", r"sessionRepository", r"SessionDao",
+            r"SessionEntity", r"RoomDatabase",
+        )
+        qa_source = initializer + "\n" + activity
+        for pattern in forbidden_data_access:
+            if re.search(pattern, qa_source):
+                errors.append(f"QA diagnostics must not access user/device records: {pattern}")
+        for marker in ("BanyaTimer-QA-TRACER-EVENT", "BanyaTimer-QA-SENTRY-EVENT", "BanyaTimer-QA-FATAL-HANDLER-CHAIN"):
+            if marker not in activity:
+                errors.append(f"QA diagnostics must retain the fixed synthetic marker: {marker}")
+    if not initializer_path.is_file():
         errors.append("Tracer/Sentry Application initializer must exist only in the QA source set.")
     if not (qa_sources/"java/com/banyatimer/diagnostics/DiagnosticsActivity.kt").is_file():
         errors.append("Diagnostics launcher must exist only in the QA source set.")
