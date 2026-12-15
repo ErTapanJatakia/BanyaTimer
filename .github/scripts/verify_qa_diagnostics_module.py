@@ -26,6 +26,10 @@ def verify(root: Path) -> list[str]:
     for safeguard in required_build_safeguards:
         if safeguard not in build:
             errors.append(f"QA diagnostics build is missing secret-handling or upload safeguard: {safeguard}")
+    if 'providers.gradleProperty("sentryDsn")' in build:
+        errors.append("QA Sentry DSN must be supplied only through the Actions environment secret.")
+    if re.search(r"setDebugUpload\\s*\\(\\s*true\\s*\\)", build):
+        errors.append("Tracer debug uploads must remain disabled.")
     if re.search(r'(?:appToken|pluginToken|sentryDsn)\s*=\s*["][^"]{8,}', build):
         errors.append("QA diagnostics credentials/DSN must not be hard-coded in Gradle source.")
     if any(token in build for token in ("CrashFreeConfiguration", "DiskUsageConfiguration", "tracer-disk-usage")):
