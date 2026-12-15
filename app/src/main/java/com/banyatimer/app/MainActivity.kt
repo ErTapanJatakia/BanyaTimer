@@ -1545,7 +1545,7 @@ class MainActivity : Activity() {
             val isCurrentDestination = name == selected
             button.isSelected = isCurrentDestination
             button.setTextColor(
-                if (isCurrentDestination) ThemeContrastPolicy.bestForeground(accentColor, 0xFFFFFFFF.toInt(), primaryTextColor)
+                if (isCurrentDestination) ThemeContrastPolicy.bestForeground(accentColor, 0xFFFFFFFF.toInt(), backgroundColor)
                 else secondaryTextColor
             )
             button.background = RippleDrawable(
