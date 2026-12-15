@@ -45,6 +45,16 @@ class SecureCiphertextEnvelopeTest {
         assertEquals("banyatimer|key-v1|preferences:session", String(preferences, Charsets.UTF_8))
     }
 
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsBlankKeystoreAliasInAuthenticatedContext() {
+        SecureCiphertextEnvelope.associatedData("  ", "preferences:theme")
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsBlankStorageContextInAuthenticatedData() {
+        SecureCiphertextEnvelope.associatedData("banyatimer-key", "  ")
+    }
+
     @Test fun gcmAuthenticatesTheAssociatedStorageContext() {
         val key = KeyGenerator.getInstance("AES").apply { init(128) }.generateKey()
         val iv = ByteArray(SecureCiphertextEnvelope.IV_LENGTH) { (it + 1).toByte() }
