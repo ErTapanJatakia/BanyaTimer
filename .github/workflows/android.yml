@@ -109,6 +109,92 @@ jobs:
           else
             echo "Signing secrets unavailable; debug build remains valid, release signing skipped."
           fi
+      - name: Verify signed release APK metadata and write manifest
+        if: success() && github.event_name != 'pull_request' && hashFiles('app/build/outputs/apk/release/app-release.apk') != ''
+        env:
+          EXPECTED_PACKAGE: com.banyatimer.app
+          EXPECTED_VERSION_NAME: 1.0.0
+          EXPECTED_VERSION_CODE: "1"
+          EXPECTED_MIN_SDK: "23"
+          EXPECTED_TARGET_SDK: "35"
+          EXPECTED_CERT_SHA256: 59:36:88:19:87:A0:2B:06:89:04:78:CC:15:EB:C8:4E:6B:3C:54:14:CE:65:44:55:87:13:2B:C7:28:EF:2A:05
+        run: |
+          python3 - <<'PY'
+          import hashlib
+          import os
+          import re
+          import subprocess
+          from pathlib import Path
+
+          apk = Path("app/build/outputs/apk/release/app-release.apk")
+          build_tools = Path(os.environ["ANDROID_HOME"]) / "build-tools" / "35.0.0"
+          aapt = build_tools / "aapt"
+          apksigner = build_tools / "apksigner"
+
+          badging = subprocess.check_output([str(aapt), "dump", "badging", str(apk)], text=True)
+          package = re.search(r"^package: name='([^']+)' versionCode='([^']+)' versionName='([^']*)'", badging, re.M)
+          if not package:
+              raise SystemExit("Could not read release APK package/version metadata.")
+          actual_package, actual_code, actual_name = package.groups()
+          expected = {
+              "package": os.environ["EXPECTED_PACKAGE"],
+              "versionCode": os.environ["EXPECTED_VERSION_CODE"],
+              "versionName": os.environ["EXPECTED_VERSION_NAME"],
+          }
+          actual = {"package": actual_package, "versionCode": actual_code, "versionName": actual_name}
+          if actual != expected:
+              raise SystemExit(f"Release APK identity mismatch: expected {expected}, got {actual}")
+
+          min_sdk = re.search(r"^sdkVersion:'([^']+)'", badging, re.M)
+          target_sdk = re.search(r"^targetSdkVersion:'([^']+)'", badging, re.M)
+          if not min_sdk or min_sdk.group(1) != os.environ["EXPECTED_MIN_SDK"]:
+              raise SystemExit("Release APK minimum SDK does not match the approved baseline.")
+          if not target_sdk or target_sdk.group(1) != os.environ["EXPECTED_TARGET_SDK"]:
+              raise SystemExit("Release APK target SDK does not match the approved baseline.")
+
+          permissions = subprocess.check_output([str(aapt), "dump", "permissions", str(apk)], text=True)
+          if "android.permission.INTERNET" in permissions:
+              raise SystemExit("Unexpected INTERNET permission found in the release APK.")
+
+          certificate_output = subprocess.check_output(
+              ["keytool", "-printcert", "-jarfile", str(apk)], text=True
+          )
+          cert_match = re.search(r"SHA256:\s*([0-9A-Fa-f:]+)", certificate_output)
+          if not cert_match:
+              raise SystemExit("Could not read release APK signing certificate fingerprint.")
+          cert_sha = cert_match.group(1).upper()
+          if cert_sha != os.environ["EXPECTED_CERT_SHA256"].upper():
+              raise SystemExit("Release APK signing certificate fingerprint mismatch.")
+
+          signature_output = subprocess.check_output(
+              [str(apksigner), "verify", "--verbose", str(apk)],
+              text=True, stderr=subprocess.STDOUT
+          ).strip()
+          digest = hashlib.sha256(apk.read_bytes()).hexdigest()
+          manifest = Path("app/build/outputs/apk/release/release-manifest.txt")
+          manifest.write_text(
+              "\n".join([
+                  "BanyaTimer release artifact verification",
+                  f"Commit: {os.environ.get('GITHUB_SHA', 'unknown')}",
+                  f"Package: {actual_package}",
+                  f"Version: {actual_name}",
+                  f"Version code: {actual_code}",
+                  f"Minimum SDK: {min_sdk.group(1)}",
+                  f"Target SDK: {target_sdk.group(1)}",
+                  "INTERNET permission: absent",
+                  f"Signing certificate SHA-256: {cert_sha}",
+                  f"APK SHA-256: {digest}",
+                  f"APK size bytes: {apk.stat().st_size}",
+                  "Signature verification: passed",
+                  "Signature verifier output:",
+                  signature_output,
+                  "",
+              ]),
+              encoding="utf-8"
+          )
+          print(f"Release APK verified. SHA-256: {digest}")
+          print(f"Manifest written to {manifest}")
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
