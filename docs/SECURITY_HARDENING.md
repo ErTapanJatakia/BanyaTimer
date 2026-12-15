@@ -30,12 +30,14 @@ The application manifest now explicitly sets `android:usesCleartextTraffic="fals
 
 ### 3. Security regression tests
 
-A lightweight Python unittest suite parses the Android manifest and checks:
-- Cleartext traffic remains disabled.
-- The application does not request `INTERNET`.
-- The widget action receiver remains non-exported.
-- The exported widget provider exposes only the Android platform update action.
+A lightweight Python unittest suite parses the Android manifest and checks nine security invariants:
+- Cleartext traffic remains disabled and the application does not request `INTERNET`.
+- The widget action receiver remains non-exported and the exported widget provider exposes only the Android platform update action.
 - The boot receiver remains protected by `RECEIVE_BOOT_COMPLETED`.
+- The alarm receiver remains private.
+- The Quick Settings service remains guarded by Android's `BIND_QUICK_SETTINGS_TILE` permission.
+- Android app-data backup remains disabled.
+- The only exported activity remains the launcher entry point with the expected MAIN/LAUNCHER intent filter.
 
 These checks run inside the existing CI test command and do not add a new CI job or gate unrelated workflows.
 
