@@ -25,13 +25,13 @@ The CI policy verifier has regression coverage for default-scope leakage, missin
 
 ## Collection minimisation
 
-The harness uses fixed synthetic markers only. It does not read BanyaTimer's database, preferences, session history, notes, temperature/humidity records or exports. Heap dumps and both profiler modules are disabled in the QA Application configuration. Tracer crash/ANR and native crash reporting remain enabled for controlled QA validation. Automatic crash-free session metrics and disk-usage collection are excluded to avoid unrelated usage/device telemetry. Sentry screenshots, view hierarchy, automatic breadcrumbs, ANR, NDK/native reporting, automatic session tracking and default PII are disabled. Tracer/Sentry credentials and DSN are read from GitHub Actions environment secrets; Gradle source contains no literal credentials. Mapping/native-symbol uploads and debug upload are disabled.
+The harness uses fixed synthetic markers only. Each non-fatal event requires an explicit confirmation dialog immediately before transmission; cancelling sends nothing. The screen identifies the app as a private QA utility and warns against public distribution. The QA manifest disables Android backup and cleartext traffic and exposes only the single launcher activity. The source-policy verifier rejects logging APIs and common device/ad identifiers in the harness. It does not read BanyaTimer's database, preferences, session history, notes, temperature/humidity records or exports. Heap dumps and both profiler modules are disabled in the QA Application configuration. Tracer crash/ANR and native crash reporting remain enabled for controlled QA validation. Automatic crash-free session metrics and disk-usage collection are excluded to avoid unrelated usage/device telemetry. Sentry screenshots, view hierarchy, automatic breadcrumbs, ANR, NDK/native reporting, automatic session tracking and default PII are disabled. Tracer/Sentry credentials and DSN are read from GitHub Actions environment secrets; Gradle source contains no literal credentials. Mapping/native-symbol uploads and debug upload are disabled.
 
 ## Runtime validation gates
 
 1. Obtain the QA APK only through an owner-controlled, non-public build/distribution route; the public repository workflow intentionally does not publish it. Confirm installation under the separate `com.banyatimer.diagnostics.qa` identity.
-2. Submit the fixed Tracer non-fatal marker and verify it in the intended Tracer QA project.
-3. Submit the fixed Sentry non-fatal marker and verify it in the intended Sentry QA project.
+2. On the private QA build, explicitly confirm the fixed Tracer non-fatal marker and verify it in the intended Tracer QA project; cancelling must send nothing.
+3. Explicitly confirm the fixed Sentry non-fatal marker and verify it in the intended Sentry QA project; cancelling must send nothing.
 4. Review actual payloads, attached logs, device/network metadata, project access, retention and deletion controls.
 5. Only after the owner confirms the test is safe, trigger the deliberate uncaught JVM exception in the standalone QA app and verify delivery in both dashboards.
 6. Record event IDs and payload review evidence in the private QA evidence record. Do not commit tokens, DSNs, personal data, raw heap dumps or user/session records.
