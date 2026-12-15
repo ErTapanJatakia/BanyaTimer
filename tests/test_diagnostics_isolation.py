@@ -71,7 +71,7 @@ class DiagnosticsIsolationTests(unittest.TestCase):
     def test_requires_qa_manifest_for_qa_diagnostics(self):
         path = self.root / "app/src/qa/DiagnosticsActivity.kt"
         path.write_text("class DiagnosticsActivity", encoding="utf-8")
-        self.assertTrue(any("QA manifest" in error for error in verify(self.root)))
+        self.assertTrue(any("QA diagnostics sources require" in error for error in verify(self.root)))
 
     def test_qa_manifest_must_contain_internet_and_diagnostics_application(self):
         (self.root / "app/src/qa/DiagnosticsActivity.kt").write_text(
