@@ -15,13 +15,10 @@ class BleTemperatureProtocolTest {
         assertEquals(-5.25f, BleTemperatureProtocol.decodeHundredthsCelsius(byteArrayOf(0xf3.toByte(), 0xfd.toByte())) ?: Float.NaN, 0.001f)
     }
 
-    @Test fun rejectsMissingOrTruncatedPayload() {
+    @Test fun rejectsMissingTruncatedAndOversizedPayloads() {
         assertNull(BleTemperatureProtocol.decodeHundredthsCelsius(null))
         assertNull(BleTemperatureProtocol.decodeHundredthsCelsius(byteArrayOf(0x01)))
-    }
-
-    @Test fun ignoresAdditionalFlagsBytes() {
-        assertEquals(20f, BleTemperatureProtocol.decodeHundredthsCelsius(byteArrayOf(0xd0.toByte(), 0x07, 0x00)) ?: Float.NaN, 0.001f)
+        assertNull(BleTemperatureProtocol.decodeHundredthsCelsius(byteArrayOf(0x01, 0x00, 0x00)))
     }
 
     @Test fun acceptsInclusiveSupportedRecordingBoundaries() {
