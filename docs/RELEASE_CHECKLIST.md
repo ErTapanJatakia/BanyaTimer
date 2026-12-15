@@ -141,3 +141,44 @@ This dated section supersedes older checklist snapshots where their CI run numbe
 - [ ] Owner submits V1.0.0 to RuStore and confirms publication.
 
 Version remains `1.0.0`, versionCode `1`; licence remains **All Rights Reserved**. No store submission is authorised by this checklist update.
+
+
+## Release evidence reconciliation — 15 December 2026 (latest)
+
+This update supersedes the earlier dated reconciliation above. Older implementation history is retained for traceability; its run numbers and open/closed PR statements are historical snapshots.
+
+### Current merged engineering baseline
+- [x] PR #116 production/QA diagnostics source-set isolation guard is merged.
+- [x] PR #117 multiline Gradle dependency-guard coverage is merged.
+- [x] PR #118 standalone QA diagnostics application is merged in commit `6d4fcc7822d721f7f1aeff5278a80a5d32ee89b2`.
+- [x] Production `:app` remains free of Tracer/Sentry SDK dependencies, the Tracer Gradle plugin, diagnostics initialisation and the INTERNET permission.
+- [x] Tracer/Sentry QA dependencies, QA launcher, diagnostics Application and INTERNET permission are confined to the separate `:diagnostics` QA application. The QA package identity is `com.banyatimer.diagnostics.qa`.
+- [x] The standalone QA diagnostics APK is a CI test utility only and must never be uploaded to RuStore.
+- [x] The superseded production-integrated diagnostics PR #95 was closed without merging; PR #118 is the approved replacement architecture.
+
+### Latest main-branch CI and signed artifact
+- [x] Main workflow [#452](https://github.com/ErTapanJatakia/BanyaTimer/actions/runs/49536183639) passed on commit `6d4fcc7822d721f7f1aeff5278a80a5d32ee89b2`.
+- [x] Build and unit tests, standalone QA diagnostics build, QA module verifier, production/QA isolation verifier, release APK verifier tests, merged debug/release manifest checks and advisory Android Lint completed successfully.
+- [x] Release keystore decoding, signed release APK build and signed APK metadata verification completed successfully.
+- [x] Latest signed artifact: `BanyaTimer-release-signed`, artifact ID `16879100374`, 12,267,347 bytes. GitHub artifact ZIP digest: `sha256:497c18c399d5cebd70bd2545be6325bc22ed849056047416039fe8eaba30cf7a`. This digest identifies the uploaded artifact archive, not the APK file's own SHA-256.
+- [x] Artifact was created 15 December 2026 and is scheduled to expire 29 December 2026. Owner should download and retain the signed APK and its generated release manifest before expiry.
+- [ ] The APK's internal SHA-256 and certificate/package/version metadata have not been independently re-read from the downloaded artifact in this reconciliation; use the generated release manifest and APK verifier output for that final owner binary review.
+
+### Owner-reported acceptance
+- [x] Owner reports physical-device acceptance checks passed.
+- [x] Owner reports automated accessibility verification passed.
+- [ ] These are owner-reported outcomes; this checklist does not claim they were re-executed by GitHub Actions.
+
+### Diagnostics runtime and privacy gates
+- [ ] Validate synthetic Tracer and Sentry event delivery in the isolated QA app and inspect the actual event payloads, attached metadata, retention, access and deletion settings.
+- [ ] Confirm fatal-handler coexistence only through the deliberate, isolated QA-app test; never crash the production app for this test.
+- [ ] Confirm previously exposed Tracer credentials were rotated. Never place tokens or DSNs in source, chat, logs or committed evidence.
+- [ ] Do not enable telemetry in the production app or change its offline permission posture as part of this QA work.
+
+### Remaining release handoff
+- [ ] Owner downloads and retains the latest signed V1.0.0 APK and release manifest.
+- [ ] Final RuStore listing copy, app icon, screenshots and store metadata are reviewed. Screenshots must be authentic captures from the final app build; do not fabricate them.
+- [ ] Owner uploads V1.0.0 to RuStore.
+- [ ] Owner confirms RuStore publication.
+
+Application ID remains `com.banyatimer.app`; version remains `1.0.0`, versionCode `1`; licence remains **All Rights Reserved**. No RuStore upload or publication has been performed or authorised by this engineering update.
