@@ -52,12 +52,12 @@ internal object SessionComparisonFormatter {
             heading +
                 "Завершённые заходы: ${latest.completedRounds} против ${previous.completedRounds} (изменение ${delta(latest.completedRounds - previous.completedRounds)})\n" +
                 "Плановое время: ${latest.plannedMinutes} против ${previous.plannedMinutes} мин (изменение ${delta(latest.plannedMinutes - previous.plannedMinutes)} мин)\n" +
-                "Плановые заходы: ${latest.plannedRounds} против ${previous.plannedRounds}\\nПарная / отдых: ${latest.heatMinutes}/${latest.restMinutes} против ${previous.heatMinutes}/${previous.restMinutes} мин"
+                "Плановые заходы: ${latest.plannedRounds} против ${previous.plannedRounds}\nПарная / отдых: ${latest.heatMinutes}/${latest.restMinutes} против ${previous.heatMinutes}/${previous.restMinutes} мин"
         } else {
             heading +
                 "Completed rounds: ${latest.completedRounds} vs ${previous.completedRounds} (change ${delta(latest.completedRounds - previous.completedRounds)})\n" +
                 "Planned time: ${latest.plannedMinutes} vs ${previous.plannedMinutes} min (change ${delta(latest.plannedMinutes - previous.plannedMinutes)} min)\n" +
-                "Planned rounds: ${latest.plannedRounds} vs ${previous.plannedRounds}\\nHeat / rest: ${latest.heatMinutes}/${latest.restMinutes} vs ${previous.heatMinutes}/${previous.restMinutes} min"
+                "Planned rounds: ${latest.plannedRounds} vs ${previous.plannedRounds}\nHeat / rest: ${latest.heatMinutes}/${latest.restMinutes} vs ${previous.heatMinutes}/${previous.restMinutes} min"
         }
     }
 }
