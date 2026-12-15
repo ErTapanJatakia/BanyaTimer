@@ -7,7 +7,7 @@ internal data class DailyPersonalRecord(
     val dayStartEpochMs: Long
 ) {
     init {
-        require(completedRounds >= 0L && sessions > 0L && dayStartEpochMs > 0L)
+        require(completedRounds >= 0L && sessions > 0L && dayStartEpochMs >= 0L)
     }
 }
 
