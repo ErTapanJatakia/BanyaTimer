@@ -18,8 +18,9 @@ def verify_release(apk: Path, build_tools: Path, expected: dict[str, str],
         raise SystemExit("Could not read release APK package/version metadata.")
     actual_package, actual_code, actual_name = package.groups()
     actual = {"package": actual_package, "versionCode": actual_code, "versionName": actual_name}
-    if actual != expected:
-        raise SystemExit(f"Release APK identity mismatch: expected {expected}, got {actual}")
+    expected_identity = {key: expected[key] for key in ("package", "versionCode", "versionName")}
+    if actual != expected_identity:
+        raise SystemExit(f"Release APK identity mismatch: expected {expected_identity}, got {actual}")
 
     min_sdk = re.search(r"^sdkVersion:'([^']+)'", badging, re.M)
     target_sdk = re.search(r"^targetSdkVersion:'([^']+)'", badging, re.M)
