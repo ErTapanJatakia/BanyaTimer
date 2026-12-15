@@ -5,6 +5,7 @@ import hashlib
 import os
 import re
 import subprocess
+import zipfile
 from pathlib import Path
 
 PROHIBITED_RELEASE_PERMISSIONS = {
@@ -52,6 +53,22 @@ def verify_release(apk: Path, build_tools: Path, expected: dict[str, str],
             + ", ".join(sorted(prohibited_permissions))
         )
 
+    # QA-only diagnostics entry points must never ship in the production APK.
+    # Inspect every DEX payload rather than relying on source-set or manifest assumptions.
+    try:
+        with zipfile.ZipFile(apk) as archive:
+            dex_entries = [name for name in archive.namelist()
+                           if re.fullmatch(r"classes(?:[0-9]+)?\\.dex", name)]
+            if not dex_entries:
+                raise SystemExit("Release APK contains no DEX payload to inspect.")
+            for dex_name in dex_entries:
+                if b"DiagnosticsActivity" in archive.read(dex_name):
+                    raise SystemExit(
+                        "QA-only DiagnosticsActivity is present in the production APK."
+                    )
+    except zipfile.BadZipFile as exc:
+        raise SystemExit("Release APK is not a valid ZIP/APK archive.") from exc
+
     cert_output = subprocess.check_output(["keytool", "-printcert", "-jarfile", str(apk)], text=True)
     cert_match = re.search(r"SHA256:\s*([0-9A-Fa-f:]+)", cert_output)
     if not cert_match or cert_match.group(1).upper() != expected_cert.upper():
@@ -67,6 +84,7 @@ def verify_release(apk: Path, build_tools: Path, expected: dict[str, str],
         f"Package: {actual_package}", f"Version: {actual_name}", f"Version code: {actual_code}",
         f"Minimum SDK: {min_sdk.group(1)}", f"Target SDK: {target_sdk.group(1)}",
         "Debuggable: false", "Prohibited network/diagnostic permissions: absent",
+        "QA-only DiagnosticsActivity: absent from DEX payloads",
         f"Signing certificate SHA-256: {cert_match.group(1).upper()}",
         f"APK SHA-256: {digest}", f"APK size bytes: {apk.stat().st_size}",
         "Signature verification: passed", "Signature verifier output:", signature_output, ""
