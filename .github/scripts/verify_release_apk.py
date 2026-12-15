@@ -48,7 +48,7 @@ def verify_release(apk: Path, build_tools: Path, expected: dict[str, str],
     ).strip()
     digest = hashlib.sha256(apk.read_bytes()).hexdigest()
     manifest.parent.mkdir(parents=True, exist_ok=True)
-    manifest.write_text("\\n".join([
+    manifest.write_text("\n".join([
         "BanyaTimer release artifact verification", f"Commit: {commit}",
         f"Package: {actual_package}", f"Version: {actual_name}", f"Version code: {actual_code}",
         f"Minimum SDK: {min_sdk.group(1)}", f"Target SDK: {target_sdk.group(1)}",
