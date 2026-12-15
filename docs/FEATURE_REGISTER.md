@@ -19,7 +19,7 @@
 
 ## Comprehensive register
 
-**Current verified engineering progress (register average):** 97.0% across 86 tracked items. BT-028 is merged into `main`; its blocking Android build and unit tests passed. Owner device-level audio verification is tracked separately from engineering completion.
+**Current verified engineering progress (register average):** 97.1% across 86 tracked items. BT-075 release artifact checks are implemented on PR #104's branch; CI verification is pending and the work is not merged.
 
 | ID | Proposed Feature | What it will do? | Priority | Implementation Status |
 |---|---|---|---|---|
@@ -97,7 +97,7 @@
 | BT-072 | Accessibility QA | Validate accessibility behaviour with appropriate checks and assistive technology. | P1 | **100%** ▰▰▰▰▰▰▰▰▰▰ Complete: owner confirms all accessibility and assistive-technology acceptance tests performed passed|
 | BT-073 | Privacy Documentation | Document local data handling, permissions, retention and privacy behaviour. | P1 | **100%** ▰▰▰▰▰▰▰▰▰▰ `docs/PRIVACY.md` documents local records, permissions, sensor handling, backup/restore, deletion, retention and network posture |
 | BT-074 | Proprietary Licensing Notice | Clearly declare ownership and All Rights Reserved terms; avoid open-source licensing claims. | P0 | **100%** ▰▰▰▰▰▰▰▰▰▰ All Rights Reserved LICENSE and README notice merged via PR #1 |
-| BT-075 | RuStore Compatibility | Validate package, signing, release artefact and store submission requirements. | P0 | **85%** ▰▰▰▰▰▰▰▰▌▱ Main CI Run #177 passed build/tests and signed release APK creation; artifact SHA-256 verified in run output; bilingual listing/privacy draft and release checklist documented in merged PR #59; owner binary review, store assets and RuStore submission/publication pending |
+| BT-075 | RuStore Compatibility | Validate package, signing, release artefact and store submission requirements. | P0 | **90%** ▰▰▰▰▰▰▰▰▰▱ PR #104 adds signed-APK package/version/SDK/permission/certificate verification and a bundled commit + SHA-256 + size manifest; CI verification pending; owner binary review, store assets and RuStore submission/publication remain |
 | BT-076 | Temperature Intelligence & Guidance | Build on BT-014 temperature capture with local trend summaries and carefully qualified banya context; distinguish measurement source and avoid universal safety claims or unsupported device readings. | P2 | **70%** ▰▰▰▰▰▰▰▱▱▱ Owner-reported physical acceptance passed; optional alert enhancement remains|
 | BT-077 | App Navigation & Screen Architecture | Replace the single long scrolling interface with persistent Home, History, Environment and Settings destinations while preserving timer state, database records, and existing feature behaviour. | P0 | **100%** ▰▰▰▰▰▰▰▰▰▰ Owner-reported navigation and state-preservation acceptance passed|
 | BT-078 | WCAG 2.2 AA Accessibility Improvements | Apply accessible navigation, target sizing, semantic labels/headings, scalable text, contrast, predictable focus and assistive-technology support across all screens and themes. | P0 | **100%** ▰▰▰▰▰▰▰▰▰▰ Owner-reported WCAG 2.2 AA physical accessibility checks passed; criterion-level traceability retained as documentation evidence|
