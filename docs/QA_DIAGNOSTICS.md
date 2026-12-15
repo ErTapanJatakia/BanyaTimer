@@ -17,6 +17,12 @@ GitHub Actions builds `:diagnostics:assembleQa` independently for compile/packag
 
 Tracer credentials and the Sentry DSN are injected only into the QA build step from GitHub Actions secrets. The QA APK is not uploaded, and no QA binary or generated build output containing telemetry configuration should be published as a workflow artifact or release asset. Never put credentials in source control, chat, build logs, issue comments or artifacts. Rotate previously exposed Tracer credentials if this has not already been completed.
 
+## Build-variant credential scope
+
+The Sentry DSN BuildConfig field and Tracer plugin credentials are attached only to the explicit `qa` build type/plugin configuration. They are not declared in the diagnostics module's shared `defaultConfig` scope. The Tracer plugin is disabled when its app token is absent. This reduces accidental inheritance of telemetry configuration by the diagnostics module's ordinary debug/release variants; it does not make credentials safe to distribute in a QA APK. The QA APK remains private, is not uploaded as a GitHub Actions artifact, and must never be attached to a public release.
+
+The CI policy verifier has regression coverage for default-scope leakage, missing QA-scoped credential wiring, and the existing public-artifact prohibition.
+
 ## Collection minimisation
 
 The harness uses fixed synthetic markers only. It does not read BanyaTimer's database, preferences, session history, notes, temperature/humidity records or exports. Heap dumps and both profiler modules are disabled in the QA Application configuration. Tracer crash/ANR and native crash reporting remain enabled for controlled QA validation. Automatic crash-free session metrics and disk-usage collection are excluded to avoid unrelated usage/device telemetry. Sentry screenshots, view hierarchy, automatic breadcrumbs, ANR, NDK/native reporting, automatic session tracking and default PII are disabled. Tracer/Sentry credentials and DSN are read from GitHub Actions environment secrets; Gradle source contains no literal credentials. Mapping/native-symbol uploads and debug upload are disabled.
