@@ -182,3 +182,17 @@ This update supersedes the earlier dated reconciliation above. Older implementat
 - [ ] Owner confirms RuStore publication.
 
 Application ID remains `com.banyatimer.app`; version remains `1.0.0`, versionCode `1`; licence remains **All Rights Reserved**. No RuStore upload or publication has been performed or authorised by this engineering update.
+
+
+## Engineering evidence reconciliation — 15 December 2026 (PR #120 and QA minimisation follow-up)
+
+- [x] PR #120 merged in commit `c1c824ec9e5c07dbdae42018e27dca35c2922598`.
+- [x] QA diagnostics privacy verifier now rejects enabled Sentry automatic collection settings, including PII, screenshots, view hierarchy, automatic breadcrumbs, ANR, NDK/native reporting and automatic session tracking.
+- [x] QA regression tests cover the privacy settings, synthetic markers, user/device data access, QA-only dependencies and production network isolation.
+- [x] PR #120 validation workflow #458 passed. It validated build/tests, standalone QA diagnostics build, module isolation, release verifier tests, manifest checks and advisory lint. Signing was not part of this PR validation.
+- [ ] Main workflow #459 for merge commit `c1c824ec9e5c07dbdae42018e27dca35c2922598` is queued/pending at this reconciliation.
+- [ ] PR #121 follow-up removes automatic crash-free session metrics and disk-usage collection from the QA harness, adds Gradle secret-handling safeguards, and updates the privacy/QA evidence documents. Do not treat it as merged until CI passes.
+- [ ] Actual Tracer/Sentry event payloads, attached metadata, vendor retention/access/deletion controls and controlled fatal-handler coexistence remain runtime validation gates.
+- [ ] Confirm previously exposed Tracer credentials have been rotated; never request or expose their values in chat or repository evidence.
+
+The production app remains offline, with no INTERNET permission or telemetry SDK. Version remains `1.0.0`, versionCode `1`; package remains `com.banyatimer.app`; licence remains **All Rights Reserved**. No RuStore upload or publication is authorised by this engineering update.

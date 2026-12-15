@@ -4,9 +4,7 @@ plugins {
     id("ru.ok.tracer") version "1.6.0"
 }
 
-val sentryDsn = providers.environmentVariable("TRACER_SENTRY_DSN")
-    .orElse(providers.gradleProperty("sentryDsn"))
-    .getOrElse("")
+val sentryDsn = providers.environmentVariable("TRACER_SENTRY_DSN").getOrElse("")
 val escapedSentryDsn = sentryDsn.replace("\\", "\\\\").replace("\"", "\\\"")
 val tracerAppToken = providers.environmentVariable("TRACER_APP_TOKEN").getOrElse("")
 val tracerPluginToken = providers.environmentVariable("TRACER_PLUGIN_TOKEN").getOrElse("")
@@ -74,5 +72,4 @@ dependencies {
     add("qaImplementation", platform("ru.ok.tracer:tracer-platform:1.6.0"))
     add("qaImplementation", "ru.ok.tracer:tracer-crash-report")
     add("qaImplementation", "ru.ok.tracer:tracer-crash-report-native")
-    add("qaImplementation", "ru.ok.tracer:tracer-disk-usage")
 }

@@ -19,7 +19,7 @@ Tracer credentials and the Sentry DSN are injected only into the QA build step f
 
 ## Collection minimisation
 
-The harness uses fixed synthetic markers only. It does not read BanyaTimer's database, preferences, session history, notes, temperature/humidity records or exports. Heap dumps and both profiler modules are disabled in the QA Application configuration. Tracer crash/ANR and disk-usage diagnostics remain enabled for controlled validation. Sentry screenshots, view hierarchy, automatic breadcrumbs, ANR, NDK/native reporting, automatic session tracking and default PII are disabled.
+The harness uses fixed synthetic markers only. It does not read BanyaTimer's database, preferences, session history, notes, temperature/humidity records or exports. Heap dumps and both profiler modules are disabled in the QA Application configuration. Tracer crash/ANR and native crash reporting remain enabled for controlled QA validation. Automatic crash-free session metrics and disk-usage collection are excluded to avoid unrelated usage/device telemetry. Sentry screenshots, view hierarchy, automatic breadcrumbs, ANR, NDK/native reporting, automatic session tracking and default PII are disabled. Tracer/Sentry credentials and DSN are read from GitHub Actions environment secrets; Gradle source contains no literal credentials. Mapping/native-symbol uploads and debug upload are disabled.
 
 ## Runtime validation gates
 
@@ -30,7 +30,7 @@ The harness uses fixed synthetic markers only. It does not read BanyaTimer's dat
 5. Only after the owner confirms the test is safe, trigger the deliberate uncaught JVM exception in the standalone QA app and verify delivery in both dashboards.
 6. Record event IDs and payload review evidence in the private QA evidence record. Do not commit tokens, DSNs, personal data, raw heap dumps or user/session records.
 
-A successful build proves packaging and isolation only. It does not prove live event delivery, handler coexistence, vendor retention settings or payload minimisation. Those gates remain pending until dashboard evidence is reviewed.
+A successful build proves packaging and source-policy isolation only. It does not establish that every SDK-generated field is harmless or that vendor-side retention/access controls are correct. It does not prove live event delivery, handler coexistence, vendor retention settings or payload minimisation. Those gates remain pending until dashboard evidence is reviewed.
 
 ## Release guard
 
