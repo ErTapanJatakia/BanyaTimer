@@ -35,8 +35,8 @@ def verify(root: Path) -> list[str]:
             errors.append("Trusted QA diagnostics builds must use a separate secret-bearing step.")
         else:
             trusted_body = trusted_build.group("body")
-            if "if: github.event_name != 'pull_request'" not in trusted_body:
-                errors.append("Telemetry secrets may be injected only for non-pull-request events.")
+            if "if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'" not in trusted_body:
+                errors.append("Telemetry secrets may be injected only for non-pull-request events on the protected main branch.")
             for secret in ("TRACER_APP_TOKEN", "TRACER_PLUGIN_TOKEN", "TRACER_SENTRY_DSN"):
                 if f"{secret}: ${{{{ secrets.{secret} }}}}" not in trusted_body:
                     errors.append(f"Trusted QA diagnostics build must inject {secret} from Actions secrets.")
