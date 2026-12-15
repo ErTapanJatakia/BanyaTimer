@@ -41,7 +41,7 @@ class ThemeContrastPolicyTest {
     @Test fun selectedNavigationAndPrimaryActionForegroundsMeetNormalTextContrast() {
         themes.forEach { theme ->
             val light = 0xFFFFFFFF.toInt()
-            val dark = theme.primary
+            val dark = theme.background
             val foreground = ThemeContrastPolicy.bestForeground(theme.accent, light, dark)
             assertTrue("${theme.name} filled-control contrast", ThemeContrastPolicy.meetsNormalText(foreground, theme.accent))
         }
