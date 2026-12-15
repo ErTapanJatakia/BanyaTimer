@@ -21,19 +21,23 @@ class DiagnosticsActivity : Activity() {
             setPadding(32, 32, 32, 32)
         }
         layout.addView(TextView(this).apply {
-            text = "BanyaTimer QA Diagnostics\n\nStandalone QA package. Synthetic markers only. Fatal test closes this QA app."
+            text = "BanyaTimer QA Diagnostics\n\nPrivate QA utility only. Sends fixed synthetic markers after confirmation; never reads BanyaTimer sessions or personal data. Do not install or distribute this build publicly."
             textSize = 18f
         })
         layout.addView(actionButton("Send Tracer non-fatal test") {
-            TracerCrashReport.report(
-                IllegalStateException("BanyaTimer-QA-TRACER-EVENT"),
-                issueKey = "BANYATIMER-QA-TRACER",
-            )
-            showResult("Tracer test submitted. Check the Tracer QA project.")
+            confirmSyntheticSubmission("Tracer synthetic event") {
+                TracerCrashReport.report(
+                    IllegalStateException("BanyaTimer-QA-TRACER-EVENT"),
+                    issueKey = "BANYATIMER-QA-TRACER",
+                )
+                showResult("Tracer submission requested. Verify receipt in the private Tracer QA project.")
+            }
         })
         layout.addView(actionButton("Send Sentry non-fatal test") {
-            Sentry.captureException(IllegalStateException("BanyaTimer-QA-SENTRY-EVENT"))
-            showResult("Sentry test submitted. Check the Sentry QA environment.")
+            confirmSyntheticSubmission("Sentry synthetic event") {
+                Sentry.captureException(IllegalStateException("BanyaTimer-QA-SENTRY-EVENT"))
+                showResult("Sentry submission requested. Verify receipt in the private Sentry QA environment.")
+            }
         })
         layout.addView(actionButton("Test uncaught JVM handler chain", destructive = true) {
             AlertDialog.Builder(this)
@@ -62,6 +66,19 @@ class DiagnosticsActivity : Activity() {
                 ViewGroup.LayoutParams.WRAP_CONTENT,
             ).apply { topMargin = 20 }
         }
+
+    private fun confirmSyntheticSubmission(label: String, submit: () -> Unit) {
+        AlertDialog.Builder(this)
+            .setTitle("Confirm private QA transmission")
+            .setMessage(
+                "This sends one fixed synthetic $label marker to its configured QA service. " +
+                    "No BanyaTimer session, note, temperature, humidity or account data is included. " +
+                    "Continue only on an owner-controlled private QA build."
+            )
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Send synthetic event") { _, _ -> submit() }
+            .show()
+    }
 
     private fun showResult(message: String) {
         AlertDialog.Builder(this).setMessage(message).setPositiveButton("OK", null).show()
