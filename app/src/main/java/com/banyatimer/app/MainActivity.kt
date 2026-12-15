@@ -233,9 +233,9 @@ internal class SessionStore(context: android.content.Context) : SQLiteOpenHelper
         val averageRounds = if (total == 0L) 0L else rounds / total
         val averagePlannedMinutes = if (total == 0L) 0L else planned / total
         return if (russian) {
-            "Статистика сеансов\nВсего сеансов: $total\nЗавершённые заходы: $rounds\nСреднее число заходов: $averageRounds\nПлановое время всего: $planned мин\nЗа 7 дней: $weekly сеансов · $weeklyMinutes мин\nЗа 30 дней: $monthly сеансов · $monthlyMinutes мин"
+            "Статистика сеансов\nВсего сеансов: $total\nЗавершённые заходы: $rounds\nСреднее число заходов: $averageRounds\nСреднее плановое время сеанса: $averagePlannedMinutes мин\nПлановое время всего: $planned мин\nЗа 7 дней: $weekly сеансов · $weeklyMinutes мин\nЗа 30 дней: $monthly сеансов · $monthlyMinutes мин"
         } else {
-            "Session statistics\nTotal sessions: $total\nCompleted rounds: $rounds\nAverage rounds per session: $averageRounds\nTotal planned time: $planned min\nLast 7 days: $weekly sessions · $weeklyMinutes min\nLast 30 days: $monthly sessions · $monthlyMinutes min"
+            "Session statistics\nTotal sessions: $total\nCompleted rounds: $rounds\nAverage rounds per session: $averageRounds\nAverage planned time per session: $averagePlannedMinutes min\nTotal planned time: $planned min\nLast 7 days: $weekly sessions · $weeklyMinutes min\nLast 30 days: $monthly sessions · $monthlyMinutes min"
         }
     }
     fun recordRoundEvent(sessionStartedAt: Long, round: Int, phase: String, outcome: String, occurredAt: Long = System.currentTimeMillis()) {
