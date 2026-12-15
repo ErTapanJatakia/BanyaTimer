@@ -52,7 +52,6 @@ android {
 
 tracer {
     create("defaultConfig") {
-        setDebugUpload(false)
         appToken = tracerAppToken
         pluginToken = tracerPluginToken
         isDisabled = tracerAppToken.isBlank()
