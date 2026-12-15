@@ -46,6 +46,23 @@ class SessionComparisonFormatterTest {
         SessionComparisonSnapshot(1_700_000_000_000L, 4, 3, 10, 5)
     }
 
+    @Test fun identicalMetricsProduceExplicitZeroDeltas() {
+        val same = SessionComparisonSnapshot(1_701_000_000_000L, 2, 2, 10, 5)
+        val report = SessionComparisonFormatter.formatSelected(same, same.copy(startedAtEpochMs = 1_702_000_000_000L), false)
+        assertTrue(report.contains("change 0"))
+        assertTrue(report.contains("change 0 min"))
+    }
+
+    @Test fun maximumConfiguredRoundsStayWithinSupportedRange() {
+        val maximum = SessionComparisonSnapshot(1_700_000_000_000L, 12, 12, 60, 60)
+        assertTrue(maximum.plannedMinutes == 1_440)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsConfiguredRoundsAboveSupportedMaximum() {
+        SessionComparisonSnapshot(1_700_000_000_000L, 12, 13, 60, 60)
+    }
+
     @Test fun plannedMinutesUseConfiguredRoundsWhenSessionEndsEarly() {
         val partial = SessionComparisonSnapshot(1_700_000_000_000L, 1, 4, 10, 5)
         assertTrue(partial.plannedMinutes == 60)
