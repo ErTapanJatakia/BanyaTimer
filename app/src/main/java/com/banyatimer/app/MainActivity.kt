@@ -231,6 +231,7 @@ internal class SessionStore(context: android.content.Context) : SQLiteOpenHelper
         val weeklyMinutes = scalar("SELECT COALESCE(SUM((heat_minutes + rest_minutes) * completed_rounds),0) FROM sessions WHERE started_at >= ?", arrayOf(week.toString()))
         val monthlyMinutes = scalar("SELECT COALESCE(SUM((heat_minutes + rest_minutes) * completed_rounds),0) FROM sessions WHERE started_at >= ?", arrayOf(month.toString()))
         val averageRounds = if (total == 0L) 0L else rounds / total
+        val averagePlannedMinutes = if (total == 0L) 0L else planned / total
         return if (russian) {
             "Статистика сеансов\nВсего сеансов: $total\nЗавершённые заходы: $rounds\nСреднее число заходов: $averageRounds\nПлановое время всего: $planned мин\nЗа 7 дней: $weekly сеансов · $weeklyMinutes мин\nЗа 30 дней: $monthly сеансов · $monthlyMinutes мин"
         } else {
@@ -327,10 +328,18 @@ internal class SessionStore(context: android.content.Context) : SQLiteOpenHelper
         val heat = best("SELECT heat_minutes,started_at FROM sessions ORDER BY heat_minutes DESC, started_at ASC LIMIT 1")
         val rest = best("SELECT rest_minutes,started_at FROM sessions ORDER BY rest_minutes DESC, started_at ASC LIMIT 1")
         val planned = best("SELECT (heat_minutes + rest_minutes) * completed_rounds,started_at FROM sessions ORDER BY (heat_minutes + rest_minutes) * completed_rounds DESC, started_at ASC LIMIT 1")
+        val dailyRecord = db.rawQuery(
+            "SELECT COALESCE(SUM(completed_rounds),0), COUNT(*), MIN(started_at) FROM sessions GROUP BY strftime('%Y-%m-%d', started_at / 1000, 'unixepoch', 'localtime') ORDER BY SUM(completed_rounds) DESC, MIN(started_at) ASC LIMIT 1",
+            null
+        ).use { c ->
+            if (c.moveToFirst()) DailyPersonalRecord(c.getLong(0), c.getLong(1), c.getLong(2)) else null
+        }
+        val dailyDate = dailyRecord?.let { dateFormat.format(Date(it.dayStartEpochMs)) } ?: "—"
+        val dailySummary = DailyPersonalRecordFormatter.format(dailyRecord, dailyDate, russian)
         return if (russian) {
-            "Личные рекорды\nБольше всего завершённых заходов: ${display(rounds)}\nСамая длинная парная: ${display(heat)} мин\nСамый длинный отдых: ${display(rest)} мин\nСамое продолжительное плановое время: ${display(planned)} мин"
+            "Личные рекорды\nБольше всего завершённых заходов: ${display(rounds)}\nСамая длинная парная: ${display(heat)} мин\nСамый длинный отдых: ${display(rest)} мин\nСамое продолжительное плановое время: ${display(planned)} мин\nБольше всего заходов за день: $dailySummary"
         } else {
-            "Personal records\nMost completed rounds: ${display(rounds)}\nLongest configured heat: ${display(heat)} min\nLongest configured rest: ${display(rest)} min\nMost planned session time: ${display(planned)} min"
+            "Personal records\nMost completed rounds: ${display(rounds)}\nLongest configured heat: ${display(heat)} min\nLongest configured rest: ${display(rest)} min\nMost planned session time: ${display(planned)} min\nMost completed rounds in one day: $dailySummary"
         }
     }
     fun compareRecentSessions(russian: Boolean = false): String {
