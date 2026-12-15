@@ -32,6 +32,14 @@ jobs:
           gradle-version: '8.13'
       - name: Build and test
         run: gradle --no-daemon :app:assembleDebug :app:testDebugUnitTest
+      - name: Build standalone QA diagnostics application
+        env:
+          TRACER_APP_TOKEN: ${{ secrets.TRACER_APP_TOKEN }}
+          TRACER_PLUGIN_TOKEN: ${{ secrets.TRACER_PLUGIN_TOKEN }}
+          TRACER_SENTRY_DSN: ${{ secrets.TRACER_SENTRY_DSN }}
+        run: gradle --no-daemon :diagnostics:assembleQa
+      - name: Verify standalone QA diagnostics module isolation
+        run: python3 .github/scripts/verify_qa_diagnostics_module.py --root .
       - name: Test release APK verifier (no signing secrets required)
         run: python3 -m unittest discover -s tests -v
       - name: Verify production and QA diagnostics isolation
@@ -94,6 +102,13 @@ jobs:
           with open(__import__('os').environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
               summary.write("\n".join(lines) + "\n")
           PY
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: BanyaTimer-qa-diagnostics
+          path: diagnostics/build/outputs/apk/qa/diagnostics-qa.apk
+          if-no-files-found: error
+          retention-days: 7
       - name: Upload Android Lint reports (advisory)
         if: always()
         uses: actions/upload-artifact@v4
