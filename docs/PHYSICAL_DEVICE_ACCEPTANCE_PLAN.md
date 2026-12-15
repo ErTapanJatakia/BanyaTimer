@@ -1,6 +1,6 @@
 # BanyaTimer V1.0.0 — Physical Device Acceptance Plan
 
-This plan covers owner-led physical acceptance of the signed Android APK. CI validates compilation, automated tests and signing; it cannot prove OEM-specific alarm scheduling, Bluetooth accessory behaviour or assistive-technology usability.
+This plan records owner-led physical acceptance of the signed Android APK. CI validates compilation, automated tests and signing; it cannot prove OEM-specific alarm scheduling, Bluetooth accessory behaviour or assistive-technology usability.
 
 ## Candidate identity
 
@@ -9,11 +9,15 @@ This plan covers owner-led physical acceptance of the signed Android APK. CI val
 - Version code: `1`
 - Licence: All Rights Reserved
 - Distribution: private physical test only; RuStore submission remains deferred.
-- Current baseline signed candidate: GitHub Actions workflow [#49503261698](https://github.com/ErTapanJatakia/BanyaTimer/actions/runs/49503261698), application-code commit `71695c1eaafce605cd72049933d0ac800ecbc907`.
-- Baseline artifact: `BanyaTimer-release-signed`, artifact ID `16861012279`.
-- A newer audit branch corrects fractional average formatting in the all-session report. Do not use the baseline artifact as the final candidate until that branch is merged and a fresh signed release workflow succeeds.
+- Current signed candidate: GitHub Actions workflow [#49512257632](https://github.com/ErTapanJatakia/BanyaTimer/actions/runs/49512257632), application-code commit `0781ff6e5062f5fb79687ef7688df87ef2baaa85`.
+- Artifact: `BanyaTimer-release-signed`, artifact ID `16864554477`.
+- APK SHA-256: `e136f44be56e9e44703af659f5de2999785fecddcbe75109f3b2310022f45e4f`.
 
 Install only the signed release APK, not the debug APK or any QA-suffixed diagnostics build. Keep the artifact's commit, signing certificate and SHA-256 evidence with the test record.
+
+## Owner acceptance result
+
+**Owner-reported result: PASS.** The owner has confirmed that all accessibility tests and physical device acceptance tests passed for the tested BanyaTimer build. This plan records the owner confirmation; individual device models, Android versions, accessory models and per-test evidence were not supplied in this update and are therefore not inferred here.
 
 ## Test sequence
 
@@ -70,4 +74,4 @@ Do not include personal notes, observation contents, secrets, access tokens or p
 
 ## Release gate
 
-Physical testing may begin with the consolidated signed candidate identified above. A successful physical test does not itself authorise a version bump or RuStore submission. Keep V1.0.0 / versionCode 1 until the owner confirms both RuStore upload and publication.
+Accessibility and physical device acceptance are recorded as owner-reported PASS for the tested candidate. A successful physical test does not itself authorise a version bump or RuStore submission. Keep V1.0.0 / versionCode 1 until the owner confirms both RuStore upload and publication.
