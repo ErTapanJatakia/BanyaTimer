@@ -16,7 +16,7 @@ jobs:
         if: github.event_name == 'pull_request'
         run: gradle --no-daemon :diagnostics:assembleQa
       - name: Build standalone QA diagnostics application (trusted event, secrets)
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         env:
           TRACER_APP_TOKEN: ${{ secrets.TRACER_APP_TOKEN }}
           TRACER_PLUGIN_TOKEN: ${{ secrets.TRACER_PLUGIN_TOKEN }}
@@ -52,6 +52,15 @@ jobs:
   )
   p.write_text(content,encoding="utf-8")
   self.assertTrue(any("must never receive telemetry secrets" in e for e in verify(self.root)))
+
+ def test_rejects_telemetry_secrets_on_non_main_trusted_events(self):
+  p=self.root/".github/workflows/android.yml"
+  content=p.read_text(encoding="utf-8").replace(
+   "if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'",
+   "if: github.event_name != 'pull_request'",
+  )
+  p.write_text(content,encoding="utf-8")
+  self.assertTrue(any("protected main branch" in e for e in verify(self.root)))
  def test_rejects_public_qa_diagnostics_artifact_upload(self):
   p=self.root/".github/workflows/android.yml"
   p.write_text("name: Android CI\\nname: BanyaTimer-qa-diagnostics\\npath: diagnostics/build/outputs/apk/qa/*.apk",encoding="utf-8")
