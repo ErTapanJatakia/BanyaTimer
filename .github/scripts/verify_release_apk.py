@@ -29,12 +29,17 @@ def verify_release(apk: Path, build_tools: Path, expected: dict[str, str],
     if not target_sdk or target_sdk.group(1) != expected["targetSdk"]:
         raise SystemExit("Release APK target SDK does not match the approved baseline.")
 
+    # aapt emits this marker when the packaged application is debuggable.
+    # Treat any occurrence as a release-policy failure.
+    if re.search(r"^application-debuggable$", badging, re.M):
+        raise SystemExit("Release APK is marked debuggable; refusing release verification.")
+
     permissions = subprocess.check_output([str(aapt), "dump", "permissions", str(apk)], text=True)
     if "android.permission.INTERNET" in permissions:
         raise SystemExit("Unexpected INTERNET permission found in the release APK.")
 
     cert_output = subprocess.check_output(["keytool", "-printcert", "-jarfile", str(apk)], text=True)
-    cert_match = re.search(r"SHA256:\s*([0-9A-Fa-f:]+)", cert_output)
+    cert_match = re.search(r"SHA256:\\s*([0-9A-Fa-f:]+)", cert_output)
     if not cert_match or cert_match.group(1).upper() != expected_cert.upper():
         raise SystemExit("Release APK signing certificate fingerprint mismatch.")
 
@@ -43,11 +48,12 @@ def verify_release(apk: Path, build_tools: Path, expected: dict[str, str],
     ).strip()
     digest = hashlib.sha256(apk.read_bytes()).hexdigest()
     manifest.parent.mkdir(parents=True, exist_ok=True)
-    manifest.write_text("\n".join([
+    manifest.write_text("\\n".join([
         "BanyaTimer release artifact verification", f"Commit: {commit}",
         f"Package: {actual_package}", f"Version: {actual_name}", f"Version code: {actual_code}",
         f"Minimum SDK: {min_sdk.group(1)}", f"Target SDK: {target_sdk.group(1)}",
-        "INTERNET permission: absent", f"Signing certificate SHA-256: {cert_match.group(1).upper()}",
+        "Debuggable: false", "INTERNET permission: absent",
+        f"Signing certificate SHA-256: {cert_match.group(1).upper()}",
         f"APK SHA-256: {digest}", f"APK size bytes: {apk.stat().st_size}",
         "Signature verification: passed", "Signature verifier output:", signature_output, ""
     ]), encoding="utf-8")
