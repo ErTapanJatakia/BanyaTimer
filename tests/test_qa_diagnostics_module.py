@@ -6,7 +6,7 @@ class QaDiagnosticsModuleTests(unittest.TestCase):
  def setUp(self):
   self.temp=tempfile.TemporaryDirectory(); self.root=Path(self.temp.name)
   (self.root/"diagnostics/src/qa").mkdir(parents=True); (self.root/"app/src/main").mkdir(parents=True)
-  (self.root/"diagnostics/build.gradle.kts").write_text('plugins { id("com.android.application"); id("ru.ok.tracer") }\nandroid { defaultConfig { applicationId = "com.banyatimer.diagnostics" }; buildTypes { create("qa") { applicationIdSuffix = ".qa" } } }\ndependencies { qaImplementation(platform("io.sentry:sentry-bom:8.59.0")); qaImplementation("ru.ok.tracer:tracer-crash-report:1.6.0") }',encoding="utf-8")
+  (self.root/"diagnostics/build.gradle.kts").write_text('plugins { id("com.android.application"); id("ru.ok.tracer") }\nandroid { defaultConfig { applicationId = "com.banyatimer.diagnostics" }; buildTypes { create("qa") { applicationIdSuffix = ".qa" } } }\ndependencies { add("qaImplementation", platform("io.sentry:sentry-bom:8.59.0")); add("qaImplementation", "ru.ok.tracer:tracer-crash-report:1.6.0") }',encoding="utf-8")
   (self.root/"diagnostics/src/qa/AndroidManifest.xml").write_text('<manifest xmlns:android="http://schemas.android.com/apk/res/android"><uses-permission android:name="android.permission.INTERNET"/><application android:name=".BanyaTimerTracerApplication"><activity android:name=".DiagnosticsActivity" android:exported="true"/></application></manifest>',encoding="utf-8")
   (self.root/"diagnostics/src/qa/java/com/banyatimer/diagnostics").mkdir(parents=True)
   (self.root/"diagnostics/src/qa/java/com/banyatimer/diagnostics/BanyaTimerTracerApplication.kt").write_text("class BanyaTimerTracerApplication",encoding="utf-8")
@@ -28,6 +28,6 @@ class QaDiagnosticsModuleTests(unittest.TestCase):
   p=self.root/"app/build.gradle.kts"; p.write_text(p.read_text()+'\ndependencies { implementation("ru.ok.tracer:tracer:1.0") }',encoding="utf-8")
   self.assertTrue(any("Production app module" in e for e in verify(self.root)))
  def test_rejects_diagnostic_sdk_outside_qa_configuration(self):
-  p=self.root/"diagnostics/build.gradle.kts"; p.write_text(p.read_text().replace('qaImplementation("ru.ok.tracer:', 'implementation("ru.ok.tracer:'),encoding="utf-8")
+  p=self.root/"diagnostics/build.gradle.kts"; p.write_text(p.read_text().replace('add("qaImplementation", "ru.ok.tracer:', 'add("implementation", "ru.ok.tracer:'),encoding="utf-8")
   self.assertTrue(any("qaImplementation" in e for e in verify(self.root)))
 if __name__=="__main__": unittest.main()
