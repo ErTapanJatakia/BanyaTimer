@@ -38,6 +38,14 @@ class QaDiagnosticsModuleTests(unittest.TestCase):
   p=self.root/"diagnostics/src/qa/java/com/banyatimer/diagnostics/BanyaTimerTracerApplication.kt"
   p.write_text(p.read_text().replace("setDebugUpload(false)","setDebugUpload(true)"),encoding="utf-8")
   self.assertTrue(any("debug uploads" in e for e in verify(self.root)))
+ def test_rejects_runtime_option_in_gradle_dsl(self):
+  p=self.root/"diagnostics/build.gradle.kts"
+  p.write_text(p.read_text()+"\\nsetDebugUpload(false)",encoding="utf-8")
+  self.assertTrue(any("belongs in CoreTracerConfiguration" in e for e in verify(self.root)))
+ def test_rejects_missing_debug_upload_guard(self):
+  p=self.root/"diagnostics/src/qa/java/com/banyatimer/diagnostics/BanyaTimerTracerApplication.kt"
+  p.write_text(p.read_text().replace("CoreTracerConfiguration.build { setDebugUpload(false) }","CoreTracerConfiguration.build { }"),encoding="utf-8")
+  self.assertTrue(any("setDebugUpload(false)" in e for e in verify(self.root)))
  def test_rejects_missing_secret_environment_injection(self):
   p=self.root/"diagnostics/build.gradle.kts"
   p.write_text(p.read_text().replace('providers.environmentVariable("TRACER_APP_TOKEN")','val tracerAppToken = ""'),encoding="utf-8")
