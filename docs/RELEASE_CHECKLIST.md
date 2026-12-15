@@ -208,7 +208,7 @@ The production app remains offline, with no INTERNET permission or telemetry SDK
 - [x] PR #122 removes the standalone QA diagnostics APK artifact upload from the public workflow while retaining QA APK compilation and static validation.
 - [x] PR #122 adds a regression guard and test to reject reintroduction of public QA diagnostics APK artifact uploads.
 - [x] PR #122 validation passed before merge.
-- [ ] Main workflow #49559157923 for merge commit `8881d481c51125363609cfdf9f9bd0a461e8eae6` is running; do not mark its signed APK as verified until it completes and its outputs are reviewed.
+- [ ] Main workflow #49559157923 for merge commit `8881d481c51125363609cfdf9f9bd0a461e8eae6` was superseded/cancelled by a newer main-branch run. The current post-PR-#122 validation is workflow #49559281171 on documentation reconciliation commit `fd286b1df5503b2f4d85d4f7e38efef7590acaa1`; it is running. Do not mark its signed APK as verified until it completes and its outputs are reviewed.
 - [ ] Earlier workflow artifacts created before PR #122 may still be publicly accessible until their expiry. This workflow change prevents future uploads; it does not retroactively revoke earlier artifacts.
 - [ ] Independently inspect the latest signed APK's internal SHA-256, package/version, signing certificate and manifest after the post-PR-#122 workflow succeeds.
 - [ ] Actual Tracer/Sentry event payloads, attached metadata, vendor retention/access/deletion controls and controlled fatal-handler coexistence remain runtime validation gates.
