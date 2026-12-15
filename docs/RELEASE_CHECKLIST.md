@@ -196,3 +196,22 @@ Application ID remains `com.banyatimer.app`; version remains `1.0.0`, versionCod
 - [ ] Confirm previously exposed Tracer credentials have been rotated; never request or expose their values in chat or repository evidence.
 
 The production app remains offline, with no INTERNET permission or telemetry SDK. Version remains `1.0.0`, versionCode `1`; package remains `com.banyatimer.app`; licence remains **All Rights Reserved**. No RuStore upload or publication is authorised by this engineering update.
+
+
+
+## Engineering evidence reconciliation — 15 December 2026 (PR #121 and PR #122)
+
+- [x] PR #121 QA telemetry minimisation merged; crash-free session metrics and disk-usage collection removed from the standalone QA harness.
+- [x] PR #121 validation run #49544857932 passed.
+- [x] Main workflow #49545520459 passed on commit `ae94089078308d54dc6ddc122dea54de775d0490`, including Android build/tests, QA diagnostics compile and isolation checks, production manifest checks, advisory lint, release keystore decode, signed APK build and signed metadata verification.
+- [x] PR #122 merged in commit `8881d481c51125363609cfdf9f9bd0a461e8eae6`.
+- [x] PR #122 removes the standalone QA diagnostics APK artifact upload from the public workflow while retaining QA APK compilation and static validation.
+- [x] PR #122 adds a regression guard and test to reject reintroduction of public QA diagnostics APK artifact uploads.
+- [x] PR #122 validation passed before merge.
+- [ ] Main workflow #49559157923 for merge commit `8881d481c51125363609cfdf9f9bd0a461e8eae6` is running; do not mark its signed APK as verified until it completes and its outputs are reviewed.
+- [ ] Earlier workflow artifacts created before PR #122 may still be publicly accessible until their expiry. This workflow change prevents future uploads; it does not retroactively revoke earlier artifacts.
+- [ ] Independently inspect the latest signed APK's internal SHA-256, package/version, signing certificate and manifest after the post-PR-#122 workflow succeeds.
+- [ ] Actual Tracer/Sentry event payloads, attached metadata, vendor retention/access/deletion controls and controlled fatal-handler coexistence remain runtime validation gates.
+- [ ] Confirm previously exposed Tracer credentials have been rotated; never place tokens or DSNs in source, chat, logs or committed evidence.
+
+Production remains offline with no INTERNET permission or telemetry SDK. Package remains `com.banyatimer.app`; version remains `1.0.0`, versionCode `1`; licence remains **All Rights Reserved**. No RuStore upload or publication is authorised by this engineering update.
