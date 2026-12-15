@@ -19,6 +19,27 @@ def verify(root: Path) -> list[str]:
         workflow = workflow_path.read_text(encoding="utf-8")
         if "BanyaTimer-qa-diagnostics" in workflow or "diagnostics/build/outputs/apk/qa" in workflow:
             errors.append("Public CI must not upload the standalone QA diagnostics APK as an artifact.")
+        pr_build = re.search(
+            r'- name: Build standalone QA diagnostics application \\(pull request, no secrets\\)(?P<body>.*?)(?=\\n      - name:|\\Z)',
+            workflow, re.S,
+        )
+        if not pr_build or "if: github.event_name == 'pull_request'" not in pr_build.group("body"):
+            errors.append("Pull requests must build QA diagnostics in a dedicated uncredentialed step.")
+        elif re.search(r'TRACER_(?:APP_TOKEN|PLUGIN_TOKEN|SENTRY_DSN)\\s*:', pr_build.group("body")):
+            errors.append("Pull-request QA diagnostics builds must never receive telemetry secrets.")
+        trusted_build = re.search(
+            r'- name: Build standalone QA diagnostics application \\(trusted event, secrets\\)(?P<body>.*?)(?=\\n      - name:|\\Z)',
+            workflow, re.S,
+        )
+        if not trusted_build:
+            errors.append("Trusted QA diagnostics builds must use a separate secret-bearing step.")
+        else:
+            trusted_body = trusted_build.group("body")
+            if "if: github.event_name != 'pull_request'" not in trusted_body:
+                errors.append("Telemetry secrets may be injected only for non-pull-request events.")
+            for secret in ("TRACER_APP_TOKEN", "TRACER_PLUGIN_TOKEN", "TRACER_SENTRY_DSN"):
+                if f"{secret}: ${{{{ secrets.{secret} }}}}" not in trusted_body:
+                    errors.append(f"Trusted QA diagnostics build must inject {secret} from Actions secrets.")
     required_build_safeguards = (
         'providers.environmentVariable("TRACER_SENTRY_DSN")',
         'providers.environmentVariable("TRACER_APP_TOKEN")',
