@@ -7,7 +7,7 @@ class QaDiagnosticsModuleTests(unittest.TestCase):
  def setUp(self):
   self.temp=tempfile.TemporaryDirectory(); self.root=Path(self.temp.name)
   (self.root/"diagnostics/src/qa").mkdir(parents=True); (self.root/"app/src/main").mkdir(parents=True)
-  (self.root/"diagnostics/build.gradle.kts").write_text('plugins { id("com.android.application"); id("ru.ok.tracer") }\nandroid { defaultConfig { applicationId = "com.banyatimer.diagnostics" }; buildTypes { create("qa") { applicationIdSuffix = ".qa" } } }\ndependencies { add("qaImplementation", platform("io.sentry:sentry-bom:8.59.0")); add("qaImplementation", "ru.ok.tracer:tracer-crash-report:1.6.0") }',encoding="utf-8")
+  (self.root/"diagnostics/build.gradle.kts").write_text('plugins { id("com.android.application"); id("ru.ok.tracer") }\nandroid { defaultConfig { applicationId = "com.banyatimer.diagnostics" }; buildTypes { create("qa") { applicationIdSuffix = ".qa" } } }\ndependencies { add("qaImplementation", platform("io.sentry:sentry-bom:8.59.0")); add("qaImplementation", "ru.ok.tracer:tracer-crash-report:1.6.0") }\nval sentryDsn = providers.environmentVariable("TRACER_SENTRY_DSN")\nval tracerAppToken = providers.environmentVariable("TRACER_APP_TOKEN")\nval tracerPluginToken = providers.environmentVariable("TRACER_PLUGIN_TOKEN")\ntracer { setDebugUpload(false); uploadMapping = false; uploadNativeSymbols = false; dontFailOnUploadFailure = true }',encoding="utf-8")
   (self.root/"diagnostics/src/qa/AndroidManifest.xml").write_text('<manifest xmlns:android="http://schemas.android.com/apk/res/android"><uses-permission android:name="android.permission.INTERNET"/><application android:name=".BanyaTimerTracerApplication"><activity android:name=".DiagnosticsActivity" android:exported="true"/></application></manifest>',encoding="utf-8")
   (self.root/"diagnostics/src/qa/java/com/banyatimer/diagnostics").mkdir(parents=True)
   (self.root/"diagnostics/src/qa/java/com/banyatimer/diagnostics/BanyaTimerTracerApplication.kt").write_text("""class BanyaTimerTracerApplication {
@@ -25,6 +25,14 @@ class QaDiagnosticsModuleTests(unittest.TestCase):
   self.addCleanup(self.temp.cleanup)
 
  def test_valid_standalone_qa_module_passes(self): self.assertEqual([],verify(self.root))
+ def test_rejects_unnecessary_crashfree_or_disk_usage_collection(self):
+  p=self.root/"diagnostics/build.gradle.kts"
+  p.write_text(p.read_text()+'\\ndependencies { add("qaImplementation", "ru.ok.tracer:tracer-disk-usage") }',encoding="utf-8")
+  self.assertTrue(any("must not collect automatic crash-free session or disk-usage" in e for e in verify(self.root)))
+ def test_rejects_missing_secret_environment_injection(self):
+  p=self.root/"diagnostics/build.gradle.kts"
+  p.write_text(p.read_text().replace('providers.environmentVariable("TRACER_APP_TOKEN")','val tracerAppToken = ""'),encoding="utf-8")
+  self.assertTrue(any("TRACER_APP_TOKEN" in e for e in verify(self.root)))
  def test_rejects_production_app_dependency(self):
   p=self.root/"diagnostics/build.gradle.kts"; p.write_text(p.read_text()+'\ndependencies { implementation(project(":app")) }',encoding="utf-8")
   self.assertTrue(any("must not depend" in e for e in verify(self.root)))
