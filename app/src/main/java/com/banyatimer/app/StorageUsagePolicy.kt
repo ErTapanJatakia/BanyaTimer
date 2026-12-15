@@ -22,9 +22,15 @@ internal object StorageUsagePolicy {
 
     fun formatBytes(bytes: Long): String {
         require(bytes >= 0L)
+        val kib = 1024.0
+        val mib = kib * kib
+        val gib = mib * kib
+        val tib = gib * kib
         return when {
-            bytes >= 1024L * 1024L -> String.format(Locale.ROOT, "%.2f MB", bytes / (1024.0 * 1024.0))
-            bytes >= 1024L -> String.format(Locale.ROOT, "%.1f KB", bytes / 1024.0)
+            bytes >= tib -> String.format(Locale.ROOT, "%.2f TB", bytes / tib)
+            bytes >= gib -> String.format(Locale.ROOT, "%.2f GB", bytes / gib)
+            bytes >= mib -> String.format(Locale.ROOT, "%.2f MB", bytes / mib)
+            bytes >= kib -> String.format(Locale.ROOT, "%.1f KB", bytes / kib)
             else -> "$bytes B"
         }
     }
