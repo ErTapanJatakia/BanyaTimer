@@ -65,9 +65,9 @@ Based on the current application manifest and source:
 
 ## Assets and owner actions still pending
 
-- App icon / logo: intentionally not generated; owner asked to defer logo work.
-- Store screenshots: not prepared.
-- Final metadata and category: owner review pending.
-- Final signed APK: generate from the merged P0 branch after CI passes, then owner downloads and uploads it.
-- RuStore upload and publication: owner action pending.
+- App icon / logo: present at `assets/branding/BanyaTimer_Logo.png` and packaged through launcher mipmap resources; final store-crop/visual review remains.
+- Store screenshots: not prepared; capture from the final merged release build/device rather than fabricate screenshots.
+- Listing copy: English and Russian drafts are present; owner review of title, category, description and store metadata remains.
+- Final signed APK: regenerate from the merged implementation-audit branch after CI passes; the previous signed artifact predates the fractional-average report correction.
+- RuStore upload and publication: owner-controlled actions remain pending; no submission or publication has occurred.
 - Do not change version name or version code until the owner confirms both upload and publication.
