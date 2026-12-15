@@ -8,9 +8,6 @@ import ru.ok.tracer.TracerConfiguration
 import ru.ok.tracer.crash.report.CrashFreeConfiguration
 import ru.ok.tracer.crash.report.CrashReportConfiguration
 import ru.ok.tracer.disk.usage.DiskUsageConfiguration
-import ru.ok.tracer.heap.dumps.HeapDumpConfiguration
-import ru.ok.tracer.profiler.sampling.SamplingProfilerConfiguration
-import ru.ok.tracer.profiler.systrace.SystraceProfilerConfiguration
 
 class BanyaTimerTracerApplication : Application(), HasTracerConfiguration {
     override fun onCreate() {
@@ -43,12 +40,9 @@ class BanyaTimerTracerApplication : Application(), HasTracerConfiguration {
                 setExperimentalNonFatalRateLimitEnabled(true)
             },
             CrashFreeConfiguration.build { setEnabled(true) },
-            HeapDumpConfiguration.build { setEnabled(false) },
             DiskUsageConfiguration.build {
                 setEnabled(true)
                 setProbability(100)
             },
-            SamplingProfilerConfiguration.build { setEnabled(false) },
-            SystraceProfilerConfiguration.build { setEnabled(false) },
         )
 }
