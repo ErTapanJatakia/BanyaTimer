@@ -30,4 +30,20 @@ class PhaseLabelPolicyTest {
         assertNull(PhaseLabelPolicy.validate("Heat\nphase"))
         assertNull(PhaseLabelPolicy.validate("Rest\u0000phase"))
     }
+
+    @Test fun normalizesCanonicallyEquivalentLabelsToNfc() {
+        assertEquals("Café", PhaseLabelPolicy.validate("Cafe\u0301"))
+    }
+
+    @Test fun rejectsRightToLeftAndBidirectionalOverrideControls() {
+        assertNull(PhaseLabelPolicy.validate("Heat\u202Ephase"))
+        assertNull(PhaseLabelPolicy.validate("Rest\u2066phase\u2069"))
+        assertNull(PhaseLabelPolicy.validate("\u200FSteam"))
+        assertNull(PhaseLabelPolicy.validate("\u061CRest"))
+    }
+
+    @Test fun preservesEmojiJoinerSequences() {
+        val family = "👨‍👩‍👧‍👦"
+        assertEquals(family, PhaseLabelPolicy.validate(family))
+    }
 }
