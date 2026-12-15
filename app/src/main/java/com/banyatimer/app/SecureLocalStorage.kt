@@ -71,7 +71,7 @@ internal class SecureLocalStorage(
     private fun secretKey(createIfMissing: Boolean): SecretKey {
         val store = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
         (store.getKey(keyAlias, null) as? SecretKey)?.let { return it }
-        check(createIfMissing) { "The Android Keystore key is unavailable. Encrypted data was preserved and no replacement key was generated." }
+        SecureKeyAvailabilityPolicy.requireAvailable(keyPresent = false, createIfMissing = createIfMissing)
         val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEYSTORE)
         generator.init(KeyGenParameterSpec.Builder(
             keyAlias,
