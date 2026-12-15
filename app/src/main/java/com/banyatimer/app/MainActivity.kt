@@ -227,7 +227,7 @@ internal class SessionStore(context: android.content.Context) : SQLiteOpenHelper
         val rounds = scalar("SELECT COALESCE(SUM(completed_rounds),0) FROM sessions")
         val weekly = scalar("SELECT COUNT(*) FROM sessions WHERE started_at >= ?", arrayOf(week.toString()))
         val monthly = scalar("SELECT COUNT(*) FROM sessions WHERE started_at >= ?", arrayOf(month.toString()))
-        val planned = scalar("SELECT COALESCE(SUM((heat_minutes + rest_minutes) * completed_rounds),0) FROM sessions")
+        val planned = scalar("SELECT COALESCE(SUM((heat_minutes + rest_minutes) * rounds),0) FROM sessions")
         val weeklyMinutes = scalar("SELECT COALESCE(SUM((heat_minutes + rest_minutes) * completed_rounds),0) FROM sessions WHERE started_at >= ?", arrayOf(week.toString()))
         val monthlyMinutes = scalar("SELECT COALESCE(SUM((heat_minutes + rest_minutes) * completed_rounds),0) FROM sessions WHERE started_at >= ?", arrayOf(month.toString()))
         val averageRounds = if (total == 0L) 0L else rounds / total
@@ -336,14 +336,15 @@ internal class SessionStore(context: android.content.Context) : SQLiteOpenHelper
     fun compareRecentSessions(russian: Boolean = false): String {
         val rows = mutableListOf<SessionComparisonSnapshot>()
         readableDatabase.rawQuery(
-            "SELECT started_at, completed_rounds, heat_minutes, rest_minutes FROM sessions ORDER BY started_at DESC LIMIT 2",
+            "SELECT started_at, completed_rounds, rounds, heat_minutes, rest_minutes FROM sessions ORDER BY started_at DESC LIMIT 2",
             null
         ).use { cur ->
             while (cur.moveToNext()) rows += SessionComparisonSnapshot(
                 startedAtEpochMs = cur.getLong(0),
                 completedRounds = cur.getInt(1),
-                heatMinutes = cur.getInt(2),
-                restMinutes = cur.getInt(3)
+                plannedRounds = cur.getInt(2),
+                heatMinutes = cur.getInt(3),
+                restMinutes = cur.getInt(4)
             )
         }
         if (rows.size < 2) return if (russian) "Для сравнения запишите как минимум два завершённых сеанса." else "Record at least two completed sessions to compare them."
@@ -354,7 +355,7 @@ internal class SessionStore(context: android.content.Context) : SQLiteOpenHelper
         require(limit in 2..100)
         val rows = mutableListOf<SessionComparisonSnapshot>()
         readableDatabase.rawQuery(
-            "SELECT started_at, completed_rounds, heat_minutes, rest_minutes FROM sessions ORDER BY started_at DESC LIMIT ?",
+            "SELECT started_at, completed_rounds, rounds, heat_minutes, rest_minutes FROM sessions ORDER BY started_at DESC LIMIT ?",
             arrayOf(limit.toString())
         ).use { cur ->
             while (cur.moveToNext()) rows += SessionComparisonSnapshot(
@@ -374,11 +375,11 @@ internal class SessionStore(context: android.content.Context) : SQLiteOpenHelper
         }
         fun find(startedAt: Long): SessionComparisonSnapshot? =
             readableDatabase.rawQuery(
-                "SELECT started_at, completed_rounds, heat_minutes, rest_minutes FROM sessions WHERE started_at = ? LIMIT 1",
+                "SELECT started_at, completed_rounds, rounds, heat_minutes, rest_minutes FROM sessions WHERE started_at = ? LIMIT 1",
                 arrayOf(startedAt.toString())
             ).use { cur ->
                 if (!cur.moveToFirst()) null else SessionComparisonSnapshot(
-                    cur.getLong(0), cur.getInt(1), cur.getInt(2), cur.getInt(3)
+                    cur.getLong(0), cur.getInt(1), cur.getInt(2), cur.getInt(3), cur.getInt(4)
                 )
             }
         val first = find(firstStartedAt)
@@ -402,7 +403,7 @@ internal class SessionStore(context: android.content.Context) : SQLiteOpenHelper
             "SELECT COUNT(*) FROM $table WHERE session_started_at = ?",
             arrayOf(startedAtEpochMs.toString())
         ).use { cur -> if (cur.moveToFirst()) cur.getLong(0) else 0L }
-        val plannedMinutes = (session[1] + session[2]).toLong() * session[4]
+        val plannedMinutes = (session[1] + session[2]).toLong() * session[3]
         val date = DateFormat.getDateTimeInstance(
             DateFormat.MEDIUM, DateFormat.SHORT,
             if (russian) Locale.forLanguageTag("ru") else Locale.ENGLISH
