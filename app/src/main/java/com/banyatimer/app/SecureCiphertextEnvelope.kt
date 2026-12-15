@@ -1,7 +1,7 @@
 package com.banyatimer.app
 
 /**
- * Version-1 AES-GCM byte framing: 12-byte nonce followed by ciphertext and 128-bit tag.
+ * AES-GCM byte framing: 12-byte nonce followed by ciphertext and 128-bit tag.
  * This deliberately contains no key or platform APIs so framing rules can be regression-tested.
  */
 internal object SecureCiphertextEnvelope {
