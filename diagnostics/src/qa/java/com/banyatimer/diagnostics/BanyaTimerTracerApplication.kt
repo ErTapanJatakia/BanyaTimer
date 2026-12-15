@@ -5,9 +5,7 @@ import io.sentry.android.core.SentryAndroid
 import ru.ok.tracer.CoreTracerConfiguration
 import ru.ok.tracer.HasTracerConfiguration
 import ru.ok.tracer.TracerConfiguration
-import ru.ok.tracer.crash.report.CrashFreeConfiguration
 import ru.ok.tracer.crash.report.CrashReportConfiguration
-import ru.ok.tracer.disk.usage.DiskUsageConfiguration
 
 class BanyaTimerTracerApplication : Application(), HasTracerConfiguration {
     override fun onCreate() {
@@ -38,11 +36,6 @@ class BanyaTimerTracerApplication : Application(), HasTracerConfiguration {
                 setSendAnr(true)
                 setNativeEnabled(true)
                 setExperimentalNonFatalRateLimitEnabled(true)
-            },
-            CrashFreeConfiguration.build { setEnabled(true) },
-            DiskUsageConfiguration.build {
-                setEnabled(true)
-                setProbability(100)
             },
         )
 }
