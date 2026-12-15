@@ -34,6 +34,8 @@ jobs:
         run: gradle --no-daemon :app:assembleDebug :app:testDebugUnitTest
       - name: Test release APK verifier (no signing secrets required)
         run: python3 -m unittest discover -s tests -v
+      - name: Verify production and QA diagnostics isolation
+        run: python3 .github/scripts/verify_diagnostics_isolation.py --root .
       - name: Verify merged debug manifest security policy
         run: |
           MANIFEST=$(find app/build/intermediates/merged_manifest/debug -type f -name AndroidManifest.xml -print -quit)
