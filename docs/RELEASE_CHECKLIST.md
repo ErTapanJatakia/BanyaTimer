@@ -252,3 +252,25 @@ Production remains offline with no INTERNET permission or telemetry SDK. Package
 - [ ] Owner uploads V1.0.0 to RuStore and confirms publication.
 
 Package remains `com.banyatimer.app`; version remains `1.0.0`, versionCode `1`; licence remains **All Rights Reserved**. No RuStore upload or publication has been performed or authorised by this engineering update.
+
+
+## Engineering evidence reconciliation — 15 December 2026 (PR #123 merged)
+
+- [x] PR #123 merged by squash as `7c76dfa95d71da576259ef3f3539be6e53dc0df2`; main-branch CI concurrency now preserves main validation runs across later pushes while still allowing superseded pull-request runs to be cancelled.
+- [x] PR #123 validation run #49561606789 passed.
+- [x] Main workflow #49562252323 passed on the merged PR #123 commit. Android build/tests, standalone QA diagnostics build, isolation verifiers, release verifier tests, debug/release manifest checks, advisory lint, release signing and signed metadata verification all passed.
+- [x] Artifact `BanyaTimer-release-signed` ID `16893085846` created from the merged main commit; archive SHA-256 independently recomputed as `07e1f44888b72ae6a8a74797670fb14511a77c0a9595a74baa634fdd32ddbf2b`. Expires 29 December 2026.
+- [x] Extracted APK SHA-256 independently recomputed as `63ef379723c6af30f31564c11d9f96e3132e337f3362ba2f5a74aeb971227ca9`; APK size 12,272,348 bytes.
+- [x] APK metadata: package `com.banyatimer.app`, version `1.0.0`, version code `1`, min SDK 23, target SDK 35, debuggable false.
+- [x] Generated release manifest confirms prohibited network/diagnostic permissions absent and QA-only DiagnosticsActivity absent from DEX. Certificate fingerprint matches pinned release certificate; v1/v2 signature checks passed in the workflow verifier. Independent keytool inspection confirms the same SHA-256 certificate fingerprint and 4096-bit RSA key.
+- [x] Artifact list for main workflow #49562252323 contains signed production APK, debug APK and advisory lint report only; no public QA diagnostics APK artifact.
+- [ ] A documentation-only evidence reconciliation commit followed the successful merged-main build. It does not alter app code or build configuration; retain workflow #49562252323 as the independently validated app-code baseline until a later main run is recorded.
+
+### Still open
+- [ ] Owner downloads and retains the latest signed APK and release manifest before artifact expiry.
+- [ ] Controlled QA runtime test of synthetic Tracer/Sentry event delivery, payload contents, metadata minimisation, vendor retention/access/deletion controls and fatal-handler coexistence.
+- [ ] Confirm previously exposed Tracer credentials were rotated; do not put secrets in source, chat, logs or committed evidence.
+- [ ] Owner-reported physical-device/accessibility acceptance remains owner-reported, not re-executed by CI.
+- [ ] Final RuStore listing, icon and authentic device screenshots review; owner upload and publication confirmation.
+
+Package remains `com.banyatimer.app`; version remains `1.0.0`, versionCode `1`; licence remains **All Rights Reserved**. No RuStore upload or publication has been performed or authorised.
