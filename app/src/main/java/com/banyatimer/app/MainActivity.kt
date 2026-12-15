@@ -361,8 +361,9 @@ internal class SessionStore(context: android.content.Context) : SQLiteOpenHelper
             while (cur.moveToNext()) rows += SessionComparisonSnapshot(
                 startedAtEpochMs = cur.getLong(0),
                 completedRounds = cur.getInt(1),
-                heatMinutes = cur.getInt(2),
-                restMinutes = cur.getInt(3)
+                plannedRounds = cur.getInt(2),
+                heatMinutes = cur.getInt(3),
+                restMinutes = cur.getInt(4)
             )
         }
         return rows
