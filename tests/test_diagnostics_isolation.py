@@ -46,6 +46,18 @@ class DiagnosticsIsolationTests(unittest.TestCase):
         )
         self.assertTrue(any("qaImplementation" in error for error in verify(self.root)))
 
+    def test_rejects_multiline_diagnostics_dependency_on_production_configuration(self):
+        path = self.root / "app/build.gradle.kts"
+        path.write_text(
+            'dependencies {\n'
+            '    implementation(\n'
+            '        "io.sentry:sentry-android:8.59.0"\n'
+            '    )\n'
+            '}',
+            encoding="utf-8",
+        )
+        self.assertTrue(any("qaImplementation" in error for error in verify(self.root)))
+
     def test_accepts_diagnostics_sdk_on_qa_configuration(self):
         path = self.root / "app/build.gradle.kts"
         path.write_text(
