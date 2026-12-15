@@ -4,9 +4,7 @@ plugins {
     id("ru.ok.tracer") version "1.6.0"
 }
 
-val sentryDsn = providers.environmentVariable("TRACER_SENTRY_DSN")
-    .orElse(providers.gradleProperty("sentryDsn"))
-    .getOrElse("")
+val sentryDsn = providers.environmentVariable("TRACER_SENTRY_DSN").getOrElse("")
 val escapedSentryDsn = sentryDsn.replace("\\", "\\\\").replace("\"", "\\\"")
 val tracerAppToken = providers.environmentVariable("TRACER_APP_TOKEN").getOrElse("")
 val tracerPluginToken = providers.environmentVariable("TRACER_PLUGIN_TOKEN").getOrElse("")
@@ -54,6 +52,7 @@ android {
 
 tracer {
     create("defaultConfig") {
+        setDebugUpload(false)
         appToken = tracerAppToken
         pluginToken = tracerPluginToken
         isDisabled = tracerAppToken.isBlank()
@@ -62,6 +61,7 @@ tracer {
         dontFailOnUploadFailure = true
     }
     create("qa") {
+        setDebugUpload(false)
         uploadMapping = false
         uploadNativeSymbols = false
         dontFailOnUploadFailure = true
