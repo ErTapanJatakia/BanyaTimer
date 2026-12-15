@@ -7,10 +7,10 @@ from pathlib import Path
 ANDROID = "{http://schemas.android.com/apk/res/android}"
 COMPONENT_TAGS = ("activity", "activity-alias", "service", "receiver", "provider")
 EXPECTED_EXPORTED = {
-    (".MainActivity", "activity", None),
-    (".BanyaTimerWidgetProvider", "receiver", None),
-    (".TimerBootReceiver", "receiver", "android.permission.RECEIVE_BOOT_COMPLETED"),
-    (".BanyaTimerTileService", "service", "android.permission.BIND_QUICK_SETTINGS_TILE"),
+    ("com.banyatimer.app.MainActivity", "activity", None),
+    ("com.banyatimer.app.BanyaTimerWidgetProvider", "receiver", None),
+    ("com.banyatimer.app.TimerBootReceiver", "receiver", "android.permission.RECEIVE_BOOT_COMPLETED"),
+    ("com.banyatimer.app.BanyaTimerTileService", "service", "android.permission.BIND_QUICK_SETTINGS_TILE"),
 }
 PROHIBITED_PERMISSIONS = {
     "android.permission.INTERNET",
