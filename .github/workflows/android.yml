@@ -102,13 +102,6 @@ jobs:
           with open(__import__('os').environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
               summary.write("\n".join(lines) + "\n")
           PY
-      - uses: actions/upload-artifact@v4
-        if: success()
-        with:
-          name: BanyaTimer-qa-diagnostics
-          path: diagnostics/build/outputs/apk/qa/*.apk
-          if-no-files-found: error
-          retention-days: 7
       - name: Upload Android Lint reports (advisory)
         if: always()
         uses: actions/upload-artifact@v4
