@@ -7,10 +7,11 @@ class QaDiagnosticsModuleTests(unittest.TestCase):
  def setUp(self):
   self.temp=tempfile.TemporaryDirectory(); self.root=Path(self.temp.name)
   (self.root/"diagnostics/src/qa").mkdir(parents=True); (self.root/"app/src/main").mkdir(parents=True)
-  (self.root/"diagnostics/build.gradle.kts").write_text('plugins { id("com.android.application"); id("ru.ok.tracer") }\nandroid { defaultConfig { applicationId = "com.banyatimer.diagnostics" }; buildTypes { create("qa") { applicationIdSuffix = ".qa" } } }\ndependencies { add("qaImplementation", platform("io.sentry:sentry-bom:8.59.0")); add("qaImplementation", "ru.ok.tracer:tracer-crash-report:1.6.0") }\nval sentryDsn = providers.environmentVariable("TRACER_SENTRY_DSN")\nval tracerAppToken = providers.environmentVariable("TRACER_APP_TOKEN")\nval tracerPluginToken = providers.environmentVariable("TRACER_PLUGIN_TOKEN")\ntracer { setDebugUpload(false); uploadMapping = false; uploadNativeSymbols = false; dontFailOnUploadFailure = true }',encoding="utf-8")
+  (self.root/"diagnostics/build.gradle.kts").write_text('plugins { id("com.android.application"); id("ru.ok.tracer") }\nandroid { defaultConfig { applicationId = "com.banyatimer.diagnostics" }; buildTypes { create("qa") { applicationIdSuffix = ".qa" } } }\ndependencies { add("qaImplementation", platform("io.sentry:sentry-bom:8.59.0")); add("qaImplementation", "ru.ok.tracer:tracer-crash-report:1.6.0") }\nval sentryDsn = providers.environmentVariable("TRACER_SENTRY_DSN")\nval tracerAppToken = providers.environmentVariable("TRACER_APP_TOKEN")\nval tracerPluginToken = providers.environmentVariable("TRACER_PLUGIN_TOKEN")\ntracer { uploadMapping = false; uploadNativeSymbols = false; dontFailOnUploadFailure = true }',encoding="utf-8")
   (self.root/"diagnostics/src/qa/AndroidManifest.xml").write_text('<manifest xmlns:android="http://schemas.android.com/apk/res/android"><uses-permission android:name="android.permission.INTERNET"/><application android:name=".BanyaTimerTracerApplication"><activity android:name=".DiagnosticsActivity" android:exported="true"/></application></manifest>',encoding="utf-8")
   (self.root/"diagnostics/src/qa/java/com/banyatimer/diagnostics").mkdir(parents=True)
   (self.root/"diagnostics/src/qa/java/com/banyatimer/diagnostics/BanyaTimerTracerApplication.kt").write_text("""class BanyaTimerTracerApplication {
+ CoreTracerConfiguration.build { setDebugUpload(false) }
  options.isAttachScreenshot = false
  options.isAttachViewHierarchy = false
  options.enableAllAutoBreadcrumbs(false)
@@ -34,7 +35,7 @@ class QaDiagnosticsModuleTests(unittest.TestCase):
   p.write_text(p.read_text()+'\\nproviders.gradleProperty("sentryDsn")',encoding="utf-8")
   self.assertTrue(any("environment secret" in e for e in verify(self.root)))
  def test_rejects_tracer_debug_uploads(self):
-  p=self.root/"diagnostics/build.gradle.kts"
+  p=self.root/"diagnostics/src/qa/java/com/banyatimer/diagnostics/BanyaTimerTracerApplication.kt"
   p.write_text(p.read_text().replace("setDebugUpload(false)","setDebugUpload(true)"),encoding="utf-8")
   self.assertTrue(any("debug uploads" in e for e in verify(self.root)))
  def test_rejects_missing_secret_environment_injection(self):
