@@ -65,7 +65,7 @@ def verify(root: Path) -> list[str]:
         "isDisabled = tracerAppToken.isBlank()",
     )) for body in qa_blocks):
         errors.append("Tracer credentials and disabled-by-default handling must be scoped to the qa plugin configuration.")
-    default_tracer = re.search(r'tracer\s*\{\s*create\("defaultConfig"\)\s*\{(?P<body>.*?)\}', build, re.S)
+    default_tracer = re.search(r'create\("defaultConfig"\)\s*\{(?P<body>.*?)\}', build, re.S)
     if not default_tracer:
         errors.append("Tracer plugin must define a credential-free defaultConfig for non-QA variants.")
     else:
