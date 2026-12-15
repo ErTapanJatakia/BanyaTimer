@@ -47,7 +47,7 @@ jobs:
   content=p.read_text(encoding="utf-8")
   content=content.replace(
    "        run: gradle --no-daemon :diagnostics:assembleQa",
-   "        env:\n          TRACER_APP_TOKEN: \${{ secrets.TRACER_APP_TOKEN }}\n        run: gradle --no-daemon :diagnostics:assembleQa",
+   "        env:\n          TRACER_APP_TOKEN: ${{ secrets.TRACER_APP_TOKEN }}\n        run: gradle --no-daemon :diagnostics:assembleQa",
    1,
   )
   p.write_text(content,encoding="utf-8")
