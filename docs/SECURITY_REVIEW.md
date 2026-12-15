@@ -81,3 +81,32 @@ CSV/JSON exports and user-created backup files contain readable data so they can
 ## Release decision
 
 **Engineering status: conditional / not yet release-cleared.** The reminder batch is merged and CI validation for that PR passed. The latest main-branch CI run after the merge must complete successfully before its build can be treated as the current release candidate. BT-066 remains partially complete until the high-priority cryptographic regression coverage and agreed hardening are addressed. Physical phone/tablet and OEM notification validation remain tracked separately under BT-071/BT-072 and the relevant feature rows.
+
+
+## Security review addendum — 15 December 2026
+
+This addendum records changes merged after the original review baseline. It does not silently reclassify the earlier findings or claim a penetration test.
+
+### Merged production controls
+- PR #107 (`8d75ea0fa8e511cc1983f2c196d30a13a154c068`) hardened the Android manifest: widget action receiver is private; widget provider exposure is limited to the platform update action; alarm receiver is private; boot receiver is guarded by `RECEIVE_BOOT_COMPLETED`; Quick Settings service is guarded by `BIND_QUICK_SETTINGS_TILE`; cleartext traffic is disabled; app backup is disabled; launcher activity is the only exported activity; and automated manifest-invariant tests cover these boundaries.
+- PR #108 (`6c6f1042ddd3ccc5f22dffb885168c9c29c750b9`) adds a release-artifact guard that rejects APKs carrying the `application-debuggable` marker, records `Debuggable: false` in the release manifest, and tests rejection before artifact acceptance.
+- The current production manifest continues to omit `android.permission.INTERNET`; the current production Gradle file does not add Tracer or Sentry dependencies.
+
+### Diagnostics integration remains gated
+PR #95 is an open, unmerged proposal based on an older main commit. Its proposed changes add the INTERNET permission, Tracer/Sentry SDK dependencies and an Application initialiser. It must not be merged as-is into the hardened production baseline.
+
+Before reconsidering diagnostics integration:
+1. Rebase/reconcile the proposal against current main and separate QA-only diagnostic capabilities from the production source set and release manifest.
+2. Prove the production APK remains free of diagnostic network permission/dependencies unless a separately approved product/privacy decision changes that baseline.
+3. Review Tracer/Sentry collection settings, event payloads, retention, access, IP handling and data minimisation.
+4. Verify QA-only synthetic event delivery and fatal-handler coexistence using the documented controlled runtime harness.
+5. Confirm previously exposed Tracer credentials have been rotated; never place secret values in source, logs, comments or artifacts.
+6. Disable heap dumps and profiling in production unless there is a specific, reviewed need and explicit approval.
+7. Update bilingual privacy disclosures before any diagnostics-enabled build is considered for distribution.
+
+Build success or masked secret injection alone does not prove event delivery, credential rotation or privacy configuration. BT-087 remains incomplete and excluded from the production release.
+
+### Current verification boundary
+The post-PR-#108 main workflow #421 is in progress as of this addendum. The previously inspected signed APK belongs to pre-PR-#108 commit `8d75ea0fa8e511cc1983f2c196d30a13a154c068`; it must not be represented as the artifact produced from the new main commit. Reconfirm package identity, version, certificate fingerprint, APK signature, INTERNET permission absence and debuggable status on the new artifact after CI succeeds.
+
+The owner has reported physical acceptance and automated accessibility checks as passed. This is owner-reported evidence, not independent security validation. No RuStore submission or publication is implied.
