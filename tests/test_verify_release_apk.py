@@ -66,12 +66,12 @@ class ReleaseVerifierTests(unittest.TestCase):
 
 
     def test_rejects_missing_minimum_sdk_metadata(self):
-        badging = self.badging.replace("sdkVersion:'23'\\n", "")
+        badging = self.badging.replace("sdkVersion:'23'", "")
         with self.assertRaises(SystemExit):
             self.run_verifier(badging=badging)
 
     def test_rejects_missing_target_sdk_metadata(self):
-        badging = self.badging.replace("targetSdkVersion:'35'\\n", "")
+        badging = self.badging.replace("targetSdkVersion:'35'", "")
         with self.assertRaises(SystemExit):
             self.run_verifier(badging=badging)
 
