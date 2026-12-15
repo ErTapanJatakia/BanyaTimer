@@ -1,3 +1,4 @@
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -43,7 +44,7 @@ class QaDiagnosticsSourceTreeTests(unittest.TestCase):
         self.assertTrue(any("raw network clients" in error for error in verify(self.root)))
 
     def test_missing_qa_source_set_fails_closed(self):
-        (self.root / "diagnostics/src/qa").rmdir()
+        shutil.rmtree(self.root / "diagnostics/src/qa")
         self.assertTrue(any("missing" in error for error in verify(self.root)))
 
 
