@@ -30,12 +30,12 @@ def verify(root: Path) -> list[str]:
     for safeguard in required_build_safeguards:
         if safeguard not in build:
             errors.append(f"QA diagnostics build is missing secret-handling or upload safeguard: {safeguard}")
-    default_config = re.search(r"defaultConfig\s*\{(?P<body>.*?)\n\s*\}", build, re.S)
+    default_config = re.search(r"defaultConfig\s*\{(?P<body>.*?)\}", build, re.S)
     if default_config and any(token in default_config.group("body") for token in (
         "TRACER_SENTRY_DSN", "appToken", "pluginToken",
     )):
         errors.append("QA telemetry DSN and Tracer credentials must not be configured in defaultConfig.")
-    qa_blocks = re.findall(r'create\("qa"\)\s*\{(?P<body>.*?)\n\s*\}', build, re.S)
+    qa_blocks = re.findall(r'create\("qa"\)\s*\{(?P<body>.*?)\}', build, re.S)
     if not any('buildConfigField("String", "TRACER_SENTRY_DSN"' in body for body in qa_blocks):
         errors.append("Sentry DSN BuildConfig field must be scoped to the qa build type.")
     if not any(all(token in body for token in (
