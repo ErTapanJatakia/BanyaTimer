@@ -232,6 +232,16 @@ internal class SessionStore(context: android.content.Context) : SQLiteOpenHelper
         ).use { c -> if (c.moveToFirst()) c.getLong(0) else 0L }
         return CalendarMonthSummary(totals[0], totals[1], totals[2], totals[3], busiestDaySessions)
     }
+    fun periodSummary(startEpochMs: Long, endEpochMs: Long): SessionPeriodSummary {
+        require(startEpochMs > 0L && endEpochMs > startEpochMs)
+        return readableDatabase.rawQuery(
+            "SELECT COUNT(*), COALESCE(SUM(completed_rounds),0), COALESCE(SUM((heat_minutes + rest_minutes) * completed_rounds),0) FROM sessions WHERE started_at >= ? AND started_at < ?",
+            arrayOf(startEpochMs.toString(), endEpochMs.toString())
+        ).use { c ->
+            if (c.moveToFirst()) SessionPeriodSummary(c.getLong(0), c.getLong(1), c.getLong(2))
+            else SessionPeriodSummary(0L, 0L, 0L)
+        }
+    }
     fun analytics(russian: Boolean = false): String {
         val db = readableDatabase
         fun scalar(sql: String, args: Array<String>? = null): Long =
@@ -246,11 +256,30 @@ internal class SessionStore(context: android.content.Context) : SQLiteOpenHelper
         val planned = scalar("SELECT COALESCE(SUM((heat_minutes + rest_minutes) * completed_rounds),0) FROM sessions")
         val weeklyMinutes = scalar("SELECT COALESCE(SUM((heat_minutes + rest_minutes) * completed_rounds),0) FROM sessions WHERE started_at >= ?", arrayOf(week.toString()))
         val monthlyMinutes = scalar("SELECT COALESCE(SUM((heat_minutes + rest_minutes) * completed_rounds),0) FROM sessions WHERE started_at >= ?", arrayOf(month.toString()))
+        val locale = if (russian) Locale.forLanguageTag("ru") else Locale.getDefault()
+        val calendarWeekStart = java.util.Calendar.getInstance(locale).apply {
+            set(java.util.Calendar.DAY_OF_WEEK, firstDayOfWeek)
+            set(java.util.Calendar.HOUR_OF_DAY, 0)
+            set(java.util.Calendar.MINUTE, 0)
+            set(java.util.Calendar.SECOND, 0)
+            set(java.util.Calendar.MILLISECOND, 0)
+        }
+        val calendarWeekEnd = (calendarWeekStart.clone() as java.util.Calendar).apply { add(java.util.Calendar.WEEK_OF_YEAR, 1) }
+        val calendarMonthStart = java.util.Calendar.getInstance(locale).apply {
+            set(java.util.Calendar.DAY_OF_MONTH, 1)
+            set(java.util.Calendar.HOUR_OF_DAY, 0)
+            set(java.util.Calendar.MINUTE, 0)
+            set(java.util.Calendar.SECOND, 0)
+            set(java.util.Calendar.MILLISECOND, 0)
+        }
+        val calendarMonthEnd = (calendarMonthStart.clone() as java.util.Calendar).apply { add(java.util.Calendar.MONTH, 1) }
+        val currentWeek = periodSummary(calendarWeekStart.timeInMillis, calendarWeekEnd.timeInMillis)
+        val currentMonth = periodSummary(calendarMonthStart.timeInMillis, calendarMonthEnd.timeInMillis)
         val averageRounds = if (total == 0L) 0L else rounds / total
         return if (russian) {
-            "Статистика сеансов\nВсего сеансов: $total\nЗавершённые заходы: $rounds\nСреднее число заходов: $averageRounds\nПлановое время всего: $planned мин\nЗа 7 дней: $weekly сеансов · $weeklyMinutes мин\nЗа 30 дней: $monthly сеансов · $monthlyMinutes мин"
+            "Статистика сеансов\nВсего сеансов: $total\nЗавершённые заходы: $rounds\nСреднее число заходов: $averageRounds\nПлановое время всего: $planned мин\nЗа 7 дней: $weekly сеансов · $weeklyMinutes мин\nЗа 30 дней: $monthly сеансов · $monthlyMinutes мин\nТекущая календарная неделя: ${currentWeek.sessions} сеансов · ${currentWeek.plannedMinutes} мин\nТекущий календарный месяц: ${currentMonth.sessions} сеансов · ${currentMonth.plannedMinutes} мин"
         } else {
-            "Session statistics\nTotal sessions: $total\nCompleted rounds: $rounds\nAverage rounds per session: $averageRounds\nTotal planned time: $planned min\nLast 7 days: $weekly sessions · $weeklyMinutes min\nLast 30 days: $monthly sessions · $monthlyMinutes min"
+            "Session statistics\nTotal sessions: $total\nCompleted rounds: $rounds\nAverage rounds per session: $averageRounds\nTotal planned time: $planned min\nLast 7 days: $weekly sessions · $weeklyMinutes min\nLast 30 days: $monthly sessions · $monthlyMinutes min\nCurrent calendar week: ${currentWeek.sessions} sessions · ${currentWeek.plannedMinutes} min\nCurrent calendar month: ${currentMonth.sessions} sessions · ${currentMonth.plannedMinutes} min"
         }
     }
     fun recordRoundEvent(sessionStartedAt: Long, round: Int, phase: String, outcome: String, occurredAt: Long = System.currentTimeMillis()) {
