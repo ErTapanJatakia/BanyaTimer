@@ -58,7 +58,7 @@ def verify_release(apk: Path, build_tools: Path, expected: dict[str, str],
     try:
         with zipfile.ZipFile(apk) as archive:
             dex_entries = [name for name in archive.namelist()
-                           if re.fullmatch(r"classes(?:[0-9]+)?\\.dex", name)]
+                           if re.fullmatch(r"classes(?:[0-9]+)?\.dex", name)]
             if not dex_entries:
                 raise SystemExit("Release APK contains no DEX payload to inspect.")
             for dex_name in dex_entries:
