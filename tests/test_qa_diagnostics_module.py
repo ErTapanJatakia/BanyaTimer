@@ -45,7 +45,11 @@ jobs:
  def test_rejects_telemetry_secrets_in_pull_request_step(self):
   p=self.root/".github/workflows/android.yml"
   content=p.read_text(encoding="utf-8")
-  content=content.replace("if: github.event_name == 'pull_request'\\n        run:", "if: github.event_name == 'pull_request'\\n        env:\\n          TRACER_APP_TOKEN: ${{ secrets.TRACER_APP_TOKEN }}\\n        run:")
+  content=content.replace(
+   "        run: gradle --no-daemon :diagnostics:assembleQa",
+   "        env:\n          TRACER_APP_TOKEN: \${{ secrets.TRACER_APP_TOKEN }}\n        run: gradle --no-daemon :diagnostics:assembleQa",
+   1,
+  )
   p.write_text(content,encoding="utf-8")
   self.assertTrue(any("must never receive telemetry secrets" in e for e in verify(self.root)))
  def test_rejects_public_qa_diagnostics_artifact_upload(self):
