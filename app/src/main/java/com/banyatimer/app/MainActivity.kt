@@ -1659,7 +1659,10 @@ class MainActivity : Activity() {
         buttons.forEach { (name, button) ->
             val isCurrentDestination = name == selected
             button.isSelected = isCurrentDestination
-            button.setTextColor(if (isCurrentDestination) 0xFFFFFFFF.toInt() else secondaryTextColor)
+            button.setTextColor(
+                if (isCurrentDestination) ThemeContrastPolicy.bestForeground(accentColor, 0xFFFFFFFF.toInt(), backgroundColor)
+                else secondaryTextColor
+            )
             button.background = RippleDrawable(
                 android.content.res.ColorStateList.valueOf(if (darkTheme) 0x446B4537 else 0x334C2B20),
                 roundedSurface(if (isCurrentDestination) accentColor else surfaceColor, if (isCurrentDestination) accentColor else 0x00000000, 15f),
@@ -1947,7 +1950,9 @@ W3C — Web Content Accessibility Guidelines (WCAG) 2.2: https://www.w3.org/TR/W
         val normalized = text.lowercase(Locale.ROOT)
         val primaryAction = listOf("start", "quick", "apply", "save", "старт", "примен", "сохран", "начать").any { normalized.contains(it) }
         val fill = if (primaryAction) accentColor else surfaceColor
-        val foreground = if (primaryAction) 0xFFFFFFFF.toInt() else accentColor
+        val foreground = if (primaryAction) {
+            ThemeContrastPolicy.bestForeground(accentColor, 0xFFFFFFFF.toInt(), backgroundColor)
+        } else accentColor
         setTextColor(foreground)
         setPadding(dp(14), dp(10), dp(14), dp(10))
         background = RippleDrawable(
