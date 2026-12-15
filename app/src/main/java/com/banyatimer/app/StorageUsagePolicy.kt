@@ -11,6 +11,15 @@ internal object StorageUsagePolicy {
         }
     }
 
+    fun totalAppDataBytes(databaseBytes: Long, walBytes: Long, sharedMemoryBytes: Long,
+                          preferencesBytes: Long, filesBytes: Long, cacheBytes: Long): Long {
+        val components = listOf(databaseBytes, walBytes, sharedMemoryBytes, preferencesBytes, filesBytes, cacheBytes)
+        require(components.all { it >= 0L })
+        return components.fold(0L) { total, value ->
+            if (Long.MAX_VALUE - total < value) Long.MAX_VALUE else total + value
+        }
+    }
+
     fun formatBytes(bytes: Long): String {
         require(bytes >= 0L)
         return when {
