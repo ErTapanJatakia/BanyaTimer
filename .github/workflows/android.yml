@@ -11,7 +11,9 @@ permissions:
 
 concurrency:
   group: banyatimer-android-${{ github.ref }}
-  cancel-in-progress: true
+  # Keep main-branch release/signing validation runs alive across documentation pushes.
+  # Superseded pull-request runs may still be cancelled to conserve CI capacity.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
