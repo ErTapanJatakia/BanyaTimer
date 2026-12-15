@@ -1,0 +1,37 @@
+# BanyaTimer — Standalone QA diagnostics harness
+
+**Purpose:** Validate optional RuStore Tracer and Sentry delivery without adding either SDK, network permission, or telemetry initialisation to the production BanyaTimer application.
+
+## Isolation architecture
+
+- Production application: `:app`, package `com.banyatimer.app`.
+- Diagnostic harness: separate Android application module, `:diagnostics`.
+- QA variant: application ID `com.banyatimer.diagnostics.qa`, separate app-data namespace, non-debuggable QA build, debug signing identity.
+- Tracer/Sentry dependencies, Tracer Gradle plugin, QA launcher, diagnostics Application and INTERNET permission exist only in `:diagnostics`.
+- The diagnostics module has no project dependency on `:app`; it cannot be bundled into the production application.
+- Production package, version `1.0.0`, versionCode `1`, signing identity, All Rights Reserved licence and offline baseline remain unchanged.
+
+## Build and artifact
+
+GitHub Actions builds `:diagnostics:assembleQa` independently and uploads `BanyaTimer-qa-diagnostics` as a short-lived CI artifact. This QA APK is a test utility, not a RuStore release.
+
+Tracer credentials and the Sentry DSN are injected only into the QA build step from GitHub Actions secrets. Never put them in source control, chat, build logs, issue comments or artifacts. Rotate previously exposed Tracer credentials if this has not already been completed.
+
+## Collection minimisation
+
+The harness uses fixed synthetic markers only. It does not read BanyaTimer's database, preferences, session history, notes, temperature/humidity records or exports. Heap dumps and both profiler modules are disabled in the QA Application configuration. Tracer crash/ANR and disk-usage diagnostics remain enabled for controlled validation. Sentry screenshots, view hierarchy, automatic breadcrumbs, ANR, NDK/native reporting, automatic session tracking and default PII are disabled.
+
+## Runtime validation gates
+
+1. Confirm installation under the separate `com.banyatimer.diagnostics.qa` identity.
+2. Submit the fixed Tracer non-fatal marker and verify it in the intended Tracer QA project.
+3. Submit the fixed Sentry non-fatal marker and verify it in the intended Sentry QA project.
+4. Review actual payloads, attached logs, device/network metadata, project access, retention and deletion controls.
+5. Only after the owner confirms the test is safe, trigger the deliberate uncaught JVM exception in the standalone QA app and verify delivery in both dashboards.
+6. Record event IDs and payload review evidence in the private QA evidence record. Do not commit tokens, DSNs, personal data, raw heap dumps or user/session records.
+
+A successful build proves packaging and isolation only. It does not prove live event delivery, handler coexistence, vendor retention settings or payload minimisation. Those gates remain pending until dashboard evidence is reviewed.
+
+## Release guard
+
+Never upload this QA APK to RuStore. Never add Tracer/Sentry, INTERNET permission or diagnostics initialisation to production `:app`. Production release validation remains governed by existing manifest and APK verification workflows.
