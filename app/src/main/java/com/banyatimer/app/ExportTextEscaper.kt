@@ -11,12 +11,12 @@ internal object ExportTextEscaper {
             val character = value[index]
             when {
                 character == '"' -> append("\\\"")
-                character == '\\\\' -> append("\\\\\\\\")
-                character == '\\b' -> append("\\\\b")
-                character == '\\u000C' -> append("\\\\f")
-                character == '\\n' -> append("\\\\n")
-                character == '\\r' -> append("\\\\r")
-                character == '\\t' -> append("\\\\t")
+                character == '\\' -> append("\\\\")
+                character == '\b' -> append("\\b")
+                character == '\u000C' -> append("\\f")
+                character == '\n' -> append("\\n")
+                character == '\r' -> append("\\r")
+                character == '\t' -> append("\\t")
                 character.code < 0x20 -> appendUnicodeEscape(this, character)
                 character.isHighSurrogate() -> {
                     if (index + 1 < value.length && value[index + 1].isLowSurrogate()) {
@@ -36,7 +36,7 @@ internal object ExportTextEscaper {
     }
 
     private fun appendUnicodeEscape(builder: StringBuilder, character: Char) {
-        builder.append("\\\\u")
+        builder.append("\\u")
         builder.append(HEX[(character.code shr 12) and 0x0f])
         builder.append(HEX[(character.code shr 8) and 0x0f])
         builder.append(HEX[(character.code shr 4) and 0x0f])
@@ -44,8 +44,8 @@ internal object ExportTextEscaper {
     }
 
     private fun Char.isSpreadsheetIgnorablePrefix(): Boolean =
-        isWhitespace() || isISOControl() || this == '\\uFEFF' || this == '\\u200B' ||
-            this == '\\u2060' || this == '\\u200E' || this == '\\u200F'
+        isWhitespace() || isISOControl() || this == '\uFEFF' || this == '\u200B' ||
+            this == '\u2060' || this == '\u200E' || this == '\u200F'
 
     /**
      * Quotes an RFC-4180 CSV cell and neutralises formula prefixes even when
@@ -53,7 +53,7 @@ internal object ExportTextEscaper {
      */
     fun csvCell(value: String): String {
         val firstMeaningful = value.indexOfFirst { !it.isSpreadsheetIgnorablePrefix() }
-        val startsWithControl = value.firstOrNull()?.let { it == '\\t' || it == '\\r' || it == '\\n' } == true
+        val startsWithControl = value.firstOrNull()?.let { it == '\t' || it == '\r' || it == '\n' } == true
         val formulaPrefix = firstMeaningful >= 0 && value[firstMeaningful] in listOf('=', '+', '-', '@')
         val safe = if (startsWithControl || formulaPrefix) "'$value" else value
         return "\"" + safe.replace("\"", "\"\"") + "\""
