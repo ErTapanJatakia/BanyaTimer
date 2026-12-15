@@ -131,9 +131,14 @@ def verify(root: Path) -> list[str]:
         forbidden_data_access = (
             r"getSharedPreferences\s*\(", r"SharedPreferences", r"SQLiteDatabase",
             r"android\.database\.sqlite", r"ContentResolver", r"TelephonyManager",
-            r"LocationManager", r"Settings\.Secure", r"Build\.SERIAL",
+            r"LocationManager", r"Settings\.Secure", r"Build\.",
             r"getExternalFilesDir\s*\(", r"sessionRepository", r"SessionDao",
-            r"SessionEntity", r"RoomDatabase",
+            r"SessionEntity", r"RoomDatabase", r"android\.util\.Log",
+            r"\bLog\.[vdiwe]\s*\(", r"\bprintln\s*\(",
+            r"ANDROID_ID", r"AdvertisingIdClient", r"FirebaseAnalytics",
+            r"AppSetId", r"getDeviceId\s*\(", r"getImei\s*\(",
+            r"getSubscriberId\s*\(", r"getLine1Number\s*\(",
+            r"getMacAddress\s*\(",
         )
         qa_source = initializer + "\n" + activity
         for pattern in forbidden_data_access:
@@ -163,9 +168,21 @@ def verify(root: Path) -> list[str]:
     app=manifest.find("application")
     if app is None or not app.get(ANDROID+"name","").endswith("BanyaTimerTracerApplication"):
         errors.append("Standalone diagnostics manifest must select BanyaTimerTracerApplication.")
+    if app is not None:
+        required_app_flags = {
+            ANDROID + "allowBackup": "false",
+            ANDROID + "fullBackupContent": "false",
+            ANDROID + "usesCleartextTraffic": "false",
+        }
+        for attribute, expected in required_app_flags.items():
+            if app.get(attribute) != expected:
+                errors.append(f"Standalone QA application must set {attribute.rsplit('}', 1)[-1]}={expected}.")
     activities=[] if app is None else app.findall("activity")
     if not any(x.get(ANDROID+"name","").endswith("DiagnosticsActivity") and x.get(ANDROID+"exported")=="true" for x in activities):
         errors.append("Standalone diagnostics app must expose its QA-only launcher activity.")
+    if app is not None:
+        if len(activities) != 1 or any(app.findall(tag) for tag in ("service", "receiver", "provider")):
+            errors.append("Standalone QA app must expose only its single launcher activity; no additional components are permitted.")
     if app_manifest.is_file():
         try:
             prod=ET.parse(app_manifest).getroot()

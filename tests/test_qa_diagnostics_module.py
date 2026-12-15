@@ -24,7 +24,7 @@ jobs:
         run: gradle --no-daemon :diagnostics:assembleQa
 """,encoding="utf-8")
   (self.root/"diagnostics/build.gradle.kts").write_text('plugins { id("com.android.application"); id("ru.ok.tracer") }\nandroid { defaultConfig { applicationId = "com.banyatimer.diagnostics" }; buildTypes { create("qa") { applicationIdSuffix = ".qa"; buildConfigField("String", "TRACER_SENTRY_DSN", "\\\"$escapedSentryDsn\\\"") } } }\ndependencies { add("qaImplementation", platform("io.sentry:sentry-bom:8.59.0")); add("qaImplementation", "ru.ok.tracer:tracer-crash-report:1.6.0") }\nval sentryDsn = providers.environmentVariable("TRACER_SENTRY_DSN")\nval tracerAppToken = providers.environmentVariable("TRACER_APP_TOKEN")\nval tracerPluginToken = providers.environmentVariable("TRACER_PLUGIN_TOKEN")\ntracer { create("defaultConfig") { appToken = ""; pluginToken = ""; isDisabled = true; uploadMapping = false; uploadNativeSymbols = false; dontFailOnUploadFailure = true }; create("qa") { appToken = tracerAppToken; pluginToken = tracerPluginToken; isDisabled = tracerAppToken.isBlank(); uploadMapping = false; uploadNativeSymbols = false; dontFailOnUploadFailure = true } }',encoding="utf-8")
-  (self.root/"diagnostics/src/qa/AndroidManifest.xml").write_text('<manifest xmlns:android="http://schemas.android.com/apk/res/android"><uses-permission android:name="android.permission.INTERNET"/><application android:name=".BanyaTimerTracerApplication"><activity android:name=".DiagnosticsActivity" android:exported="true"/></application></manifest>',encoding="utf-8")
+  (self.root/"diagnostics/src/qa/AndroidManifest.xml").write_text('<manifest xmlns:android="http://schemas.android.com/apk/res/android"><uses-permission android:name="android.permission.INTERNET"/><application android:name=".BanyaTimerTracerApplication" android:allowBackup="false" android:fullBackupContent="false" android:usesCleartextTraffic="false"><activity android:name=".DiagnosticsActivity" android:exported="true"/></application></manifest>',encoding="utf-8")
   (self.root/"diagnostics/src/qa/java/com/banyatimer/diagnostics").mkdir(parents=True)
   (self.root/"diagnostics/src/qa/java/com/banyatimer/diagnostics/BanyaTimerTracerApplication.kt").write_text("""class BanyaTimerTracerApplication {
  CoreTracerConfiguration.build { setDebugUpload(false) }
@@ -36,7 +36,7 @@ jobs:
  options.isEnableNdk = false
  options.isEnableAutoSessionTracking = false
  }""",encoding="utf-8")
-  (self.root/"diagnostics/src/qa/java/com/banyatimer/diagnostics/DiagnosticsActivity.kt").write_text("BanyaTimer-QA-TRACER-EVENT BanyaTimer-QA-SENTRY-EVENT BanyaTimer-QA-FATAL-HANDLER-CHAIN",encoding="utf-8")
+  (self.root/"diagnostics/src/qa/java/com/banyatimer/diagnostics/DiagnosticsActivity.kt").write_text("""BanyaTimer-QA-TRACER-EVENT BanyaTimer-QA-SENTRY-EVENT BanyaTimer-QA-FATAL-HANDLER-CHAIN\nfun confirmSyntheticSubmission() { setPositiveButton("Send synthetic event") }""",encoding="utf-8")
   (self.root/"app/build.gradle.kts").write_text('plugins { id("com.android.application") }',encoding="utf-8")
   (self.root/"app/src/main/AndroidManifest.xml").write_text('<manifest xmlns:android="http://schemas.android.com/apk/res/android"><application android:name=".MainApplication"/></manifest>',encoding="utf-8")
   self.addCleanup(self.temp.cleanup)
@@ -152,5 +152,41 @@ jobs:
   p=self.root/"diagnostics/src/qa/java/com/banyatimer/diagnostics/DiagnosticsActivity.kt"
   p.write_text('class DiagnosticsActivity { fun read() = getSharedPreferences("sessions", 0) }',encoding="utf-8")
   self.assertTrue(any("must not access user/device records" in e for e in verify(self.root)))
+
+
+ def test_rejects_qa_backup_or_cleartext_network_defaults(self):
+  p=self.root/"diagnostics/src/qa/AndroidManifest.xml"
+  safe=p.read_text(encoding="utf-8")
+  for old,new in (
+   ('android:allowBackup="false"','android:allowBackup="true"'),
+   ('android:fullBackupContent="false"','android:fullBackupContent="true"'),
+   ('android:usesCleartextTraffic="false"','android:usesCleartextTraffic="true"'),
+  ):
+   with self.subTest(attribute=old):
+    p.write_text(safe.replace(old,new),encoding="utf-8")
+    self.assertTrue(any("Standalone QA application must set" in e for e in verify(self.root)))
+  p.write_text(safe,encoding="utf-8")
+
+ def test_rejects_additional_qa_components(self):
+  p=self.root/"diagnostics/src/qa/AndroidManifest.xml"
+  p.write_text(p.read_text(encoding="utf-8").replace("</application>", '<receiver android:name=".UnexpectedReceiver" android:exported="false"/></application>'),encoding="utf-8")
+  self.assertTrue(any("no additional components" in e for e in verify(self.root)))
+
+ def test_rejects_logging_and_device_identifier_collection(self):
+  p=self.root/"diagnostics/src/qa/java/com/banyatimer/diagnostics/DiagnosticsActivity.kt"
+  safe=p.read_text(encoding="utf-8")
+  for marker in ('android.util.Log.d("QA", "marker")', "Settings.Secure.ANDROID_ID", "AdvertisingIdClient"):
+   with self.subTest(marker=marker):
+    p.write_text(safe+"\\n"+marker,encoding="utf-8")
+    self.assertTrue(any("must not access user/device records" in e for e in verify(self.root)))
+  p.write_text(safe,encoding="utf-8")
+
+ def test_requires_explicit_confirmation_for_synthetic_network_events(self):
+  p=self.root/"diagnostics/src/qa/java/com/banyatimer/diagnostics/DiagnosticsActivity.kt"
+  safe=p.read_text(encoding="utf-8")
+  self.assertIn("confirmSyntheticSubmission",safe)
+  self.assertIn('setPositiveButton("Send synthetic event")',safe)
+  self.assertIn("BanyaTimer-QA-TRACER-EVENT",safe)
+  self.assertIn("BanyaTimer-QA-SENTRY-EVENT",safe)
 
 if __name__=="__main__": unittest.main()
