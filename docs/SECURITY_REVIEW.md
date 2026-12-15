@@ -34,7 +34,7 @@ The current PR branch implements a versioned `enc:v2:` encrypted-value format. A
 
 ### SEC-02 — Cryptographic framing and policy regression coverage expanded
 **Priority:** High  
-The PR branch now includes JVM tests for envelope framing, nonce/tag length validation, truncated input, alias/context separation, AES-GCM AAD authentication, wrong-context rejection, ciphertext/tag tampering, empty and Unicode payloads, and the non-destructive missing-Keystore-key policy. These pure-JVM tests exercise cryptographic framing and policy but do not emulate Android Keystore itself or constitute an end-to-end `SecureLocalStorage` instrumentation test.
+The PR branch now includes JVM tests for envelope framing, nonce/tag length validation, truncated input, non-empty alias/context enforcement, alias/context separation, AES-GCM AAD authentication, wrong-context rejection, ciphertext/tag tampering, empty and Unicode payloads, and the non-destructive missing-Keystore-key policy. These pure-JVM tests exercise cryptographic framing and policy but do not emulate Android Keystore itself or constitute an end-to-end `SecureLocalStorage` instrumentation test.
 
 **Remaining validation:** Add Android instrumentation/device coverage for Keystore key generation, encrypt/decrypt round-trip, key invalidation and reinstall/restore behaviour where supported. Keep runtime failures non-destructive and preserve ciphertext for recovery.
 
