@@ -121,8 +121,7 @@ jobs:
           EXPECTED_TARGET_SDK: "35"
           EXPECTED_CERT_SHA256: 59:36:88:19:87:A0:2B:06:89:04:78:CC:15:EB:C8:4E:6B:3C:54:14:CE:65:44:55:87:13:2B:C7:28:EF:2A:05
         run: |
-          python3 .github/scripts/verify_release_apk.py \\
-            --build-tools "$ANDROID_HOME/build-tools/35.0.0"
+          python3 .github/scripts/verify_release_apk.py --build-tools "$ANDROID_HOME/build-tools/35.0.0"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
