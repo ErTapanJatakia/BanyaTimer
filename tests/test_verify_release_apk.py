@@ -46,7 +46,7 @@ class ReleaseVerifierTests(unittest.TestCase):
         content = self.manifest.read_text(encoding="utf-8")
         self.assertIn("Package: com.banyatimer.app", content)
         self.assertIn("Debuggable: false", content)
-        self.assertIn("INTERNET permission: absent", content)
+        self.assertIn("Prohibited network/diagnostic permissions: absent", content)
         self.assertIn("Commit: test-commit", content)
 
     def test_rejects_debuggable_release(self):
@@ -58,9 +58,19 @@ class ReleaseVerifierTests(unittest.TestCase):
         with self.assertRaises(SystemExit):
             self.run_verifier(badging=self.badging.replace("versionCode='1'", "versionCode='2'"))
 
-    def test_rejects_internet_permission(self):
-        with self.assertRaises(SystemExit):
-            self.run_verifier(permissions="uses-permission: name='android.permission.INTERNET'")
+    def test_rejects_each_prohibited_network_permission(self):
+        prohibited = (
+            "android.permission.INTERNET",
+            "android.permission.ACCESS_NETWORK_STATE",
+            "android.permission.CHANGE_NETWORK_STATE",
+            "android.permission.ACCESS_WIFI_STATE",
+            "android.permission.CHANGE_WIFI_STATE",
+            "android.permission.NEARBY_WIFI_DEVICES",
+        )
+        for permission in prohibited:
+            with self.subTest(permission=permission):
+                with self.assertRaisesRegex(SystemExit, "network/diagnostic permissions"):
+                    self.run_verifier(permissions=f"uses-permission: name='{permission}'")
 
     def test_rejects_wrong_signing_certificate(self):
         with self.assertRaises(SystemExit):
