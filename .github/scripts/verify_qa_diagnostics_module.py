@@ -18,7 +18,6 @@ def verify(root: Path) -> list[str]:
         'providers.environmentVariable("TRACER_SENTRY_DSN")',
         'providers.environmentVariable("TRACER_APP_TOKEN")',
         'providers.environmentVariable("TRACER_PLUGIN_TOKEN")',
-        "setDebugUpload(false)",
         "uploadMapping = false",
         "uploadNativeSymbols = false",
         "dontFailOnUploadFailure = true",
@@ -28,8 +27,6 @@ def verify(root: Path) -> list[str]:
             errors.append(f"QA diagnostics build is missing secret-handling or upload safeguard: {safeguard}")
     if 'providers.gradleProperty("sentryDsn")' in build:
         errors.append("QA Sentry DSN must be supplied only through the Actions environment secret.")
-    if re.search(r"setDebugUpload\\s*\\(\\s*true\\s*\\)", build):
-        errors.append("Tracer debug uploads must remain disabled.")
     if re.search(r'(?:appToken|pluginToken|sentryDsn)\s*=\s*["][^"]{8,}', build):
         errors.append("QA diagnostics credentials/DSN must not be hard-coded in Gradle source.")
     if any(token in build for token in ("CrashFreeConfiguration", "DiskUsageConfiguration", "tracer-disk-usage")):
@@ -55,6 +52,7 @@ def verify(root: Path) -> list[str]:
         initializer = initializer_path.read_text(encoding="utf-8", errors="ignore")
         activity = activity_path.read_text(encoding="utf-8", errors="ignore")
         required_sentry_guards = (
+            "setDebugUpload(false)",
             "options.isAttachScreenshot = false",
             "options.isAttachViewHierarchy = false",
             "options.enableAllAutoBreadcrumbs(false)",
@@ -67,6 +65,7 @@ def verify(root: Path) -> list[str]:
             if guard not in initializer:
                 errors.append(f"QA Sentry privacy guard is missing: {guard}")
         unsafe_sentry_settings = (
+            r"\bsetDebugUpload\s*\(\s*true\s*\)",
             r"\bisSendDefaultPii\s*=\s*true\b",
             r"\bisAttachScreenshot\s*=\s*true\b",
             r"\bisAttachViewHierarchy\s*=\s*true\b",
@@ -76,7 +75,7 @@ def verify(root: Path) -> list[str]:
             r"\bisEnableAutoSessionTracking\s*=\s*true\b",
         )
         if any(re.search(pattern, initializer) for pattern in unsafe_sentry_settings):
-            errors.append("QA Sentry configuration must not enable PII, screenshots, view hierarchy, automatic breadcrumbs, ANR, native reporting or automatic session tracking.")
+            errors.append("QA diagnostics must not enable debug uploads or Sentry PII, screenshots, view hierarchy, automatic breadcrumbs, ANR, native reporting or automatic session tracking.")
         forbidden_data_access = (
             r"getSharedPreferences\s*\(", r"SharedPreferences", r"SQLiteDatabase",
             r"android\.database\.sqlite", r"ContentResolver", r"TelephonyManager",
