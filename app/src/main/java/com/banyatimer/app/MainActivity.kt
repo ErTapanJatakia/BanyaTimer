@@ -349,6 +349,73 @@ internal class SessionStore(context: android.content.Context) : SQLiteOpenHelper
         if (rows.size < 2) return if (russian) "Для сравнения запишите как минимум два завершённых сеанса." else "Record at least two completed sessions to compare them."
         return SessionComparisonFormatter.format(rows[0], rows[1], russian)
     }
+    /** Returns recent saved sessions for explicit, user-selected comparisons. */
+    fun sessionComparisonCandidates(limit: Int = 50): List<SessionComparisonSnapshot> {
+        require(limit in 2..100)
+        val rows = mutableListOf<SessionComparisonSnapshot>()
+        readableDatabase.rawQuery(
+            "SELECT started_at, completed_rounds, heat_minutes, rest_minutes FROM sessions ORDER BY started_at DESC LIMIT ?",
+            arrayOf(limit.toString())
+        ).use { cur ->
+            while (cur.moveToNext()) rows += SessionComparisonSnapshot(
+                startedAtEpochMs = cur.getLong(0),
+                completedRounds = cur.getInt(1),
+                heatMinutes = cur.getInt(2),
+                restMinutes = cur.getInt(3)
+            )
+        }
+        return rows
+    }
+
+    /** Compares two explicitly selected records; IDs are bound parameters, never SQL fragments. */
+    fun compareSessions(firstStartedAt: Long, secondStartedAt: Long, russian: Boolean = false): String {
+        if (firstStartedAt <= 0L || secondStartedAt <= 0L || firstStartedAt == secondStartedAt) {
+            return if (russian) "Выберите два разных сохранённых сеанса." else "Choose two different saved sessions."
+        }
+        fun find(startedAt: Long): SessionComparisonSnapshot? =
+            readableDatabase.rawQuery(
+                "SELECT started_at, completed_rounds, heat_minutes, rest_minutes FROM sessions WHERE started_at = ? LIMIT 1",
+                arrayOf(startedAt.toString())
+            ).use { cur ->
+                if (!cur.moveToFirst()) null else SessionComparisonSnapshot(
+                    cur.getLong(0), cur.getInt(1), cur.getInt(2), cur.getInt(3)
+                )
+            }
+        val first = find(firstStartedAt)
+        val second = find(secondStartedAt)
+        if (first == null || second == null) {
+            return if (russian) "Один из выбранных сеансов больше не найден." else "One of the selected sessions could not be found."
+        }
+        return SessionComparisonFormatter.formatSelected(first, second, russian)
+    }
+
+    /** Produces a focused report for one locally stored session and its linked records. */
+    fun sessionReport(startedAtEpochMs: Long, russian: Boolean): String {
+        if (startedAtEpochMs <= 0L) return if (russian) "Выбранный сеанс недоступен." else "The selected session is unavailable."
+        val session = readableDatabase.rawQuery(
+            "SELECT started_at, heat_minutes, rest_minutes, rounds, completed_rounds FROM sessions WHERE started_at = ? LIMIT 1",
+            arrayOf(startedAtEpochMs.toString())
+        ).use { cur ->
+            if (!cur.moveToFirst()) null else intArrayOf(cur.getInt(0), cur.getInt(1), cur.getInt(2), cur.getInt(3), cur.getInt(4))
+        } ?: return if (russian) "Выбранный сеанс не найден." else "The selected session was not found."
+        fun count(table: String): Long = readableDatabase.rawQuery(
+            "SELECT COUNT(*) FROM $table WHERE session_started_at = ?",
+            arrayOf(startedAtEpochMs.toString())
+        ).use { cur -> if (cur.moveToFirst()) cur.getLong(0) else 0L }
+        val plannedMinutes = (session[1] + session[2]).toLong() * session[4]
+        val date = DateFormat.getDateTimeInstance(
+            DateFormat.MEDIUM, DateFormat.SHORT,
+            if (russian) Locale.forLanguageTag("ru") else Locale.ENGLISH
+        ).format(Date(session[0].toLong()))
+        val events = count("session_round_events")
+        val observations = count("session_observations")
+        return if (russian) {
+            "Отчёт о выбранном сеансе\nДата: $date\nПарная / отдых: ${session[1]}/${session[2]} мин\nЗавершённые заходы: ${session[4]} из ${session[3]}\nПлановое время: $plannedMinutes мин\nСобытий этапов: $events\nЗаписей журнала: $observations"
+        } else {
+            "Selected session report\nDate: $date\nHeat / rest: ${session[1]}/${session[2]} min\nCompleted rounds: ${session[4]} of ${session[3]}\nPlanned time: $plannedMinutes min\nPhase events: $events\nJournal entries: $observations"
+        }
+    }
+
     fun integrityReport(russian: Boolean = false, activeSessionStartedAt: Long? = null): String {
         val db = readableDatabase
         fun count(sql: String, args: Array<String>? = null): Long = db.rawQuery(sql, args).use { c -> if (c.moveToFirst()) c.getLong(0) else 0L }
@@ -1517,8 +1584,45 @@ class MainActivity : Activity() {
         content.addView(actionButton(tr("Create local backup", "Создать локальную резервную копию")) { requestExport("application/json", "banyatimer-backup.json", true) })
         content.addView(actionButton(tr("Restore local backup", "Восстановить резервную копию")) { requestRestore() })
         content.addView(actionButton(tr("Session report", "Отчёт о сеансах")) { showInfo(tr("Session report", "Отчёт о сеансах"), store.sessionReport(ru)) })
+        content.addView(actionButton(tr("Report a selected session", "Отчёт по выбранному сеансу")) {
+            val candidates = store.sessionComparisonCandidates()
+            if (candidates.isEmpty()) {
+                showInfo(tr("Session report", "Отчёт о сеансах"), tr("No saved sessions yet.", "Сохранённых сеансов пока нет."))
+            } else {
+                val dateFormat = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, if (ru) Locale.forLanguageTag("ru") else Locale.ENGLISH)
+                val labels = candidates.map { "${dateFormat.format(Date(it.startedAtEpochMs))} · ${it.completedRounds} " + tr("rounds", "заходов") }
+                android.app.AlertDialog.Builder(this)
+                    .setTitle(tr("Choose a session", "Выберите сеанс"))
+                    .setItems(labels.toTypedArray()) { _, index ->
+                        val selected = candidates[index]
+                        showInfo(tr("Session report", "Отчёт о сеансах"), store.sessionReport(selected.startedAtEpochMs, ru))
+                    }.show()
+            }
+        })
         content.addView(actionButton(tr("Personal records", "Личные рекорды")) { showInfo(tr("Personal records", "Личные рекорды"), store.personalRecords(ru)) })
         content.addView(actionButton(tr("Compare last two sessions", "Сравнить два последних сеанса")) { showInfo(tr("Session comparison", "Сравнение сеансов"), store.compareRecentSessions(ru)) })
+        content.addView(actionButton(tr("Compare selected sessions", "Сравнить выбранные сеансы")) {
+            val candidates = store.sessionComparisonCandidates()
+            if (candidates.size < 2) {
+                showInfo(tr("Session comparison", "Сравнение сеансов"), tr("Record at least two sessions to compare them.", "Запишите как минимум два сеанса для сравнения."))
+            } else {
+                val dateFormat = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, if (ru) Locale.forLanguageTag("ru") else Locale.ENGLISH)
+                val labels = candidates.map { "${dateFormat.format(Date(it.startedAtEpochMs))} · ${it.completedRounds} " + tr("rounds", "заходов") }
+                android.app.AlertDialog.Builder(this)
+                    .setTitle(tr("Choose the first session", "Выберите первый сеанс"))
+                    .setItems(labels.toTypedArray()) { _, firstIndex ->
+                        val remaining = candidates.indices.filter { it != firstIndex }
+                        val secondLabels = remaining.map { labels[it] }
+                        android.app.AlertDialog.Builder(this)
+                            .setTitle(tr("Choose the second session", "Выберите второй сеанс"))
+                            .setItems(secondLabels.toTypedArray()) { _, secondIndex ->
+                                val first = candidates[firstIndex]
+                                val second = candidates[remaining[secondIndex]]
+                                showInfo(tr("Session comparison", "Сравнение сеансов"), store.compareSessions(first.startedAtEpochMs, second.startedAtEpochMs, ru))
+                            }.show()
+                    }.show()
+            }
+        })
         content.addView(actionButton(tr("Round-by-round history", "История по заходам")) { showInfo(tr("Round-by-round history", "История по заходам"), store.roundHistory(ru).joinToString("\n").ifBlank { tr("No phase events recorded yet.", "События этапов пока не записаны.") }) })
         content.addView(actionButton(tr("Check database integrity", "Проверить целостность базы")) { showInfo(tr("Database integrity", "Целостность базы"), store.integrityReport(ru, sessionState.startedAtEpochMs.takeIf { it > 0L })) })
         content.addView(actionButton(tr("Local storage usage", "Использование памяти")) { showInfo(tr("Local storage", "Локальное хранилище"), store.storageUsage(ru)) })
