@@ -61,3 +61,50 @@ class ManifestSecurityTests(unittest.TestCase):
         self.assertEqual(actions, {"android.intent.action.MAIN"})
         self.assertEqual(categories, {"android.intent.category.LAUNCHER"})
 
+
+
+    def test_every_component_declares_exported_explicitly(self):
+        component_tags = ("activity", "activity-alias", "service", "receiver", "provider")
+        components = [node for tag in component_tags for node in self.application.findall(tag)]
+        self.assertTrue(components, "Manifest must contain Android components")
+        for component in components:
+            with self.subTest(component=component.get(ANDROID + "name")):
+                self.assertIn(ANDROID + "exported", component.attrib)
+
+    def test_only_documented_platform_entry_points_are_exported(self):
+        expected = {
+            (".MainActivity", "activity", None),
+            (".BanyaTimerWidgetProvider", "receiver", None),
+            (".TimerBootReceiver", "receiver", "android.permission.RECEIVE_BOOT_COMPLETED"),
+            (".BanyaTimerTileService", "service", "android.permission.BIND_QUICK_SETTINGS_TILE"),
+        }
+        actual = set()
+        for tag in ("activity", "activity-alias", "service", "receiver", "provider"):
+            for component in self.application.findall(tag):
+                if component.get(ANDROID + "exported") == "true":
+                    actual.add((component.get(ANDROID + "name"), tag, component.get(ANDROID + "permission")))
+        self.assertEqual(actual, expected)
+
+    def test_manifest_has_no_network_or_diagnostic_permissions(self):
+        prohibited = {
+            "android.permission.INTERNET",
+            "android.permission.ACCESS_NETWORK_STATE",
+            "android.permission.CHANGE_NETWORK_STATE",
+            "android.permission.ACCESS_WIFI_STATE",
+            "android.permission.CHANGE_WIFI_STATE",
+            "android.permission.NEARBY_WIFI_DEVICES",
+        }
+        permission_nodes = []
+        for tag in ("uses-permission", "uses-permission-sdk-23", "uses-permission-sdk-m"):
+            permission_nodes.extend(self.root.findall(tag))
+        actual = {node.get(ANDROID + "name") for node in permission_nodes}
+        self.assertTrue(prohibited.isdisjoint(actual), f"Unexpected network/diagnostic permissions: {prohibited & actual}")
+
+    def test_component_names_are_unique(self):
+        component_tags = ("activity", "activity-alias", "service", "receiver", "provider")
+        names = [
+            node.get(ANDROID + "name")
+            for tag in component_tags
+            for node in self.application.findall(tag)
+        ]
+        self.assertEqual(len(names), len(set(names)))
