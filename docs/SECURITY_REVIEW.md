@@ -110,3 +110,14 @@ Build success or masked secret injection alone does not prove event delivery, cr
 The post-PR-#108 main workflow #421 is in progress as of this addendum. The previously inspected signed APK belongs to pre-PR-#108 commit `8d75ea0fa8e511cc1983f2c196d30a13a154c068`; it must not be represented as the artifact produced from the new main commit. Reconfirm package identity, version, certificate fingerprint, APK signature, INTERNET permission absence and debuggable status on the new artifact after CI succeeds.
 
 The owner has reported physical acceptance and automated accessibility checks as passed. This is owner-reported evidence, not independent security validation. No RuStore submission or publication is implied.
+
+
+## Manifest regression coverage expansion — 15 December 2026
+
+A follow-up test-only hardening batch adds regression checks to `tests/test_manifest_security.py` for:
+- Explicit `android:exported` declarations on every declared Android component.
+- An exact allowlist of exported platform entry points and their required system permissions.
+- Absence of common network/diagnostic permissions, including INTERNET, network-state, Wi-Fi-state and nearby-Wi-Fi permissions.
+- Uniqueness of component class names.
+
+These checks are intended to prevent accidental exposure or a future diagnostics integration from silently expanding the production permission surface. They do not replace APK-level verification, runtime security testing or a review of merged manifests from product flavours. This batch does not add permissions, network access, SDKs or runtime collection.
