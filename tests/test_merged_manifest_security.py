@@ -10,11 +10,11 @@ from verify_merged_manifest import verify_manifest
 VALID = """<manifest xmlns:android="http://schemas.android.com/apk/res/android">
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
   <application android:allowBackup="false" android:usesCleartextTraffic="false">
-    <activity android:name=".MainActivity" android:exported="true" />
-    <receiver android:name=".BanyaTimerWidgetProvider" android:exported="true" />
-    <receiver android:name=".TimerBootReceiver" android:exported="true" android:permission="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <service android:name=".BanyaTimerTileService" android:exported="true" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE" />
-    <receiver android:name=".TimerAlarmReceiver" android:exported="false" />
+    <activity android:name="com.banyatimer.app.MainActivity" android:exported="true" />
+    <receiver android:name="com.banyatimer.app.BanyaTimerWidgetProvider" android:exported="true" />
+    <receiver android:name="com.banyatimer.app.TimerBootReceiver" android:exported="true" android:permission="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <service android:name="com.banyatimer.app.BanyaTimerTileService" android:exported="true" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE" />
+    <receiver android:name="com.banyatimer.app.TimerAlarmReceiver" android:exported="false" />
   </application>
 </manifest>"""
 
@@ -45,15 +45,15 @@ class MergedManifestSecurityTests(unittest.TestCase):
     def test_rejects_unexpected_exported_component(self):
         bad = VALID.replace(
             '</application>',
-            '<receiver android:name=".UnexpectedReceiver" android:exported="true" /></application>'
+            '<receiver android:name="com.banyatimer.app.UnexpectedReceiver" android:exported="true" /></application>'
         )
         with self.assertRaisesRegex(SystemExit, "Unexpected exported"):
             self.verify_text(bad)
 
     def test_rejects_component_without_explicit_exported(self):
         bad = VALID.replace(
-            '<receiver android:name=".TimerAlarmReceiver" android:exported="false" />',
-            '<receiver android:name=".TimerAlarmReceiver" />'
+            '<receiver android:name="com.banyatimer.app.TimerAlarmReceiver" android:exported="false" />',
+            '<receiver android:name="com.banyatimer.app.TimerAlarmReceiver" />'
         )
         with self.assertRaisesRegex(SystemExit, "no explicit"):
             self.verify_text(bad)
@@ -61,7 +61,7 @@ class MergedManifestSecurityTests(unittest.TestCase):
     def test_rejects_duplicate_component_names(self):
         bad = VALID.replace(
             '</application>',
-            '<receiver android:name=".TimerAlarmReceiver" android:exported="false" /></application>'
+            '<receiver android:name="com.banyatimer.app.TimerAlarmReceiver" android:exported="false" /></application>'
         )
         with self.assertRaisesRegex(SystemExit, "duplicate"):
             self.verify_text(bad)
