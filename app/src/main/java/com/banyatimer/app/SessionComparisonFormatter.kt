@@ -40,21 +40,21 @@ internal object SessionComparisonFormatter {
         val latestDate = dateFormat.format(Date(latest.startedAtEpochMs))
         val previousDate = dateFormat.format(Date(previous.startedAtEpochMs))
         val heading = if (russian) {
-            if (selected) "Сравнение выбранных сеансов\\nПервый: $latestDate\\nВторой: $previousDate\\n"
-            else "Сравнение двух последних сеансов\\nПоследний: $latestDate\\nПредыдущий: $previousDate\\n"
+            if (selected) "Сравнение выбранных сеансов\nПервый: $latestDate\nВторой: $previousDate\n"
+            else "Сравнение двух последних сеансов\nПоследний: $latestDate\nПредыдущий: $previousDate\n"
         } else {
-            if (selected) "Selected sessions comparison\\nFirst: $latestDate\\nSecond: $previousDate\\n"
-            else "Latest two sessions comparison\\nLatest: $latestDate\\nPrevious: $previousDate\\n"
+            if (selected) "Selected sessions comparison\nFirst: $latestDate\nSecond: $previousDate\n"
+            else "Latest two sessions comparison\nLatest: $latestDate\nPrevious: $previousDate\n"
         }
         return if (russian) {
             heading +
-                "Завершённые заходы: ${latest.completedRounds} против ${previous.completedRounds} (изменение ${delta(latest.completedRounds - previous.completedRounds)})\\n" +
-                "Плановое время: ${latest.plannedMinutes} против ${previous.plannedMinutes} мин (изменение ${delta(latest.plannedMinutes - previous.plannedMinutes)} мин)\\n" +
+                "Завершённые заходы: ${latest.completedRounds} против ${previous.completedRounds} (изменение ${delta(latest.completedRounds - previous.completedRounds)})\n" +
+                "Плановое время: ${latest.plannedMinutes} против ${previous.plannedMinutes} мин (изменение ${delta(latest.plannedMinutes - previous.plannedMinutes)} мин)\n" +
                 "Парная / отдых: ${latest.heatMinutes}/${latest.restMinutes} против ${previous.heatMinutes}/${previous.restMinutes} мин"
         } else {
             heading +
-                "Completed rounds: ${latest.completedRounds} vs ${previous.completedRounds} (change ${delta(latest.completedRounds - previous.completedRounds)})\\n" +
-                "Planned time: ${latest.plannedMinutes} vs ${previous.plannedMinutes} min (change ${delta(latest.plannedMinutes - previous.plannedMinutes)} min)\\n" +
+                "Completed rounds: ${latest.completedRounds} vs ${previous.completedRounds} (change ${delta(latest.completedRounds - previous.completedRounds)})\n" +
+                "Planned time: ${latest.plannedMinutes} vs ${previous.plannedMinutes} min (change ${delta(latest.plannedMinutes - previous.plannedMinutes)} min)\n" +
                 "Heat / rest: ${latest.heatMinutes}/${latest.restMinutes} vs ${previous.heatMinutes}/${previous.restMinutes} min"
         }
     }
