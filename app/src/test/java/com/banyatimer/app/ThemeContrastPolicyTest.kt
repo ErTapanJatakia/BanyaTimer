@@ -38,6 +38,22 @@ class ThemeContrastPolicyTest {
         }
     }
 
+    @Test fun selectedNavigationAndPrimaryActionForegroundsMeetNormalTextContrast() {
+        themes.forEach { theme ->
+            val light = 0xFFFFFFFF.toInt()
+            val dark = theme.background
+            val foreground = ThemeContrastPolicy.bestForeground(theme.accent, light, dark)
+            assertTrue("${theme.name} filled-control contrast", ThemeContrastPolicy.meetsNormalText(foreground, theme.accent))
+        }
+    }
+
+    @Test fun bestForegroundChoosesTheHigherContrastCandidate() {
+        val background = 0xFFFFB36B.toInt()
+        val light = 0xFFFFFFFF.toInt()
+        val dark = 0xFF211B18.toInt()
+        assertEquals(dark, ThemeContrastPolicy.bestForeground(background, light, dark))
+    }
+
     @Test fun contrastCalculationIsSymmetric() {
         val foreground = 0xFF476451.toInt()
         val background = 0xFFF0F6EC.toInt()
