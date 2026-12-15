@@ -34,7 +34,11 @@ jobs:
           gradle-version: '8.13'
       - name: Build and test
         run: gradle --no-daemon :app:assembleDebug :app:testDebugUnitTest
-      - name: Build standalone QA diagnostics application
+      - name: Build standalone QA diagnostics application (pull request, no secrets)
+        if: github.event_name == 'pull_request'
+        run: gradle --no-daemon :diagnostics:assembleQa
+      - name: Build standalone QA diagnostics application (trusted event, secrets)
+        if: github.event_name != 'pull_request'
         env:
           TRACER_APP_TOKEN: ${{ secrets.TRACER_APP_TOKEN }}
           TRACER_PLUGIN_TOKEN: ${{ secrets.TRACER_PLUGIN_TOKEN }}
