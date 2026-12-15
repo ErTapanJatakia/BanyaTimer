@@ -396,7 +396,7 @@ internal class SessionStore(context: android.content.Context) : SQLiteOpenHelper
             "SELECT started_at, heat_minutes, rest_minutes, rounds, completed_rounds FROM sessions WHERE started_at = ? LIMIT 1",
             arrayOf(startedAtEpochMs.toString())
         ).use { cur ->
-            if (!cur.moveToFirst()) null else intArrayOf(cur.getInt(0), cur.getInt(1), cur.getInt(2), cur.getInt(3), cur.getInt(4))
+            if (!cur.moveToFirst()) null else longArrayOf(cur.getLong(0), cur.getInt(1).toLong(), cur.getInt(2).toLong(), cur.getInt(3).toLong(), cur.getInt(4).toLong())
         } ?: return if (russian) "Выбранный сеанс не найден." else "The selected session was not found."
         fun count(table: String): Long = readableDatabase.rawQuery(
             "SELECT COUNT(*) FROM $table WHERE session_started_at = ?",
