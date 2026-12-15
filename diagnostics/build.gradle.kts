@@ -60,7 +60,6 @@ tracer {
         dontFailOnUploadFailure = true
     }
     create("qa") {
-        setDebugUpload(false)
         uploadMapping = false
         uploadNativeSymbols = false
         dontFailOnUploadFailure = true
