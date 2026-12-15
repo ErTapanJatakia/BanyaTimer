@@ -228,8 +228,8 @@ internal class SessionStore(context: android.content.Context) : SQLiteOpenHelper
         val weekly = scalar("SELECT COUNT(*) FROM sessions WHERE started_at >= ?", arrayOf(week.toString()))
         val monthly = scalar("SELECT COUNT(*) FROM sessions WHERE started_at >= ?", arrayOf(month.toString()))
         val planned = scalar("SELECT COALESCE(SUM((heat_minutes + rest_minutes) * rounds),0) FROM sessions")
-        val weeklyMinutes = scalar("SELECT COALESCE(SUM((heat_minutes + rest_minutes) * completed_rounds),0) FROM sessions WHERE started_at >= ?", arrayOf(week.toString()))
-        val monthlyMinutes = scalar("SELECT COALESCE(SUM((heat_minutes + rest_minutes) * completed_rounds),0) FROM sessions WHERE started_at >= ?", arrayOf(month.toString()))
+        val weeklyMinutes = scalar("SELECT COALESCE(SUM((heat_minutes + rest_minutes) * rounds),0) FROM sessions WHERE started_at >= ?", arrayOf(week.toString()))
+        val monthlyMinutes = scalar("SELECT COALESCE(SUM((heat_minutes + rest_minutes) * rounds),0) FROM sessions WHERE started_at >= ?", arrayOf(month.toString()))
         val averageRounds = if (total == 0L) 0L else rounds / total
         return if (russian) {
             "Статистика сеансов\nВсего сеансов: $total\nЗавершённые заходы: $rounds\nСреднее число заходов: $averageRounds\nПлановое время всего: $planned мин\nЗа 7 дней: $weekly сеансов · $weeklyMinutes мин\nЗа 30 дней: $monthly сеансов · $monthlyMinutes мин"
