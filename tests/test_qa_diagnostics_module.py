@@ -30,4 +30,22 @@ class QaDiagnosticsModuleTests(unittest.TestCase):
  def test_rejects_diagnostic_sdk_outside_qa_configuration(self):
   p=self.root/"diagnostics/build.gradle.kts"; p.write_text(p.read_text().replace('add("qaImplementation", "ru.ok.tracer:', 'add("implementation", "ru.ok.tracer:'),encoding="utf-8")
   self.assertTrue(any("qaImplementation" in e for e in verify(self.root)))
+
+ def test_rejects_sentry_default_pii_enabled(self):
+  p=self.root/"diagnostics/src/qa/java/com/banyatimer/diagnostics/BanyaTimerTracerApplication.kt"
+  p.write_text("""class BanyaTimerTracerApplication {
+ options.isAttachScreenshot = false
+ options.isAttachViewHierarchy = false
+ options.enableAllAutoBreadcrumbs(false)
+ options.isSendDefaultPii = true
+ options.isAnrEnabled = false
+ options.isEnableNdk = false
+ options.isEnableAutoSessionTracking = false
+ }""",encoding="utf-8")
+  self.assertTrue(any("must not enable PII" in e for e in verify(self.root)))
+ def test_rejects_user_data_access_in_qa_harness(self):
+  p=self.root/"diagnostics/src/qa/java/com/banyatimer/diagnostics/DiagnosticsActivity.kt"
+  p.write_text("class DiagnosticsActivity { fun read() = getSharedPreferences(\\"sessions\\", 0) }",encoding="utf-8")
+  self.assertTrue(any("must not access user/device records" in e for e in verify(self.root)))
+
 if __name__=="__main__": unittest.main()
