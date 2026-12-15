@@ -5,7 +5,7 @@ import org.junit.Test
 
 class SessionComparisonFormatterTest {
     private val latest = SessionComparisonSnapshot(1_700_000_000_000L, 3, 3, 12, 6)
-    private val previous = SessionComparisonSnapshot(1_699_000_000_000L, 2, 3, 10, 5)
+    private val previous = SessionComparisonSnapshot(1_699_000_000_000L, 2, 2, 10, 5)
 
     @Test fun reportsPositiveRoundAndTimeDeltas() {
         val report = SessionComparisonFormatter.format(latest, previous, false)
