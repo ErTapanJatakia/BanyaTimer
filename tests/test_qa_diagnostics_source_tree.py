@@ -29,6 +29,14 @@ class QaDiagnosticsSourceTreeTests(unittest.TestCase):
         errors = verify(self.root)
         self.assertTrue(any("UnexpectedHelper.kt" in error for error in errors))
 
+    def test_scans_java_source_files(self):
+        (self.source_root / "UnexpectedJavaHelper.java").write_text(
+            "class UnexpectedJavaHelper { Object read() { return getSharedPreferences(\"sessions\", 0); } }",
+            encoding="utf-8",
+        )
+        errors = verify(self.root)
+        self.assertTrue(any("UnexpectedJavaHelper.java" in error for error in errors))
+
     def test_rejects_device_identifier_in_any_qa_file(self):
         (self.source_root / "DeviceProbe.kt").write_text(
             "val identifier = Settings.Secure.ANDROID_ID",
@@ -46,6 +54,11 @@ class QaDiagnosticsSourceTreeTests(unittest.TestCase):
     def test_missing_qa_source_set_fails_closed(self):
         shutil.rmtree(self.root / "diagnostics/src/qa")
         self.assertTrue(any("missing" in error for error in verify(self.root)))
+
+    def test_source_set_without_supported_source_files_fails_closed(self):
+        (self.source_root / "README.md").write_text("No source here.", encoding="utf-8")
+        (self.source_root / "DiagnosticsActivity.kt").unlink()
+        self.assertTrue(any("no Kotlin or Java sources" in error for error in verify(self.root)))
 
 
 if __name__ == "__main__":
