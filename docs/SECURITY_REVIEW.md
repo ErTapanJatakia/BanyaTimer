@@ -9,7 +9,7 @@
 
 The current app has meaningful local-data protections: Android Keystore-backed AES-256-GCM encryption is used for active timer state, saved profiles, custom multi-phase sequences and user-entered observation values. The manifest disables Android app backup, and the app has no declared Internet permission or remote account dependency.
 
-BT-066 is not considered fully closed. The current source review identified hardening and validation work below. In particular, the SQLite database is not encrypted as a whole, several metadata classes remain unencrypted in app-private storage, and the cryptographic storage wrapper has no dedicated automated test suite in the current JVM test tree. These are documented limitations, not evidence of an exploitable compromise.
+BT-066 is improved but not considered fully closed. The PR branch adds versioned AES-GCM AAD for new ciphertext, preserves legacy v1 decryption, prevents replacement-key generation during decryption, and adds JVM regression coverage for envelope framing, authentication, tampering, payload handling and key-availability policy. The SQLite database is not encrypted as a whole, observation AAD is not yet bound to individual row identity, and Android Keystore runtime behaviour still needs device/instrumentation validation. These are documented limitations, not evidence of an exploitable compromise.
 
 ## Verified controls
 
@@ -26,17 +26,17 @@ BT-066 is not considered fully closed. The current source review identified hard
 
 ## Findings and follow-up controls
 
-### SEC-01 — Cryptographic context binding is absent
+### SEC-01 — Cryptographic context binding is implemented with a remaining granularity limitation
 **Priority:** Medium  
-The encrypted-value format stores a random GCM IV followed by ciphertext/tag and a version prefix. The current encryption calls do not provide GCM additional authenticated data (AAD). As a result, ciphertext authenticity is checked, but the ciphertext is not cryptographically bound to a particular logical preference key, database row, observation type or record identity. This is not a demonstrated exploit, but context binding would reduce the risk of valid encrypted values being copied between logical fields that share the same key alias.
+The current PR branch implements a versioned `enc:v2:` encrypted-value format. AES-GCM additional authenticated data (AAD) is derived from a domain separator, the Android Keystore alias and the supplied storage context. Preference values use key-specific contexts (for example, `preferences:<key>`). The v1 read path remains available for compatibility and does not claim AAD protection; new writes use v2. Observation values currently share the observation store's default context rather than binding AAD to each SQLite row ID, observation kind and field identity. Thus v2 prevents cross-alias and cross-context substitution, but does not yet provide per-observation row binding.
 
-**Recommended remediation:** Introduce a versioned v2 envelope that authenticates a stable context string (for example, namespace + record identity + field purpose) as AAD. Keep v1 decryption for migration, write v2 only after successful encryption, and retain transactional migration/rollback guarantees. Do not silently discard records that fail authentication.
+**Remaining hardening:** A future per-record context migration would need a stable row identity before encryption, transactional updates for existing rows, and an explicit legacy-read/rollback strategy. Do not introduce that migration casually or discard ciphertext that fails authentication. Current v2 context binding is a meaningful improvement; the remaining row-level granularity is documented rather than represented as complete.
 
-### SEC-02 — Secure storage wrapper lacks dedicated regression tests
+### SEC-02 — Cryptographic framing and policy regression coverage expanded
 **Priority:** High  
-The current JVM test tree contains no dedicated `SecureLocalStorage` test. JVM unit tests cannot fully exercise Android Keystore behaviour, but pure envelope parsing/format validation and Android instrumentation tests can cover distinct layers.
+The PR branch now includes JVM tests for envelope framing, nonce/tag length validation, truncated input, non-empty alias/context enforcement, alias/context separation, AES-GCM AAD authentication, wrong-context rejection, ciphertext/tag tampering, empty and Unicode payloads, and the non-destructive missing-Keystore-key policy. These pure-JVM tests exercise cryptographic framing and policy but do not emulate Android Keystore itself or constitute an end-to-end `SecureLocalStorage` instrumentation test.
 
-**Recommended remediation:** Add tests for version/prefix rejection, malformed Base64, truncated IV/tag, ciphertext tampering, wrong context (after SEC-01), empty and Unicode payloads, and migration preservation. Add device/instrumentation coverage for key generation, encrypt/decrypt round-trip, key invalidation and reinstall/restore behaviour where supported.
+**Remaining validation:** Add Android instrumentation/device coverage for Keystore key generation, encrypt/decrypt round-trip, key invalidation and reinstall/restore behaviour where supported. Keep runtime failures non-destructive and preserve ciphertext for recovery.
 
 ### SEC-03 — Key invalidation and ciphertext recovery need explicit handling
 **Priority:** Medium  

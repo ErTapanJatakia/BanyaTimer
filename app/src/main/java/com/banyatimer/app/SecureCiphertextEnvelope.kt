@@ -1,7 +1,7 @@
 package com.banyatimer.app
 
 /**
- * Version-1 AES-GCM byte framing: 12-byte nonce followed by ciphertext and 128-bit tag.
+ * AES-GCM byte framing: 12-byte nonce followed by ciphertext and 128-bit tag.
  * This deliberately contains no key or platform APIs so framing rules can be regression-tested.
  */
 internal object SecureCiphertextEnvelope {
@@ -9,8 +9,11 @@ internal object SecureCiphertextEnvelope {
     const val TAG_LENGTH_BYTES = 16
 
     /** Stable, domain-separated AES-GCM associated data; never contains plaintext. */
-    fun associatedData(keyAlias: String, context: String): ByteArray =
-        "banyatimer|$keyAlias|$context".toByteArray(Charsets.UTF_8)
+    fun associatedData(keyAlias: String, context: String): ByteArray {
+        require(keyAlias.isNotBlank()) { "Keystore alias must not be blank." }
+        require(context.isNotBlank()) { "Encrypted storage context must not be blank." }
+        return "banyatimer|$keyAlias|$context".toByteArray(Charsets.UTF_8)
+    }
 
     fun pack(iv: ByteArray, ciphertextAndTag: ByteArray): ByteArray {
         require(iv.size == IV_LENGTH) { "Invalid AES-GCM nonce length." }

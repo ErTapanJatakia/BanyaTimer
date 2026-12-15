@@ -449,15 +449,24 @@ internal class SessionStore(context: android.content.Context) : SQLiteOpenHelper
         val databaseBytes = databaseFile.length().coerceAtLeast(0L)
         val walBytes = java.io.File(databaseFile.path + "-wal").length().coerceAtLeast(0L)
         val shmBytes = java.io.File(databaseFile.path + "-shm").length().coerceAtLeast(0L)
-        val totalBytes = StorageUsagePolicy.totalBytes(databaseBytes, walBytes, shmBytes)
+        fun directoryBytes(directory: java.io.File): Long = if (!directory.exists()) 0L else
+            directory.walkTopDown().filter { it.isFile }.fold(0L) { total, file ->
+                val size = file.length().coerceAtLeast(0L)
+                if (Long.MAX_VALUE - total < size) Long.MAX_VALUE else total + size
+            }
+        val preferencesBytes = directoryBytes(java.io.File(contextForStorage.applicationInfo.dataDir, "shared_prefs"))
+        val filesBytes = directoryBytes(contextForStorage.filesDir)
+        val cacheBytes = directoryBytes(contextForStorage.cacheDir)
+        val totalBytes = StorageUsagePolicy.totalAppDataBytes(databaseBytes, walBytes, shmBytes, preferencesBytes, filesBytes, cacheBytes)
+        val databaseTotalBytes = StorageUsagePolicy.totalBytes(databaseBytes, walBytes, shmBytes)
         val pages = readableDatabase.rawQuery("PRAGMA page_count", null).use { c -> if (c.moveToFirst()) c.getLong(0) else 0L }
         val pageSize = readableDatabase.rawQuery("PRAGMA page_size", null).use { c -> if (c.moveToFirst()) c.getLong(0) else 0L }
         val availableBytes = android.os.StatFs(contextForStorage.filesDir.absolutePath).availableBytes
         fun size(bytes: Long): String = StorageUsagePolicy.formatBytes(bytes)
         return if (russian) {
-            "Локальное хранилище SQLite (без настроек и файлов приложения)\nБаза данных: ${size(databaseBytes)}\nЖурнал WAL: ${size(walBytes)}\nОбщая память SHM: ${size(shmBytes)}\nОбщий объём файлов БД: ${size(totalBytes)}\nСтраницы SQLite: $pages × ${size(pageSize)}\nСвободно на разделе данных: ${size(availableBytes)}"
+            "Локальное хранилище приложения\nБаза данных: ${size(databaseBytes)}\nЖурнал WAL: ${size(walBytes)}\nОбщая память SHM: ${size(shmBytes)}\nВсего файлов БД: ${size(databaseTotalBytes)}\nНастройки: ${size(preferencesBytes)}\nФайлы приложения: ${size(filesBytes)}\nКэш: ${size(cacheBytes)}\nОбщий объём учтённых данных: ${size(totalBytes)}\nСтраницы SQLite: $pages × ${size(pageSize)}\nСвободно на разделе данных: ${size(availableBytes)}"
         } else {
-            "Local SQLite storage (excludes preferences and app files)\nDatabase: ${size(databaseBytes)}\nWAL journal: ${size(walBytes)}\nShared-memory file: ${size(shmBytes)}\nTotal database footprint: ${size(totalBytes)}\nSQLite pages: $pages × ${size(pageSize)}\nAvailable on data partition: ${size(availableBytes)}"
+            "Local app storage\nDatabase: ${size(databaseBytes)}\nWAL journal: ${size(walBytes)}\nShared-memory file: ${size(shmBytes)}\nDatabase files total: ${size(databaseTotalBytes)}\nPreferences: ${size(preferencesBytes)}\nApp files: ${size(filesBytes)}\nCache: ${size(cacheBytes)}\nTotal accounted data: ${size(totalBytes)}\nSQLite pages: $pages × ${size(pageSize)}\nAvailable on data partition: ${size(availableBytes)}"
         }
     }
     fun backupData(): String {
