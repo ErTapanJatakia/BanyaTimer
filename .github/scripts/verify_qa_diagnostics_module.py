@@ -75,7 +75,7 @@ def verify(root: Path) -> list[str]:
             r"\bisEnableAutoSessionTracking\s*=\s*true\b",
         )
         if any(re.search(pattern, initializer) for pattern in unsafe_sentry_settings):
-            errors.append("QA diagnostics must not enable debug uploads or Sentry PII, screenshots, view hierarchy, automatic breadcrumbs, ANR, native reporting or automatic session tracking.")
+            errors.append("QA diagnostics must not enable PII, screenshots, view hierarchy, automatic breadcrumbs, ANR, native reporting, automatic session tracking or debug uploads.")
         forbidden_data_access = (
             r"getSharedPreferences\s*\(", r"SharedPreferences", r"SQLiteDatabase",
             r"android\.database\.sqlite", r"ContentResolver", r"TelephonyManager",
