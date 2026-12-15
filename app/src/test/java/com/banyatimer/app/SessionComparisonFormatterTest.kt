@@ -20,6 +20,21 @@ class SessionComparisonFormatterTest {
         assertTrue(report.contains("Плановое время: 30 против 54 мин (изменение -24 мин)"))
     }
 
+    @Test fun selectedComparisonUsesSelectedLabelsAndSignedDeltas() {
+        val report = SessionComparisonFormatter.formatSelected(previous, latest, false)
+        assertTrue(report.startsWith("Selected sessions comparison"))
+        assertTrue(report.contains("First:"))
+        assertTrue(report.contains("Second:"))
+        assertTrue(report.contains("Completed rounds: 2 vs 3 (change -1)"))
+    }
+
+    @Test fun selectedComparisonIsLocalised() {
+        val report = SessionComparisonFormatter.formatSelected(latest, previous, true)
+        assertTrue(report.startsWith("Сравнение выбранных сеансов"))
+        assertTrue(report.contains("Первый:"))
+        assertTrue(report.contains("Второй:"))
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun rejectsInvalidSessionTimestamp() {
         SessionComparisonSnapshot(0L, 1, 10, 5)
