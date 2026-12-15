@@ -18,6 +18,14 @@ internal object ThemeContrastPolicy {
     fun meetsLargeText(foreground: Int, background: Int): Boolean =
         contrastRatio(foreground, background) >= 3.0
 
+    /** Chooses the stronger of two theme-aware foreground candidates for a filled control. */
+    fun bestForeground(background: Int, lightForeground: Int, darkForeground: Int): Int =
+        if (contrastRatio(lightForeground, background) >= contrastRatio(darkForeground, background)) {
+            lightForeground
+        } else {
+            darkForeground
+        }
+
     private fun relativeLuminance(color: Int): Double {
         fun channel(shift: Int): Double {
             val encoded = ((color ushr shift) and 0xFF) / 255.0
