@@ -34,6 +34,14 @@ jobs:
         run: gradle --no-daemon :app:assembleDebug :app:testDebugUnitTest
       - name: Test release APK verifier (no signing secrets required)
         run: python3 -m unittest discover -s tests -v
+      - name: Verify merged debug manifest security policy
+        run: |
+          MANIFEST=$(find app/build/intermediates/merged_manifest/debug -type f -name AndroidManifest.xml -print -quit)
+          if [ -z "$MANIFEST" ]; then
+            echo "Merged debug manifest was not found after the debug build." >&2
+            exit 1
+          fi
+          python3 .github/scripts/verify_merged_manifest.py --manifest "$MANIFEST"
       - name: Android Lint (advisory, non-blocking)
         id: accessibility_lint
         continue-on-error: true
