@@ -26,5 +26,21 @@ class DailyPersonalRecordTest {
 
     @Test fun emptyHistoryHasNoFabricatedRecord() {
         assertEquals("—", DailyPersonalRecordFormatter.format(null, "—"))
+        assertEquals("—", DailyPersonalRecordFormatter.format(null, "—", russian = true))
+    }
+
+    @Test fun acceptsUnixEpochZeroAsAValidDayBoundary() {
+        val epochRecord = DailyPersonalRecord(completedRounds = 1L, sessions = 1L, dayStartEpochMs = 0L)
+        assertEquals(0L, epochRecord.dayStartEpochMs)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsNegativeDayBoundary() {
+        DailyPersonalRecord(completedRounds = 1L, sessions = 1L, dayStartEpochMs = -1L)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsZeroSessionCount() {
+        DailyPersonalRecord(completedRounds = 1L, sessions = 0L, dayStartEpochMs = 1L)
     }
 }
