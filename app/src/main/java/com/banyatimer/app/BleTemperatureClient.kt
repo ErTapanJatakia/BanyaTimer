@@ -153,7 +153,11 @@ internal class BleTemperatureClient(
                     handleCharacteristicRead(client, characteristic.uuid, value, status)
                 }
             })
-            if (gatt != null) handler.postDelayed(gattTimeout, GATT_TIMEOUT_MS)
+            if (gatt != null) {
+                handler.postDelayed(gattTimeout, GATT_TIMEOUT_MS)
+            } else {
+                onStatus("Could not initiate the thermometer connection.")
+            }
         } catch (security: SecurityException) {
             onStatus("Bluetooth connect permission is required.")
             closeGatt()
