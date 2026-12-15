@@ -206,6 +206,8 @@ jobs:
         if: success() && github.event_name != 'pull_request'
         with:
           name: BanyaTimer-release-signed
-          path: app/build/outputs/apk/release/app-release.apk
+          path: |
+            app/build/outputs/apk/release/app-release.apk
+            app/build/outputs/apk/release/release-manifest.txt
           if-no-files-found: warn
           retention-days: 14
