@@ -4,6 +4,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 import sys
+import subprocess
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / ".github" / "scripts"))
 from verify_release_apk import verify_release
@@ -62,6 +63,42 @@ class ReleaseVerifierTests(unittest.TestCase):
     def test_rejects_wrong_sdk_level(self):
         with self.assertRaises(SystemExit):
             self.run_verifier(badging=self.badging.replace("targetSdkVersion:'35'", "targetSdkVersion:'34'"))
+
+
+    def test_rejects_missing_minimum_sdk_metadata(self):
+        badging = self.badging.replace("sdkVersion:'23'\\n", "")
+        with self.assertRaises(SystemExit):
+            self.run_verifier(badging=badging)
+
+    def test_rejects_missing_target_sdk_metadata(self):
+        badging = self.badging.replace("targetSdkVersion:'35'\\n", "")
+        with self.assertRaises(SystemExit):
+            self.run_verifier(badging=badging)
+
+    def test_rejects_malformed_certificate_fingerprint(self):
+        with self.assertRaises(SystemExit):
+            self.run_verifier(cert="SHA256: not-a-fingerprint")
+
+    def test_does_not_write_manifest_when_identity_validation_fails(self):
+        with self.assertRaises(SystemExit):
+            self.run_verifier(badging=self.badging.replace("com.banyatimer.app", "com.example.other"))
+        self.assertFalse(self.manifest.exists())
+
+    def test_rejects_failed_apk_signature_verification(self):
+        def check_output(command, **kwargs):
+            if command[0].endswith("aapt") and command[2] == "badging":
+                return self.badging
+            if command[0].endswith("aapt") and command[2] == "permissions":
+                return ""
+            if command[0] == "keytool":
+                return "SHA256: AA:BB"
+            if command[0].endswith("apksigner"):
+                raise subprocess.CalledProcessError(1, command, output="DOES NOT VERIFY")
+            return ""
+        with patch("verify_release_apk.subprocess.check_output", side_effect=check_output):
+            with self.assertRaises(subprocess.CalledProcessError):
+                verify_release(self.apk, self.tools, self.expected, "AA:BB", "test-commit", self.manifest)
+        self.assertFalse(self.manifest.exists())
 
 
 if __name__ == "__main__":
