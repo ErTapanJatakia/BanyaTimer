@@ -26,7 +26,7 @@ def verify(root: Path) -> list[str]:
     for safeguard in required_build_safeguards:
         if safeguard not in build:
             errors.append(f"QA diagnostics build is missing secret-handling or upload safeguard: {safeguard}")
-    if re.search(r'(?:appToken|pluginToken|sentryDsn)\\s*=\\s*["\\'][^"\\']{8,}', build):
+    if re.search(r'(?:appToken|pluginToken|sentryDsn)\s*=\s*["][^"]{8,}', build):
         errors.append("QA diagnostics credentials/DSN must not be hard-coded in Gradle source.")
     if any(token in build for token in ("CrashFreeConfiguration", "DiskUsageConfiguration", "tracer-disk-usage")):
         errors.append("QA diagnostics must not collect automatic crash-free session or disk-usage telemetry.")
