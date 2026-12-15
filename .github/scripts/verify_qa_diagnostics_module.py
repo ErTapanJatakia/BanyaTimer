@@ -21,7 +21,7 @@ def verify(root: Path) -> list[str]:
     import re
     flattened_build = build.replace("\n", " ")
     sdk_declarations = re.findall(
-        r'(?:(?P<configuration>[A-Za-z][A-Za-z0-9_]*)[ ]*[(][ ]*["]|add[(]["](?P<added_configuration>[A-Za-z][A-Za-z0-9_]*)["],[ ]*["])(?:ru[.]ok[.]tracer|io[.]sentry):',
+        r'(?:([A-Za-z][A-Za-z0-9_]*)[ ]*[(][ ]*|add[(]["]([A-Za-z][A-Za-z0-9_]*)["],[ ]*(?:platform[(])?)[\"\'](?:ru[.]ok[.]tracer|io[.]sentry):',
         flattened_build,
     )
     sdk_declarations = [configuration or added for configuration, added in sdk_declarations]
