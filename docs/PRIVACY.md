@@ -4,7 +4,7 @@
 **Version:** V1.0.0 (version code 1)  
 **Owner:** Er. Tapan Jatakia  
 **Licence:** All Rights Reserved  
-**Last reviewed:** 12 December 2026
+**Last reviewed:** 15 December 2026
 
 ## 1. Privacy approach
 
@@ -33,6 +33,7 @@ The Android manifest and runtime flows use these capabilities:
 - **Post notifications:** optional on Android 13 and newer; used for timer and reminder notifications. Users can deny or disable notifications in Android settings. Timer timing remains local.
 - **Vibrate:** used for configured alert vibration and optional tactile control feedback.
 - **Built-in ambient-temperature sensor:** queried only when Android reports a genuine ambient-temperature sensor. No permission is requested for this sensor path. Manual temperature entry remains available when the sensor is absent.
+- **Home-screen widget actions:** the widget opens the app or sends an explicit immutable PendingIntent to a private, non-exported app receiver for its start/pause control. Other applications cannot invoke that widget action receiver directly.
 - **Optional Bluetooth thermometer discovery:** when the user explicitly starts a scan, Android 12+ requests Bluetooth Scan and Connect permissions; Android 6–11 uses the platform-required nearby-device scan permission (Fine Location) only for that scan flow. The app does not request location for the built-in sensor or manual entry, does not derive location, and does not transmit scan results. BLE support reads only the Bluetooth SIG Environmental Sensing Service (0x181A) Temperature characteristic (0x2A6E); proprietary thermometer protocols may not be supported. Scanning and GATT connections stop when the app leaves the foreground.
 - **Battery optimisation and alarm capability checks:** read-only diagnostics used to explain possible background-delivery limitations; they do not change system settings or request exemption automatically. The optional local compatibility report also snapshots app version, display dimensions/density, notification-channel availability/blocking, battery-saver and current Doze state. The report is displayed on-device and is not transmitted.
 
