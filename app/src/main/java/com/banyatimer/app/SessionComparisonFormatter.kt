@@ -22,7 +22,7 @@ internal data class SessionComparisonSnapshot(
 }
 
 internal object SessionComparisonFormatter {
-    fun format(latest: SessionComparisonSnapshot, previous: SessionComparisonSnapshot, russian: Boolean): String {
+    fun format(latest: SessionComparisonSnapshot, previous: SessionComparisonSnapshot, russian: Boolean): String = formatInternal(latest, previous, russian, selected = false)\n\n    fun formatSelected(first: SessionComparisonSnapshot, second: SessionComparisonSnapshot, russian: Boolean): String = formatInternal(first, second, russian, selected = true)\n\n    private fun formatInternal(latest: SessionComparisonSnapshot, previous: SessionComparisonSnapshot, russian: Boolean, selected: Boolean): String {
         val locale = if (russian) Locale.forLanguageTag("ru") else Locale.ENGLISH
         val dateFormat = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, locale)
         fun delta(value: Int): String = if (value > 0) "+$value" else value.toString()
