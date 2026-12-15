@@ -44,8 +44,16 @@ def verify(root: Path) -> list[str]:
         "isDisabled = tracerAppToken.isBlank()",
     )) for body in qa_blocks):
         errors.append("Tracer credentials and disabled-by-default handling must be scoped to the qa plugin configuration.")
-    if re.search(r'create\("defaultConfig"\)', build):
-        errors.append("Tracer credentials must not be configured in the diagnostics defaultConfig plugin scope.")
+    default_tracer = re.search(r'tracer\s*\{\s*create\("defaultConfig"\)\s*\{(?P<body>.*?)\}', build, re.S)
+    if not default_tracer:
+        errors.append("Tracer plugin must define a credential-free defaultConfig for non-QA variants.")
+    else:
+        default_tracer_body = default_tracer.group("body")
+        for safeguard in ('appToken = ""', 'pluginToken = ""', "isDisabled = true"):
+            if safeguard not in default_tracer_body:
+                errors.append(f"Tracer defaultConfig must remain credential-free and disabled: {safeguard}")
+        if "tracerAppToken" in default_tracer_body or "tracerPluginToken" in default_tracer_body:
+            errors.append("Tracer environment credentials must never be inherited by the defaultConfig plugin scope.")
     if 'providers.gradleProperty("sentryDsn")' in build:
         errors.append("QA Sentry DSN must be supplied only through the Actions environment secret.")
     if "setDebugUpload(" in build:
