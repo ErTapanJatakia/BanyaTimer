@@ -19,7 +19,7 @@ Tracer credentials and the Sentry DSN are injected only into the QA build step f
 
 ## Build-variant credential scope
 
-The Sentry DSN BuildConfig field and Tracer plugin credentials are attached only to the explicit `qa` build type/plugin configuration. They are not declared in the diagnostics module's shared `defaultConfig` scope. The Tracer plugin is disabled when its app token is absent. This reduces accidental inheritance of telemetry configuration by the diagnostics module's ordinary debug/release variants; it does not make credentials safe to distribute in a QA APK. The QA APK remains private, is not uploaded as a GitHub Actions artifact, and must never be attached to a public release.
+The Sentry DSN BuildConfig field and Tracer plugin credentials are attached only to the explicit `qa` build type/plugin configuration. The Tracer plugin's required shared `defaultConfig` is explicitly assigned empty app/plugin tokens and `isDisabled = true`; real environment credentials are assigned only to its `qa` configuration. The DSN is not declared in Android `defaultConfig`. The Tracer plugin is disabled when its QA app token is absent. This reduces accidental inheritance of telemetry configuration by the diagnostics module's ordinary debug/release variants; it does not make credentials safe to distribute in a QA APK. The QA APK remains private, is not uploaded as a GitHub Actions artifact, and must never be attached to a public release.
 
 The CI policy verifier has regression coverage for default-scope leakage, missing QA-scoped credential wiring, and the existing public-artifact prohibition.
 
