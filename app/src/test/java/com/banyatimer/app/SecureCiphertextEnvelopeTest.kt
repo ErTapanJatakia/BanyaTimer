@@ -2,7 +2,6 @@ package com.banyatimer.app
 
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Test
 import javax.crypto.AEADBadTagException
 import javax.crypto.Cipher
