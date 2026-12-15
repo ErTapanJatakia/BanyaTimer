@@ -41,6 +41,12 @@ class StorageUsagePolicyTest {
         assertEquals("1.50 MB", StorageUsagePolicy.formatBytes(1536L * 1024L))
     }
 
+    @Test fun formatsLargeStorageFootprintsAsGigabytesAndTerabytes() {
+        assertEquals("1.00 GB", StorageUsagePolicy.formatBytes(1024L * 1024L * 1024L))
+        assertEquals("1.50 GB", StorageUsagePolicy.formatBytes(1536L * 1024L * 1024L))
+        assertEquals("1.00 TB", StorageUsagePolicy.formatBytes(1024L * 1024L * 1024L * 1024L))
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun rejectsNegativeFormattingInput() {
         StorageUsagePolicy.formatBytes(-1L)
