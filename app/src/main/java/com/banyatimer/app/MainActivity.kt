@@ -256,7 +256,7 @@ internal class SessionStore(context: android.content.Context) : SQLiteOpenHelper
         val planned = scalar("SELECT COALESCE(SUM((heat_minutes + rest_minutes) * completed_rounds),0) FROM sessions")
         val weeklyMinutes = scalar("SELECT COALESCE(SUM((heat_minutes + rest_minutes) * completed_rounds),0) FROM sessions WHERE started_at >= ?", arrayOf(week.toString()))
         val monthlyMinutes = scalar("SELECT COALESCE(SUM((heat_minutes + rest_minutes) * completed_rounds),0) FROM sessions WHERE started_at >= ?", arrayOf(month.toString()))
-        val locale = if (russian) Locale.forLanguageTag("ru") else Locale.getDefault()
+        val locale = if (russian) Locale.forLanguageTag("ru") else Locale.ENGLISH
         val calendarWeekStart = java.util.Calendar.getInstance(locale).apply {
             set(java.util.Calendar.DAY_OF_WEEK, firstDayOfWeek)
             set(java.util.Calendar.HOUR_OF_DAY, 0)
