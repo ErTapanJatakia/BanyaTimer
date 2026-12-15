@@ -16,6 +16,11 @@ class StorageUsagePolicyTest {
         assertEquals(Long.MAX_VALUE, StorageUsagePolicy.totalAppDataBytes(Long.MAX_VALUE, 0L, 0L, 1L, 0L, 0L))
     }
 
+    @Test(expected = IllegalArgumentException::class)
+    fun appFootprintRejectsNegativePreferenceOrFileComponents() {
+        StorageUsagePolicy.totalAppDataBytes(0L, 0L, 0L, -1L, 0L, 0L)
+    }
+
     @Test fun emptyFilesHaveZeroFootprint() {
         assertEquals(0L, StorageUsagePolicy.totalBytes(0L, 0L, 0L))
         assertEquals("0 B", StorageUsagePolicy.formatBytes(0L))
