@@ -19,7 +19,7 @@
 
 ## Comprehensive register
 
-**Current verified engineering progress (register average):** 98.7% across 86 tracked items. **Main-branch feature integration: 86/86 (100%)** on `71695c1`; PR #105 integrated BT-030, BT-031, BT-032, BT-034 and BT-038 while preserving the newer main-branch work. Consolidated main workflow #49503261698 passed build/tests, advisory Android Lint, signed APK build, release metadata verification and artifact upload. The remaining per-feature percentages below reflect outstanding physical accessory/Keystore checks and owner/store-readiness tasks, not missing main-branch integration. PRs #93, #99, #100, #102 and #104 were closed as superseded; BT-087 diagnostics in PR #95 remains a separate, unregistered workstream.
+**Current verified engineering progress (register average):** 98.8% across 86 tracked items. **Main-branch feature integration: 86/86 (100%)** on `71695c1`; PR #105 integrated BT-030, BT-031, BT-032, BT-034 and BT-038 while preserving the newer main-branch work. Consolidated main workflow #49503261698 passed build/tests, advisory Android Lint, signed APK build, release metadata verification and artifact upload. The remaining per-feature percentages below reflect outstanding physical accessory/Keystore checks and owner/store-readiness tasks, not missing main-branch integration. PRs #93, #99, #100, #102 and #104 were closed as superseded; BT-087 diagnostics in PR #95 remains a separate, unregistered workstream.
 
 | ID | Proposed Feature | What it will do? | Priority | Implementation Status |
 |---|---|---|---|---|
@@ -119,7 +119,7 @@
 6. Do not require location permission for the built-in ambient sensor path. Request only permissions required for a user-selected external accessory.
 7. Warn users not to leave phones/tablets in hot banya environments to obtain readings; a purpose-built external thermometer is the preferred instrument for sustained monitoring.
 
-**Feature completion average:** 98.7% across 86 registered features (arithmetic mean of the recorded feature percentages). Main-branch feature integration is separately **86/86 (100%)**; do not conflate this with physical-device acceptance, accessory compatibility, owner review or RuStore publication.
+**Feature completion average:** 98.8% across 86 registered features (arithmetic mean of the recorded feature percentages). Main-branch feature integration is separately **86/86 (100%)**; do not conflate this with physical-device acceptance, accessory compatibility, owner review or RuStore publication.
 
 ## Governance and reporting rules
 - This register is the single source of truth for proposed feature IDs BT-001–BT-086. Preserve IDs and update this table rather than creating duplicate IDs.
