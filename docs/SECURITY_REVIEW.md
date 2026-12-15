@@ -121,3 +121,41 @@ A follow-up test-only hardening batch adds regression checks to `tests/test_mani
 - Uniqueness of component class names.
 
 These checks are intended to prevent accidental exposure or a future diagnostics integration from silently expanding the production permission surface. They do not replace APK-level verification, runtime security testing or a review of merged manifests from product flavours. This batch does not add permissions, network access, SDKs or runtime collection.
+
+
+## Security review addendum — 15 December 2026 (QA isolation reconciliation)
+
+This addendum supersedes the older diagnostics-integration status above where it describes PR #95 as an open proposal or diagnostics as a production integration. The current implementation is a separate QA-only Android application module; the production `:app` remains isolated.
+
+### Merged QA-only controls
+
+- **PR #118:** Created the standalone `:diagnostics` application module, separate QA application ID/data namespace, QA-only dependencies/initializer/launcher and QA-only INTERNET permission. The production app does not depend on the diagnostics module.
+- **PR #120:** Disabled Sentry default PII, screenshots, view hierarchy, automatic breadcrumbs, ANR, NDK/native reporting and automatic session tracking; added source guards against access to app/device records.
+- **PR #121:** Removed crash-free-session metrics and disk-usage collection; retained only controlled QA crash/ANR/native reporting.
+- **PR #122:** Prohibited public workflow artifact publication of the QA diagnostics APK.
+- **PR #123:** Changed workflow cancellation policy to avoid cancelling main-branch builds merely because a later commit arrives.
+- **PR #124–#125:** Scoped Sentry DSN and Tracer credentials to QA configuration and trusted main-branch builds; PR builds compile without secrets.
+- **PR #126:** Requires explicit per-event confirmation before sending synthetic non-fatal markers; cancel sends nothing. QA manifest backup and cleartext protections are enforced.
+- **PR #127–#128:** Added a fail-closed static source-tree scanner covering every Kotlin and Java file under `diagnostics/src/qa`, with regression tests for prohibited APIs, helper files and missing/empty source sets.
+
+PR #128 was squash-merged to main as `e0034b50e3bd8095badf7f336a4c6c89a9a6682a`. Its PR validation workflow #49578505670 passed. The post-merge main workflow #49579385318 was queued/in progress when this addendum was prepared; do not call its release build successful until the workflow reports success.
+
+### Production boundary
+
+The QA harness is not linked as a project dependency of production `:app`. Its INTERNET permission, telemetry SDKs, launcher and diagnostics initialization remain isolated in the separate QA application. Production must retain the offline/no-INTERNET/no-telemetry baseline, package `com.banyatimer.app`, version `1.0.0` / code `1`, release signing identity and All Rights Reserved licence. The QA APK is not published as a workflow artifact and must not be submitted to RuStore.
+
+### Remaining security validation — still open
+
+1. Inspect actual Tracer/Sentry payloads and vendor-side metadata, IP handling, retention, deletion and access controls.
+2. Verify synthetic QA event delivery and fatal-handler coexistence in a controlled, owner-controlled runtime test.
+3. Confirm that previously exposed Tracer credentials have been rotated; never share token values in chat, source, logs or artifacts.
+4. Verify no credentials or generated telemetry configuration leak into logs or artifacts.
+5. Update bilingual privacy disclosure before any diagnostics-enabled distribution decision.
+
+Static source scanning and successful compilation are defence-in-depth controls, not complete taint analysis and not proof of SDK payload privacy. Do not claim runtime delivery, payload minimisation, vendor retention review or credential rotation as complete without evidence.
+
+### Release build evidence boundary
+
+Main workflow #49578045772 succeeded and generated signed artifacts for pre-PR-#128 commit `be8a594a493d6aa1a4117346cc1d015f21204ac0`. The post-PR-#128 main workflow is #49579385318 for commit `e0034b50e3bd8095badf7f336a4c6c89a9a6682a`; its final signed artifact must be inspected before it is named as the current release candidate.
+
+The owner has reported physical-device and accessibility acceptance as passed. This review records that as owner-reported evidence, not as an independent penetration test or fresh device assessment. No RuStore submission or publication is implied.
