@@ -69,13 +69,13 @@ tracer {
 }
 
 dependencies {
-    implementation(platform("io.sentry:sentry-bom:8.59.0"))
-    implementation("io.sentry:sentry-android")
-    implementation(platform("ru.ok.tracer:tracer-platform:1.6.0"))
-    implementation("ru.ok.tracer:tracer-crash-report")
-    implementation("ru.ok.tracer:tracer-crash-report-native")
-    implementation("ru.ok.tracer:tracer-heap-dumps")
-    implementation("ru.ok.tracer:tracer-disk-usage")
-    implementation("ru.ok.tracer:tracer-profiler-sampling")
-    implementation("ru.ok.tracer:tracer-profiler-systrace")
+    qaImplementation(platform("io.sentry:sentry-bom:8.59.0"))
+    qaImplementation("io.sentry:sentry-android")
+    qaImplementation(platform("ru.ok.tracer:tracer-platform:1.6.0"))
+    qaImplementation("ru.ok.tracer:tracer-crash-report")
+    qaImplementation("ru.ok.tracer:tracer-crash-report-native")
+    qaImplementation("ru.ok.tracer:tracer-heap-dumps")
+    qaImplementation("ru.ok.tracer:tracer-disk-usage")
+    qaImplementation("ru.ok.tracer:tracer-profiler-sampling")
+    qaImplementation("ru.ok.tracer:tracer-profiler-systrace")
 }
