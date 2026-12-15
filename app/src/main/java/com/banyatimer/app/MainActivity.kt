@@ -216,6 +216,22 @@ internal class SessionStore(context: android.content.Context) : SQLiteOpenHelper
         ).use { c -> while (c.moveToNext()) rows += "${c.getString(0)} · ${c.getInt(1)} sessions" }
         return rows
     }
+    /** Aggregates a selected local-calendar month without changing the underlying session records. */
+    fun calendarMonthSummary(startEpochMs: Long, endEpochMs: Long): CalendarMonthSummary {
+        require(startEpochMs > 0L && endEpochMs > startEpochMs)
+        val totals = readableDatabase.rawQuery(
+            "SELECT COUNT(*), COALESCE(SUM(completed_rounds),0), COALESCE(SUM((heat_minutes + rest_minutes) * completed_rounds),0), COUNT(DISTINCT strftime('%Y-%m-%d', started_at / 1000, 'unixepoch', 'localtime')) FROM sessions WHERE started_at >= ? AND started_at < ?",
+            arrayOf(startEpochMs.toString(), endEpochMs.toString())
+        ).use { c ->
+            if (c.moveToFirst()) longArrayOf(c.getLong(0), c.getLong(1), c.getLong(2), c.getLong(3))
+            else longArrayOf(0L, 0L, 0L, 0L)
+        }
+        val busiestDaySessions = readableDatabase.rawQuery(
+            "SELECT COUNT(*) FROM sessions WHERE started_at >= ? AND started_at < ? GROUP BY strftime('%Y-%m-%d', started_at / 1000, 'unixepoch', 'localtime') ORDER BY COUNT(*) DESC LIMIT 1",
+            arrayOf(startEpochMs.toString(), endEpochMs.toString())
+        ).use { c -> if (c.moveToFirst()) c.getLong(0) else 0L }
+        return CalendarMonthSummary(totals[0], totals[1], totals[2], totals[3], busiestDaySessions)
+    }
     fun analytics(russian: Boolean = false): String {
         val db = readableDatabase
         fun scalar(sql: String, args: Array<String>? = null): Long =
@@ -1456,6 +1472,30 @@ class MainActivity : Activity() {
         content.addView(sectionTitle(tr("Recent sessions & calendar", "Последние сеансы и календарь")))
         val calendarLabel = TextView(this).apply { textSize = 13f; setTextColor(secondaryTextColor); text = store.calendarDays().joinToString("\n").ifBlank { tr("No calendar entries yet.", "Записей календаря пока нет.") } }
         content.addView(calendarLabel)
+        val monthSummaryLabel = TextView(this).apply {
+            textSize = 13f
+            setTextColor(secondaryTextColor)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+            if (Build.VERSION.SDK_INT >= 19) accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+        }
+        fun updateCalendarMonthSummary(year: Int, month: Int) {
+            val start = java.util.Calendar.getInstance().apply {
+                set(java.util.Calendar.YEAR, year)
+                set(java.util.Calendar.MONTH, month)
+                set(java.util.Calendar.DAY_OF_MONTH, 1)
+                set(java.util.Calendar.HOUR_OF_DAY, 0)
+                set(java.util.Calendar.MINUTE, 0)
+                set(java.util.Calendar.SECOND, 0)
+                set(java.util.Calendar.MILLISECOND, 0)
+            }
+            val end = (start.clone() as java.util.Calendar).apply { add(java.util.Calendar.MONTH, 1) }
+            val locale = if (ru) Locale.forLanguageTag("ru") else Locale.ENGLISH
+            val monthTitle = java.text.SimpleDateFormat("LLLL yyyy", locale).format(start.time)
+            monthSummaryLabel.text = monthTitle + "\n" + CalendarMonthSummaryFormatter.format(
+                store.calendarMonthSummary(start.timeInMillis, end.timeInMillis), ru
+            )
+        }
+        content.addView(monthSummaryLabel)
         val selectedDayLabel = TextView(this).apply {
             textSize = 13f
             setTextColor(secondaryTextColor)
@@ -1465,7 +1505,10 @@ class MainActivity : Activity() {
         }
         val monthCalendar = android.widget.CalendarView(this)
         monthCalendar.contentDescription = tr("Session calendar", "Календарь сеансов")
+        val today = java.util.Calendar.getInstance()
+        updateCalendarMonthSummary(today.get(java.util.Calendar.YEAR), today.get(java.util.Calendar.MONTH))
         monthCalendar.setOnDateChangeListener { _, year, month, day ->
+            updateCalendarMonthSummary(year, month)
             val start = java.util.Calendar.getInstance().apply { set(year, month, day, 0, 0, 0); set(java.util.Calendar.MILLISECOND, 0) }
             val end = (start.clone() as java.util.Calendar).apply { add(java.util.Calendar.DAY_OF_MONTH, 1) }
             val entries = store.sessionsForDay(start.timeInMillis, end.timeInMillis)
