@@ -1,7 +1,9 @@
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / ".github" / "scripts"))
 from verify_diagnostics_isolation import verify
 
 
@@ -12,8 +14,8 @@ class DiagnosticsIsolationTests(unittest.TestCase):
         (self.root / "app/src/main").mkdir(parents=True)
         (self.root / "app/src/qa").mkdir(parents=True)
         (self.root / "app/build.gradle.kts").write_text(
-            'plugins { id("com.android.application") }\\n'
-            'dependencies { testImplementation("junit:junit:4.13.2") }\\n',
+            'plugins { id("com.android.application") }\n'
+            'dependencies { testImplementation("junit:junit:4.13.2") }\n',
             encoding="utf-8",
         )
         (self.root / "app/src/main/AndroidManifest.xml").write_text(
