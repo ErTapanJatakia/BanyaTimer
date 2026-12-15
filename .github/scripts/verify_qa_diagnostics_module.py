@@ -19,6 +19,27 @@ def verify(root: Path) -> list[str]:
         workflow = workflow_path.read_text(encoding="utf-8")
         if "BanyaTimer-qa-diagnostics" in workflow or "diagnostics/build/outputs/apk/qa" in workflow:
             errors.append("Public CI must not upload the standalone QA diagnostics APK as an artifact.")
+        pr_build = re.search(
+            r'- name: Build standalone QA diagnostics application \(pull request, no secrets\)(?P<body>.*?)(?=\n      - name:|\Z)',
+            workflow, re.S,
+        )
+        if not pr_build or "if: github.event_name == 'pull_request'" not in pr_build.group("body"):
+            errors.append("Pull requests must build QA diagnostics in a dedicated uncredentialed step.")
+        elif re.search(r'TRACER_(?:APP_TOKEN|PLUGIN_TOKEN|SENTRY_DSN)\s*:', pr_build.group("body")):
+            errors.append("Pull-request QA diagnostics builds must never receive telemetry secrets.")
+        trusted_build = re.search(
+            r'- name: Build standalone QA diagnostics application \(trusted event, secrets\)(?P<body>.*?)(?=\n      - name:|\Z)',
+            workflow, re.S,
+        )
+        if not trusted_build:
+            errors.append("Trusted QA diagnostics builds must use a separate secret-bearing step.")
+        else:
+            trusted_body = trusted_build.group("body")
+            if "if: github.event_name != 'pull_request'" not in trusted_body:
+                errors.append("Telemetry secrets may be injected only for non-pull-request events.")
+            for secret in ("TRACER_APP_TOKEN", "TRACER_PLUGIN_TOKEN", "TRACER_SENTRY_DSN"):
+                if f"{secret}: ${{{{ secrets.{secret} }}}}" not in trusted_body:
+                    errors.append(f"Trusted QA diagnostics build must inject {secret} from Actions secrets.")
     required_build_safeguards = (
         'providers.environmentVariable("TRACER_SENTRY_DSN")',
         'providers.environmentVariable("TRACER_APP_TOKEN")',
@@ -30,6 +51,30 @@ def verify(root: Path) -> list[str]:
     for safeguard in required_build_safeguards:
         if safeguard not in build:
             errors.append(f"QA diagnostics build is missing secret-handling or upload safeguard: {safeguard}")
+    default_config = re.search(r"defaultConfig\s*\{(?P<body>.*?)\}", build, re.S)
+    if default_config and any(token in default_config.group("body") for token in (
+        "TRACER_SENTRY_DSN", "appToken", "pluginToken",
+    )):
+        errors.append("QA telemetry DSN and Tracer credentials must not be configured in defaultConfig.")
+    qa_blocks = re.findall(r'create\("qa"\)\s*\{(?P<body>.*?)\}', build, re.S)
+    if not any('buildConfigField("String", "TRACER_SENTRY_DSN"' in body for body in qa_blocks):
+        errors.append("Sentry DSN BuildConfig field must be scoped to the qa build type.")
+    if not any(all(token in body for token in (
+        "appToken = tracerAppToken",
+        "pluginToken = tracerPluginToken",
+        "isDisabled = tracerAppToken.isBlank()",
+    )) for body in qa_blocks):
+        errors.append("Tracer credentials and disabled-by-default handling must be scoped to the qa plugin configuration.")
+    default_tracer = re.search(r'create\("defaultConfig"\)\s*\{(?P<body>.*?)\}', build, re.S)
+    if not default_tracer:
+        errors.append("Tracer plugin must define a credential-free defaultConfig for non-QA variants.")
+    else:
+        default_tracer_body = default_tracer.group("body")
+        for safeguard in ('appToken = ""', 'pluginToken = ""', "isDisabled = true"):
+            if safeguard not in default_tracer_body:
+                errors.append(f"Tracer defaultConfig must remain credential-free and disabled: {safeguard}")
+        if "tracerAppToken" in default_tracer_body or "tracerPluginToken" in default_tracer_body:
+            errors.append("Tracer environment credentials must never be inherited by the defaultConfig plugin scope.")
     if 'providers.gradleProperty("sentryDsn")' in build:
         errors.append("QA Sentry DSN must be supplied only through the Actions environment secret.")
     if "setDebugUpload(" in build:

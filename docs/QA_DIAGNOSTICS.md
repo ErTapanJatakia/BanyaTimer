@@ -15,7 +15,13 @@
 
 GitHub Actions builds `:diagnostics:assembleQa` independently for compile/package validation, but deliberately does **not** upload the QA APK as a workflow artifact. This repository is public, and a QA APK built with telemetry configuration should not be exposed through a publicly accessible artifact. The QA APK is a test utility, not a RuStore release. Do not weaken this restriction merely to make the binary convenient to download.
 
-Tracer credentials and the Sentry DSN are injected only into the QA build step from GitHub Actions secrets. The QA APK is not uploaded, and no QA binary or generated build output containing telemetry configuration should be published as a workflow artifact or release asset. Never put credentials in source control, chat, build logs, issue comments or artifacts. Rotate previously exposed Tracer credentials if this has not already been completed.
+Tracer credentials and the Sentry DSN are injected only into the trusted-event QA build step from GitHub Actions secrets. Pull-request builds compile the QA harness in a separate uncredentialed step, so repository changes proposed in a pull request do not receive telemetry secrets. The QA APK is not uploaded, and no QA binary or generated build output containing telemetry configuration should be published as a workflow artifact or release asset. Never put credentials in source control, chat, build logs, issue comments or artifacts. Rotate previously exposed Tracer credentials if this has not already been completed.
+
+## Build-variant credential scope
+
+The Sentry DSN BuildConfig field and Tracer plugin credentials are attached only to the explicit `qa` build type/plugin configuration. The Tracer plugin's required shared `defaultConfig` is explicitly assigned empty app/plugin tokens and `isDisabled = true`; real environment credentials are assigned only to its `qa` configuration. The DSN is not declared in Android `defaultConfig`. The Tracer plugin is disabled when its QA app token is absent. This reduces accidental inheritance of telemetry configuration by the diagnostics module's ordinary debug/release variants; it does not make credentials safe to distribute in a QA APK. The QA APK remains private, is not uploaded as a GitHub Actions artifact, and must never be attached to a public release.
+
+The CI policy verifier has regression coverage for default-scope leakage, missing QA-scoped credential wiring, and the existing public-artifact prohibition.
 
 ## Collection minimisation
 

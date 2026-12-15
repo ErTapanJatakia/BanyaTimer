@@ -21,7 +21,6 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "1.0.0"
-        buildConfigField("String", "TRACER_SENTRY_DSN", "\"$escapedSentryDsn\"")
     }
 
     signingConfigs {
@@ -40,6 +39,8 @@ android {
             versionNameSuffix = "-qa"
             isDebuggable = false
             signingConfig = signingConfigs.getByName("debug")
+            // Telemetry configuration is scoped to the isolated QA build type only.
+            buildConfigField("String", "TRACER_SENTRY_DSN", "\"$escapedSentryDsn\"")
         }
     }
 
@@ -51,15 +52,20 @@ android {
 }
 
 tracer {
+    // The plugin requires a default configuration for non-QA variants.
+    // Keep it explicitly credential-free and disabled.
     create("defaultConfig") {
-        appToken = tracerAppToken
-        pluginToken = tracerPluginToken
-        isDisabled = tracerAppToken.isBlank()
+        appToken = ""
+        pluginToken = ""
+        isDisabled = true
         uploadMapping = false
         uploadNativeSymbols = false
         dontFailOnUploadFailure = true
     }
     create("qa") {
+        appToken = tracerAppToken
+        pluginToken = tracerPluginToken
+        isDisabled = tracerAppToken.isBlank()
         uploadMapping = false
         uploadNativeSymbols = false
         dontFailOnUploadFailure = true
