@@ -42,7 +42,7 @@ The current source manifest declares:
 
 The reviewed source manifest does **not** declare `android.permission.INTERNET`. Consequently, ordinary application network access is not granted through that permission. Static URL strings and IPs shown by a sandbox must not be described as confirmed application network traffic without supporting runtime evidence.
 
-The boot receiver is non-exported? No: it is declared exported to receive the system boot broadcast, and protected with `android.permission.RECEIVE_BOOT_COMPLETED`. Its implementation accepts only `ACTION_BOOT_COMPLETED`, loads local timer state, and re-arms an alarm only for an active session.
+The boot receiver is declared exported so Android can deliver the system boot broadcast, and protected with `android.permission.RECEIVE_BOOT_COMPLETED`. Its implementation accepts only `ACTION_BOOT_COMPLETED`, loads local timer state, and re-arms an alarm only for an active session.
 
 ## Recommended handling
 
