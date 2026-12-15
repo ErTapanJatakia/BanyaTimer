@@ -9,7 +9,7 @@
 
 The current app has meaningful local-data protections: Android Keystore-backed AES-256-GCM encryption is used for active timer state, saved profiles, custom multi-phase sequences and user-entered observation values. The manifest disables Android app backup, and the app has no declared Internet permission or remote account dependency.
 
-BT-066 is not considered fully closed. The current source review identified hardening and validation work below. In particular, the SQLite database is not encrypted as a whole, several metadata classes remain unencrypted in app-private storage, and the cryptographic storage wrapper has no dedicated automated test suite in the current JVM test tree. These are documented limitations, not evidence of an exploitable compromise.
+BT-066 is improved but not considered fully closed. The PR branch adds versioned AES-GCM AAD for new ciphertext, preserves legacy v1 decryption, prevents replacement-key generation during decryption, and adds JVM regression coverage for envelope framing, authentication, tampering, payload handling and key-availability policy. The SQLite database is not encrypted as a whole, observation AAD is not yet bound to individual row identity, and Android Keystore runtime behaviour still needs device/instrumentation validation. These are documented limitations, not evidence of an exploitable compromise.
 
 ## Verified controls
 
