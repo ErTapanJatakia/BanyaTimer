@@ -7,6 +7,15 @@ import re
 import subprocess
 from pathlib import Path
 
+PROHIBITED_RELEASE_PERMISSIONS = {
+    "android.permission.INTERNET",
+    "android.permission.ACCESS_NETWORK_STATE",
+    "android.permission.CHANGE_NETWORK_STATE",
+    "android.permission.ACCESS_WIFI_STATE",
+    "android.permission.CHANGE_WIFI_STATE",
+    "android.permission.NEARBY_WIFI_DEVICES",
+}
+
 
 def verify_release(apk: Path, build_tools: Path, expected: dict[str, str],
                    expected_cert: str, commit: str, manifest: Path) -> str:
@@ -35,8 +44,13 @@ def verify_release(apk: Path, build_tools: Path, expected: dict[str, str],
         raise SystemExit("Release APK is marked debuggable; refusing release verification.")
 
     permissions = subprocess.check_output([str(aapt), "dump", "permissions", str(apk)], text=True)
-    if "android.permission.INTERNET" in permissions:
-        raise SystemExit("Unexpected INTERNET permission found in the release APK.")
+    declared_permissions = set(re.findall(r"name='([^']+)'", permissions))
+    prohibited_permissions = declared_permissions & PROHIBITED_RELEASE_PERMISSIONS
+    if prohibited_permissions:
+        raise SystemExit(
+            "Unexpected network/diagnostic permissions found in the release APK: "
+            + ", ".join(sorted(prohibited_permissions))
+        )
 
     cert_output = subprocess.check_output(["keytool", "-printcert", "-jarfile", str(apk)], text=True)
     cert_match = re.search(r"SHA256:\s*([0-9A-Fa-f:]+)", cert_output)
@@ -52,7 +66,7 @@ def verify_release(apk: Path, build_tools: Path, expected: dict[str, str],
         "BanyaTimer release artifact verification", f"Commit: {commit}",
         f"Package: {actual_package}", f"Version: {actual_name}", f"Version code: {actual_code}",
         f"Minimum SDK: {min_sdk.group(1)}", f"Target SDK: {target_sdk.group(1)}",
-        "Debuggable: false", "INTERNET permission: absent",
+        "Debuggable: false", "Prohibited network/diagnostic permissions: absent",
         f"Signing certificate SHA-256: {cert_match.group(1).upper()}",
         f"APK SHA-256: {digest}", f"APK size bytes: {apk.stat().st_size}",
         "Signature verification: passed", "Signature verifier output:", signature_output, ""
