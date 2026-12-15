@@ -15,8 +15,12 @@ class ExportTextEscaperTest {
         assertEquals("\"\\u0000\\u0001\\u001fok\"", ExportTextEscaper.jsonString("\u0000\u0001\u001fok"))
     }
 
-    @Test fun jsonPreservesUnicodeAndEmoji() {
+    @Test fun jsonPreservesUnicodeAndValidEmojiSurrogatePairs() {
         assertEquals("\"Баня 🔥 café\"", ExportTextEscaper.jsonString("Баня 🔥 café"))
+    }
+
+    @Test fun jsonEscapesUnpairedSurrogatesInsteadOfEmittingInvalidUnicode() {
+        assertEquals("\"\\ud800ok\\udfff\"", ExportTextEscaper.jsonString("\ud800ok\udfff"))
     }
 
     @Test fun csvQuotesCommasAndDoublesEmbeddedQuotes() {
@@ -24,8 +28,14 @@ class ExportTextEscaperTest {
         assertEquals("\"say \"\"hello\"\"\"", ExportTextEscaper.csvCell("say \"hello\""))
     }
 
-    @Test fun csvNeutralisesFormulaPrefixesAfterWhitespace() {
-        listOf("=1+1", "+SUM(A1:A2)", "-1+2", "@SUM(A1)", "  =1+1", "\t=1+1").forEach { value ->
+    @Test fun csvNeutralisesFormulaPrefixesAfterWhitespaceAndControls() {
+        listOf("=1+1", "+SUM(A1:A2)", "-1+2", "@SUM(A1)", "  =1+1", "\t=1+1", "\n=1+1").forEach { value ->
+            assertEquals("\"'$value\"", ExportTextEscaper.csvCell(value))
+        }
+    }
+
+    @Test fun csvNeutralisesFormulaPrefixesAfterInvisibleUnicodeMarks() {
+        listOf("\uFEFF=1+1", "\u200B=1+1", "\u2060+SUM(A1)", "\u200F@SUM(A1)").forEach { value ->
             assertEquals("\"'$value\"", ExportTextEscaper.csvCell(value))
         }
     }

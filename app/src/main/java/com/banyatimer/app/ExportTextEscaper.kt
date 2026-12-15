@@ -6,32 +6,53 @@ internal object ExportTextEscaper {
 
     fun jsonString(value: String): String = buildString(value.length + 2) {
         append('"')
-        value.forEach { character ->
-            when (character) {
-                '"' -> append("\\\"")
-                '\\' -> append("\\\\")
-                '\b' -> append("\\b")
-                '\u000C' -> append("\\f")
-                '\n' -> append("\\n")
-                '\r' -> append("\\r")
-                '\t' -> append("\\t")
-                else -> if (character.code < 0x20) {
-                    append("\\u00")
-                    append(HEX[(character.code shr 4) and 0x0f])
-                    append(HEX[character.code and 0x0f])
-                } else append(character)
+        var index = 0
+        while (index < value.length) {
+            val character = value[index]
+            when {
+                character == '"' -> append("\\\"")
+                character == '\\' -> append("\\\\")
+                character == '\b' -> append("\\b")
+                character == '\u000C' -> append("\\f")
+                character == '\n' -> append("\\n")
+                character == '\r' -> append("\\r")
+                character == '\t' -> append("\\t")
+                character.code < 0x20 -> appendUnicodeEscape(this, character)
+                character.isHighSurrogate() -> {
+                    if (index + 1 < value.length && value[index + 1].isLowSurrogate()) {
+                        append(character)
+                        append(value[index + 1])
+                        index++
+                    } else {
+                        appendUnicodeEscape(this, character)
+                    }
+                }
+                character.isLowSurrogate() -> appendUnicodeEscape(this, character)
+                else -> append(character)
             }
+            index++
         }
         append('"')
     }
 
+    private fun appendUnicodeEscape(builder: StringBuilder, character: Char) {
+        builder.append("\\u")
+        builder.append(HEX[(character.code shr 12) and 0x0f])
+        builder.append(HEX[(character.code shr 8) and 0x0f])
+        builder.append(HEX[(character.code shr 4) and 0x0f])
+        builder.append(HEX[character.code and 0x0f])
+    }
+
+    private fun Char.isSpreadsheetIgnorablePrefix(): Boolean =
+        isWhitespace() || isISOControl() || this == '\uFEFF' || this == '\u200B' ||
+            this == '\u2060' || this == '\u200E' || this == '\u200F'
+
     /**
-     * Quotes an RFC-4180 CSV cell and neutralises spreadsheet formula prefixes.
-     * A leading apostrophe is added only when the first meaningful character can
-     * make spreadsheet software evaluate the cell as a formula.
+     * Quotes an RFC-4180 CSV cell and neutralises formula prefixes even when
+     * spreadsheet software skips leading whitespace or invisible format marks.
      */
     fun csvCell(value: String): String {
-        val firstMeaningful = value.indexOfFirst { !it.isWhitespace() }
+        val firstMeaningful = value.indexOfFirst { !it.isSpreadsheetIgnorablePrefix() }
         val startsWithControl = value.firstOrNull()?.let { it == '\t' || it == '\r' || it == '\n' } == true
         val formulaPrefix = firstMeaningful >= 0 && value[firstMeaningful] in listOf('=', '+', '-', '@')
         val safe = if (startsWithControl || formulaPrefix) "'$value" else value
