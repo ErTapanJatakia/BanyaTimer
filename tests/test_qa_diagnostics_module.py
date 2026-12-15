@@ -62,7 +62,7 @@ jobs:
   self.assertTrue(any("must not collect automatic crash-free session or disk-usage" in e for e in verify(self.root)))
  def test_rejects_telemetry_configuration_in_default_config(self):
   p=self.root/"diagnostics/build.gradle.kts"
-  p.write_text(p.read_text().replace('defaultConfig { applicationId = "com.banyatimer.diagnostics" }','defaultConfig { applicationId = "com.banyatimer.diagnostics"; buildConfigField("String", "TRACER_SENTRY_DSN", "\\\"$escapedSentryDsn\\\"") }'),encoding="utf-8")
+  p.write_text(p.read_text().replace('applicationId = "com.banyatimer.diagnostics"', 'applicationId = "com.banyatimer.diagnostics"; buildConfigField("String", "TRACER_SENTRY_DSN", "\\\"$escapedSentryDsn\\\"")'),encoding="utf-8")
   self.assertTrue(any("must not be configured in defaultConfig" in e for e in verify(self.root)))
  def test_rejects_environment_credentials_in_tracer_default_config(self):
   p=self.root/"diagnostics/build.gradle.kts"
