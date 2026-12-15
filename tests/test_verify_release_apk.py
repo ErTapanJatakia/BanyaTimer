@@ -45,8 +45,14 @@ class ReleaseVerifierTests(unittest.TestCase):
         self.assertEqual(hashlib.sha256(b"test-apk-bytes").hexdigest(), digest)
         content = self.manifest.read_text(encoding="utf-8")
         self.assertIn("Package: com.banyatimer.app", content)
+        self.assertIn("Debuggable: false", content)
         self.assertIn("INTERNET permission: absent", content)
         self.assertIn("Commit: test-commit", content)
+
+    def test_rejects_debuggable_release(self):
+        with self.assertRaisesRegex(SystemExit, "marked debuggable"):
+            self.run_verifier(badging=self.badging + "application-debuggable\n")
+        self.assertFalse(self.manifest.exists())
 
     def test_rejects_wrong_package_or_version(self):
         with self.assertRaises(SystemExit):
