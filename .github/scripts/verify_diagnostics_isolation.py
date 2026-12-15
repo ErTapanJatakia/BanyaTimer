@@ -25,16 +25,14 @@ def verify(root: Path) -> list[str]:
         return ["Required Android Gradle or production manifest file is missing."]
 
     build_text = gradle.read_text(encoding="utf-8")
-    # Dependencies must be attached to a QA-only configuration, never a production
-    # configuration such as implementation/api/runtimeOnly/compileOnly.
     for line_no, line in enumerate(build_text.splitlines(), 1):
         if any(coordinate in line for coordinate in DIAGNOSTIC_COORDINATES):
-            if not re.search(r"\\bqaImplementation\\s*\\(", line):
+            if not re.search(r"\bqaImplementation\s*\(", line):
                 errors.append(
                     f"Diagnostic dependency at app/build.gradle.kts:{line_no} "
                     "must use qaImplementation."
                 )
-    if re.search(r'id\\s*\\(\\s*"ru\\.ok\\.tracer"\\s*\\)', build_text):
+    if re.search(r'id\s*\(\s*"ru\.ok\.tracer"\s*\)', build_text):
         errors.append("The Tracer Gradle plugin must not be applied to the production app module.")
 
     try:
@@ -66,8 +64,6 @@ def verify(root: Path) -> list[str]:
                         )
                         break
 
-    # If diagnostics are introduced, their entry point and permission must live in
-    # the QA source set. A clean production-only tree needs no QA overlay.
     has_qa_diagnostics = False
     if qa_sources.exists():
         has_qa_diagnostics = any(
@@ -89,10 +85,7 @@ def verify(root: Path) -> list[str]:
                 if "android.permission.INTERNET" not in qa_permissions:
                     errors.append("QA manifest must explicitly declare INTERNET for diagnostics.")
                 qa_app = qa_root.find("application")
-                if qa_app is None or not any(
-                    marker in qa_app.get(ANDROID + "name", "")
-                    for marker in ("BanyaTimerTracerApplication",)
-                ):
+                if qa_app is None or "BanyaTimerTracerApplication" not in qa_app.get(ANDROID + "name", ""):
                     errors.append("QA manifest must select the diagnostics Application class.")
             except ET.ParseError as exc:
                 errors.append(f"QA manifest is malformed: {exc}")
@@ -106,7 +99,7 @@ def main() -> int:
     args = parser.parse_args()
     errors = verify(args.root.resolve())
     if errors:
-        print("\\n".join(f"FAIL: {error}" for error in errors), file=sys.stderr)
+        print("\n".join(f"FAIL: {error}" for error in errors), file=sys.stderr)
         return 1
     print("Production/QA diagnostics source-set isolation policy: passed.")
     return 0
