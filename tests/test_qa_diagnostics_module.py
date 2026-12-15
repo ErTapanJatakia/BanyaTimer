@@ -9,8 +9,16 @@ class QaDiagnosticsModuleTests(unittest.TestCase):
   (self.root/"diagnostics/build.gradle.kts").write_text('plugins { id("com.android.application"); id("ru.ok.tracer") }\nandroid { defaultConfig { applicationId = "com.banyatimer.diagnostics" }; buildTypes { create("qa") { applicationIdSuffix = ".qa" } } }\ndependencies { add("qaImplementation", platform("io.sentry:sentry-bom:8.59.0")); add("qaImplementation", "ru.ok.tracer:tracer-crash-report:1.6.0") }',encoding="utf-8")
   (self.root/"diagnostics/src/qa/AndroidManifest.xml").write_text('<manifest xmlns:android="http://schemas.android.com/apk/res/android"><uses-permission android:name="android.permission.INTERNET"/><application android:name=".BanyaTimerTracerApplication"><activity android:name=".DiagnosticsActivity" android:exported="true"/></application></manifest>',encoding="utf-8")
   (self.root/"diagnostics/src/qa/java/com/banyatimer/diagnostics").mkdir(parents=True)
-  (self.root/"diagnostics/src/qa/java/com/banyatimer/diagnostics/BanyaTimerTracerApplication.kt").write_text("class BanyaTimerTracerApplication",encoding="utf-8")
-  (self.root/"diagnostics/src/qa/java/com/banyatimer/diagnostics/DiagnosticsActivity.kt").write_text("class DiagnosticsActivity",encoding="utf-8")
+  (self.root/"diagnostics/src/qa/java/com/banyatimer/diagnostics/BanyaTimerTracerApplication.kt").write_text("""class BanyaTimerTracerApplication {
+ options.isAttachScreenshot = false
+ options.isAttachViewHierarchy = false
+ options.enableAllAutoBreadcrumbs(false)
+ options.isSendDefaultPii = false
+ options.isAnrEnabled = false
+ options.isEnableNdk = false
+ options.isEnableAutoSessionTracking = false
+ }""",encoding="utf-8")
+  (self.root/"diagnostics/src/qa/java/com/banyatimer/diagnostics/DiagnosticsActivity.kt").write_text("BanyaTimer-QA-TRACER-EVENT BanyaTimer-QA-SENTRY-EVENT BanyaTimer-QA-FATAL-HANDLER-CHAIN",encoding="utf-8")
   (self.root/"app/build.gradle.kts").write_text('plugins { id("com.android.application") }',encoding="utf-8")
   (self.root/"app/src/main/AndroidManifest.xml").write_text('<manifest xmlns:android="http://schemas.android.com/apk/res/android"><application android:name=".MainApplication"/></manifest>',encoding="utf-8")
   self.addCleanup(self.temp.cleanup)
