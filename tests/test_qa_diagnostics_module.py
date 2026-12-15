@@ -52,6 +52,26 @@ class QaDiagnosticsModuleTests(unittest.TestCase):
  options.isEnableAutoSessionTracking = false
  }""",encoding="utf-8")
   self.assertTrue(any("must not enable PII" in e for e in verify(self.root)))
+ def test_rejects_enabled_automatic_collection(self):
+  p=self.root/"diagnostics/src/qa/java/com/banyatimer/diagnostics/BanyaTimerTracerApplication.kt"
+  safe=p.read_text(encoding="utf-8")
+  unsafe = (
+   ("options.isAttachScreenshot = false","options.isAttachScreenshot = true"),
+   ("options.isAttachViewHierarchy = false","options.isAttachViewHierarchy = true"),
+   ("options.enableAllAutoBreadcrumbs(false)","options.enableAllAutoBreadcrumbs(true)"),
+   ("options.isAnrEnabled = false","options.isAnrEnabled = true"),
+   ("options.isEnableNdk = false","options.isEnableNdk = true"),
+   ("options.isEnableAutoSessionTracking = false","options.isEnableAutoSessionTracking = true"),
+  )
+  for disabled, enabled in unsafe:
+   with self.subTest(setting=enabled):
+    p.write_text(safe.replace(disabled,enabled),encoding="utf-8")
+    self.assertTrue(any("must not enable PII" in e for e in verify(self.root)))
+  p.write_text(safe,encoding="utf-8")
+ def test_rejects_missing_synthetic_marker(self):
+  p=self.root/"diagnostics/src/qa/java/com/banyatimer/diagnostics/DiagnosticsActivity.kt"
+  p.write_text("BanyaTimer-QA-TRACER-EVENT BanyaTimer-QA-SENTRY-EVENT",encoding="utf-8")
+  self.assertTrue(any("FATAL-HANDLER-CHAIN" in e for e in verify(self.root)))
  def test_rejects_user_data_access_in_qa_harness(self):
   p=self.root/"diagnostics/src/qa/java/com/banyatimer/diagnostics/DiagnosticsActivity.kt"
   p.write_text('class DiagnosticsActivity { fun read() = getSharedPreferences("sessions", 0) }',encoding="utf-8")
