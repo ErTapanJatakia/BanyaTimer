@@ -24,8 +24,8 @@ class ReleaseVerifierTests(unittest.TestCase):
             "versionName": "1.0.0", "minSdk": "23", "targetSdk": "35",
         }
         self.badging = (
-            "package: name='com.banyatimer.app' versionCode='1' versionName='1.0.0'\\n"
-            "sdkVersion:'23'\\ntargetSdkVersion:'35'\\n"
+            "package: name='com.banyatimer.app' versionCode='1' versionName='1.0.0'\n"
+            "sdkVersion:'23'\ntargetSdkVersion:'35'\n"
         )
 
     def run_verifier(self, badging=None, permissions="", cert="SHA256: AA:BB", signer="Verified"):
@@ -51,7 +51,7 @@ class ReleaseVerifierTests(unittest.TestCase):
 
     def test_rejects_debuggable_release(self):
         with self.assertRaisesRegex(SystemExit, "marked debuggable"):
-            self.run_verifier(badging=self.badging + "application-debuggable\\n")
+            self.run_verifier(badging=self.badging + "application-debuggable\n")
         self.assertFalse(self.manifest.exists())
 
     def test_rejects_wrong_package_or_version(self):
