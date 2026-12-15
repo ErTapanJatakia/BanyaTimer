@@ -5,6 +5,8 @@
 - [x] Version fixed: `1.0.0`, version code `1`.
 - [x] Offline-first scope; no network permission or runtime service dependencies.
 - [x] Release signing workflow checks the expected certificate fingerprint.
+- [x] Release artifact verification checks package ID, version name/code, min/target SDK, INTERNET permission absence and signing certificate identity.
+- [x] Release artifact manifest records commit, package/version, SDK levels, signing certificate SHA-256, APK SHA-256, size and signature-verification output; it is bundled with the signed APK.
 - [x] Latest recorded main-branch GitHub Actions build and unit-test job passed (Run #11).
 - [x] Signed APK artifact generated, signature verified and uploaded as a CI artifact (Run #11).
 - [x] Timer state and absolute phase deadline persisted independently of Activity lifetime.
