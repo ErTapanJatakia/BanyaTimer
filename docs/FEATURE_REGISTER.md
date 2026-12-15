@@ -19,7 +19,7 @@
 
 ## Comprehensive register
 
-**Current verified engineering progress (register average):** 97.0% across 86 tracked items. BT-028 is merged into `main`; its blocking Android build and unit tests passed. Owner device-level audio verification is tracked separately from engineering completion.
+**Current verified engineering progress (register average):** 97.2% across 86 tracked items. PR #101 changes are implemented on its branch and CI passed; they are not yet merged into main.
 
 | ID | Proposed Feature | What it will do? | Priority | Implementation Status |
 |---|---|---|---|---|
@@ -36,7 +36,7 @@
 | BT-011 | Traditional Banya Mode | Provide a dedicated traditional banya session configuration. | P1 | **100%** ▰▰▰▰▰▰▰▰▰▰ Traditional 10/5/3 preset merged in PR #7; CI passed |
 | BT-012 | Gentle Session Mode | Offer shorter, configurable intervals for a gentler session format. | P2 | **100%** ▰▰▰▰▰▰▰▰▰▰ Gentle 6/4/2 preset merged in PR #7; CI passed |
 | BT-013 | Extended Session Mode | Offer longer, configurable intervals for users who choose them. | P3 | **100%** ▰▰▰▰▰▰▰▰▰▰ Extended 15/8/4 preset merged in PR #7; CI passed |
-| BT-014 | Temperature Recording — Manual, Device Sensor & External Thermometer | Record banya temperature manually, from a genuine built-in ambient sensor, or from compatible Bluetooth LE thermometers using the Bluetooth SIG Environmental Sensing Service (0x181A) and Temperature characteristic (0x2A6E). Store timestamp, value, source and optional session association; never substitute device thermal readings. | P1 | **90%** ▰▰▰▰▰▰▰▰▰▱ Owner-reported physical validation of supported standard BLE thermometer workflow passed; proprietary vendor protocols are outside the implemented standard BLE scope
+| BT-014 | Temperature Recording — Manual, Device Sensor & External Thermometer | Record banya temperature manually, from a genuine built-in ambient sensor, or from compatible Bluetooth LE thermometers using the Bluetooth SIG Environmental Sensing Service (0x181A) and Temperature characteristic (0x2A6E). Store timestamp, value, source and optional session association; never substitute device thermal readings. | P1 | **95%** ▰▰▰▰▰▰▰▰▰▌ Exact two-byte SIG payload validation, Android 13+ and legacy GATT read callbacks, bounded connection/read timeout and stale-callback guards implemented; PR #101 CI passed; physical accessory/device runtime verification remains pending |
 | BT-015 | Humidity Log | Allow manual recording of banya humidity, with timestamp and session association. | P2 | **100%** ▰▰▰▰▰▰▰▰▰▰ Owner-reported physical acceptance passed
 | BT-016 | Session Notes | Let users attach observations or notes to a session or individual round. | P2 | **100%** ▰▰▰▰▰▰▰▰▰▰ Owner-reported physical acceptance passed
 | BT-017 | Venik Session Tracking | Record venik use/activity within a session. | P2 | **100%** ▰▰▰▰▰▰▰▰▰▰ Owner-reported physical acceptance passed
@@ -66,7 +66,7 @@
 | BT-041 | Multiple Colour Themes | Offer additional user-selectable colour schemes. | P3 | **100%** ▰▰▰▰▰▰▰▰▰▰ Three persistent, selectable built-in palettes (light, dark and forest); automated WCAG contrast regression tests cover all three. A user-defined palette editor is outside this feature's defined scope. |
 | BT-042 | English/Russian Localisation | Provide English and Russian user-interface strings. | P0 | **100%** ▰▰▰▰▰▰▰▰▰▰ Implemented baseline |
 | BT-043 | Language Persistence | Remember the user's selected language across app restarts. | P1 | **100%** ▰▰▰▰▰▰▰▰▰▰ Owner-reported English/Russian language persistence acceptance passed
-| BT-044 | Custom Timer Labels | Allow users to personalise timer labels. | P3 | **90%** ▰▰▰▰▰▰▰▰▰▱ Optional heat/rest labels now validate trimmed text, enforce a 32-Unicode-code-point limit without splitting emoji, reject control characters and allow blank reset to built-in labels; unit tests added |
+| BT-044 | Custom Timer Labels | Allow users to personalise timer labels. | P3 | **95%** ▰▰▰▰▰▰▰▰▰▌ NFC normalization, bidirectional formatting-control rejection, control-character validation and 32-code-point limit; emoji joiner sequences retained; PR #101 CI passed |
 | BT-045 | Haptic Interaction | Add optional tactile feedback to important interactions. | P3 | **100%** ▰▰▰▰▰▰▰▰▰▰ Owner-reported physical haptic feedback acceptance passed|
 | BT-046 | Accessibility Improvements | Improve screen-reader support, contrast, scalable text and accessible controls. | P1 | **100%** ▰▰▰▰▰▰▰▰▰▰ Owner-reported physical accessibility acceptance passed
 | BT-047 | Tablet Optimisation | Adapt layouts and controls for tablet-sized screens and orientations. | P1 | **100%** ▰▰▰▰▰▰▰▰▰▰ Owner-reported phone/tablet layout and orientation acceptance passed|
