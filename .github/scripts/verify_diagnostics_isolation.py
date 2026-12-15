@@ -11,15 +11,31 @@ from pathlib import Path
 ANDROID = "{http://schemas.android.com/apk/res/android}"
 DIAGNOSTIC_MARKERS = ("BanyaTimerTracerApplication", "DiagnosticsActivity")
 DIAGNOSTIC_COORDINATES = ("io.sentry", "ru.ok.tracer")
+SOURCE_EXTENSIONS = {".kt", ".java", ".xml"}
+NON_PRODUCTION_SOURCE_SETS = {
+    "qa", "test", "androidTest", "qaTest", "qaUnitTest", "qaAndroidTest"
+}
+
+
+def _diagnostic_sources(app_src: Path):
+    """Yield production-compilable source files from every non-QA source set."""
+    if not app_src.is_dir():
+        return
+    for source_set in app_src.iterdir():
+        if not source_set.is_dir() or source_set.name in NON_PRODUCTION_SOURCE_SETS:
+            continue
+        for path in source_set.rglob("*"):
+            if path.is_file() and path.suffix in SOURCE_EXTENSIONS:
+                yield path
 
 
 def verify(root: Path) -> list[str]:
     errors: list[str] = []
     gradle = root / "app/build.gradle.kts"
-    main_manifest = root / "app/src/main/AndroidManifest.xml"
-    qa_manifest = root / "app/src/qa/AndroidManifest.xml"
-    main_sources = root / "app/src/main"
-    qa_sources = root / "app/src/qa"
+    app_src = root / "app/src"
+    main_manifest = app_src / "main/AndroidManifest.xml"
+    qa_manifest = app_src / "qa/AndroidManifest.xml"
+    qa_sources = app_src / "qa"
 
     if not gradle.is_file() or not main_manifest.is_file():
         return ["Required Android Gradle or production manifest file is missing."]
@@ -50,26 +66,24 @@ def verify(root: Path) -> list[str]:
         if any(marker in app_class for marker in DIAGNOSTIC_MARKERS):
             errors.append("Production manifest must not select a diagnostics Application class.")
 
-    if main_sources.exists():
-        for path in main_sources.rglob("*"):
-            if path.is_file() and path.suffix in {".kt", ".java", ".xml"}:
-                try:
-                    content = path.read_text(encoding="utf-8")
-                except (OSError, UnicodeDecodeError):
-                    continue
-                for marker in DIAGNOSTIC_MARKERS:
-                    if marker in content:
-                        errors.append(
-                            f"Production source {path.relative_to(root)} contains QA-only marker {marker}."
-                        )
-                        break
+    for path in _diagnostic_sources(app_src):
+        try:
+            content = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        for marker in DIAGNOSTIC_MARKERS:
+            if marker in content:
+                errors.append(
+                    f"Production source {path.relative_to(root)} contains QA-only marker {marker}."
+                )
+                break
 
     has_qa_diagnostics = False
     if qa_sources.exists():
         has_qa_diagnostics = any(
             marker in path.read_text(encoding="utf-8", errors="ignore")
             for path in qa_sources.rglob("*")
-            if path.is_file() and path.suffix in {".kt", ".java", ".xml"}
+            if path.is_file() and path.suffix in SOURCE_EXTENSIONS
             for marker in DIAGNOSTIC_MARKERS
         )
     if has_qa_diagnostics:
