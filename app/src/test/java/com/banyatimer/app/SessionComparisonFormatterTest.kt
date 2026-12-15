@@ -11,7 +11,8 @@ class SessionComparisonFormatterTest {
         val report = SessionComparisonFormatter.format(latest, previous, false)
         assertTrue(report.contains("Completed rounds: 3 vs 2 (change +1)"))
         assertTrue(report.contains("Planned time: 54 vs 30 min (change +24 min)"))
-        assertTrue(report.contains("Planned rounds: 3 vs 2"))\n        assertTrue(report.contains("Heat / rest: 12/6 vs 10/5 min"))
+        assertTrue(report.contains("Planned rounds: 3 vs 2"))
+        assertTrue(report.contains("Heat / rest: 12/6 vs 10/5 min"))
     }
 
     @Test fun reportsNegativeDeltasAndRussianLabels() {
