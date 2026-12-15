@@ -29,6 +29,14 @@ class QaDiagnosticsModuleTests(unittest.TestCase):
   p=self.root/"diagnostics/build.gradle.kts"
   p.write_text(p.read_text()+'\\ndependencies { add("qaImplementation", "ru.ok.tracer:tracer-disk-usage") }',encoding="utf-8")
   self.assertTrue(any("must not collect automatic crash-free session or disk-usage" in e for e in verify(self.root)))
+ def test_rejects_gradle_property_secret_fallback(self):
+  p=self.root/"diagnostics/build.gradle.kts"
+  p.write_text(p.read_text()+'\\nproviders.gradleProperty("sentryDsn")',encoding="utf-8")
+  self.assertTrue(any("environment secret" in e for e in verify(self.root)))
+ def test_rejects_tracer_debug_uploads(self):
+  p=self.root/"diagnostics/build.gradle.kts"
+  p.write_text(p.read_text().replace("setDebugUpload(false)","setDebugUpload(true)"),encoding="utf-8")
+  self.assertTrue(any("debug uploads" in e for e in verify(self.root)))
  def test_rejects_missing_secret_environment_injection(self):
   p=self.root/"diagnostics/build.gradle.kts"
   p.write_text(p.read_text().replace('providers.environmentVariable("TRACER_APP_TOKEN")','val tracerAppToken = ""'),encoding="utf-8")
