@@ -215,3 +215,40 @@ The production app remains offline, with no INTERNET permission or telemetry SDK
 - [ ] Confirm previously exposed Tracer credentials have been rotated; never place tokens or DSNs in source, chat, logs or committed evidence.
 
 Production remains offline with no INTERNET permission or telemetry SDK. Package remains `com.banyatimer.app`; version remains `1.0.0`, versionCode `1`; licence remains **All Rights Reserved**. No RuStore upload or publication is authorised by this engineering update.
+
+
+## Engineering evidence reconciliation — 15 December 2026 (post-PR #122 production verification)
+
+### Main production workflow #49559281171
+- [x] Main workflow completed successfully on commit `fd286b1df5503b2f4d85d4f7e38efef7590acaa1`.
+- [x] Android debug build and unit tests passed.
+- [x] Standalone QA diagnostics application compiled; QA module isolation and production/QA isolation verifiers passed.
+- [x] Release verifier regression tests, merged debug/release manifest security checks and advisory Android Lint completed successfully.
+- [x] Release keystore decoded; signed production APK built; signature and release metadata verifier passed.
+- [x] Workflow artifact list contains `BanyaTimer-release-signed` (ID `16891171516`), `BanyaTimer-debug` (ID `16891161497`) and advisory lint report (ID `16890476997`). No `BanyaTimer-qa-diagnostics` artifact was uploaded.
+- [x] Signed artifact ZIP SHA-256 independently recomputed: `e4b74d2cbc09ee8c483566d80346441056680b2b70f8254e6a07e6786b703775`.
+- [x] APK extracted from the exact artifact and independently inspected. APK SHA-256: `f075de8df08f3bcba79d2cd39839f3e595f11fb8d82c773cd1f56714aacfa52e`; size 12,272,339 bytes.
+- [x] APK identity: package `com.banyatimer.app`, version `1.0.0`, version code `1`, min SDK 23, target SDK 35, debuggable false.
+- [x] Generated manifest and independent inspection agree: prohibited network/diagnostic permissions absent; QA-only DiagnosticsActivity absent from DEX.
+- [x] Signing certificate SHA-256 matches the pinned expected fingerprint: `59:36:88:19:87:A0:2B:06:89:04:78:CC:15:EB:C8:4E:6B:3C:54:14:CE:65:44:55:87:13:2B:C7:28:EF:2A:05`. APK v1 and v2 signature verification passed.
+- [ ] Owner downloads and retains the signed APK and release manifest before artifact expiry on 29 December 2026.
+
+### CI concurrency reliability
+- [x] PR #123 preserves main-branch release validation runs across later main pushes while retaining cancellation for superseded pull-request runs.
+- [x] PR #123 regression workflow #49561606789 passed on its head commit.
+- [x] PR #123 merged by squash as commit `7c76dfa95d71da576259ef3f3539be6e53dc0df2`.
+- [ ] Confirm a subsequent main push workflow on the merged commit completes successfully.
+
+### Remaining diagnostics privacy gates
+- [ ] Validate synthetic Tracer/Sentry event delivery in the isolated QA app and inspect actual event payloads, attached metadata, retention, access and deletion controls.
+- [ ] Validate fatal-handler coexistence only in the isolated QA app; never crash the production app for this test.
+- [ ] Confirm previously exposed Tracer credentials have been rotated; never store tokens or DSNs in source, chat, logs or committed evidence.
+- [ ] Keep production free of telemetry SDKs, INTERNET permission and diagnostics initialisation.
+
+### Release handoff
+- [ ] Owner-reported physical-device and accessibility acceptance remains recorded as owner-reported, not independently reproduced by CI.
+- [ ] Final RuStore listing metadata, logo/icon and authentic device screenshots reviewed.
+- [ ] Owner downloads and retains V1.0.0 signed APK.
+- [ ] Owner uploads V1.0.0 to RuStore and confirms publication.
+
+Package remains `com.banyatimer.app`; version remains `1.0.0`, versionCode `1`; licence remains **All Rights Reserved**. No RuStore upload or publication has been performed or authorised by this engineering update.
