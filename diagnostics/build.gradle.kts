@@ -74,5 +74,4 @@ dependencies {
     add("qaImplementation", platform("ru.ok.tracer:tracer-platform:1.6.0"))
     add("qaImplementation", "ru.ok.tracer:tracer-crash-report")
     add("qaImplementation", "ru.ok.tracer:tracer-crash-report-native")
-    add("qaImplementation", "ru.ok.tracer:tracer-disk-usage")
 }
