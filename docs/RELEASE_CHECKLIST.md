@@ -113,3 +113,31 @@ Do not change `versionName = "1.0.0"` or `versionCode = 1` until the owner expli
 - [x] Add interactive calendar date selection with daily session lookup.
 - [x] Add a simple comparison of the two latest completed sessions.
 - [ ] Complete TalkBack, contrast, font scaling, phone/tablet and physical-device QA.
+
+
+## Release evidence reconciliation — 15 December 2026
+
+This dated section supersedes older checklist snapshots where their CI run numbers or owner-device status differ from the current project record. Historical entries above are retained for traceability.
+
+### Current engineering baseline
+- [x] Main contains PR #107 Android component/network hardening (commit `8d75ea0fa8e511cc1983f2c196d30a13a154c068`).
+- [x] Main contains PR #108 release APK debuggable-artifact rejection (commit `6c6f1042ddd3ccc5f22dffb885168c9c29c750b9`).
+- [x] Release verifier rejects the `application-debuggable` marker and records `Debuggable: false` in the artifact manifest.
+- [ ] Post-PR-#108 main CI run #421 is the current validation gate; do not treat its APK as verified until the workflow succeeds and the resulting artifact is independently inspected.
+- [x] The previous signed APK from commit `8d75ea0fa8e511cc1983f2c196d30a13a154c068` was verified: package `com.banyatimer.app`, version `1.0.0` / code `1`, min SDK 23, target SDK 35, no INTERNET permission, v1/v2 signature verification passed, and the expected release certificate fingerprint matched. This is the pre-PR-#108 artifact, not the current post-guard build.
+- [x] Production manifest remains offline-first and does not request `android.permission.INTERNET`.
+- [x] Production manifest hardening includes private widget/alarm components, constrained exported components, cleartext traffic disabled, and backup disabled.
+- [x] The diagnostics proposal PR #95 remains unmerged and is not part of the production release baseline.
+
+### Owner-reported acceptance
+- [x] Owner reports physical-device acceptance checks passed.
+- [x] Owner reports automated accessibility verification passed.
+- [ ] These owner-reported results are not represented as independently re-executed by CI or by this document update.
+
+### Remaining release handoff
+- [ ] Complete and inspect the post-PR-#108 main CI run and signed artifact, including checksum, package/version, certificate and debuggable status.
+- [ ] Final RuStore listing/icon/screenshots and store metadata review.
+- [ ] Owner downloads and retains the final signed APK.
+- [ ] Owner submits V1.0.0 to RuStore and confirms publication.
+
+Version remains `1.0.0`, versionCode `1`; licence remains **All Rights Reserved**. No store submission is authorised by this checklist update.
