@@ -14,6 +14,11 @@ def verify(root: Path) -> list[str]:
     if not gradle.is_file() or not manifest_path.is_file():
         return ["Standalone diagnostics module or its manifest is missing."]
     build=gradle.read_text(encoding="utf-8")
+    workflow_path = root/".github/workflows/android.yml"
+    if workflow_path.is_file():
+        workflow = workflow_path.read_text(encoding="utf-8")
+        if "BanyaTimer-qa-diagnostics" in workflow or "diagnostics/build/outputs/apk/qa" in workflow:
+            errors.append("Public CI must not upload the standalone QA diagnostics APK as an artifact.")
     required_build_safeguards = (
         'providers.environmentVariable("TRACER_SENTRY_DSN")',
         'providers.environmentVariable("TRACER_APP_TOKEN")',
