@@ -35,19 +35,15 @@ def verify(root: Path) -> list[str]:
         "TRACER_SENTRY_DSN", "appToken", "pluginToken",
     )):
         errors.append("QA telemetry DSN and Tracer credentials must not be configured in defaultConfig.")
-    qa_build_type = re.search(r'create\("qa"\)\s*\{(?P<body>.*?)\n\s*\}', build, re.S)
-    if not qa_build_type:
-        errors.append("Diagnostics module must define an explicit qa build type.")
-    else:
-        qa_body = qa_build_type.group("body")
-        for safeguard in (
-            'buildConfigField("String", "TRACER_SENTRY_DSN"',
-            "appToken = tracerAppToken",
-            "pluginToken = tracerPluginToken",
-            "isDisabled = tracerAppToken.isBlank()",
-        ):
-            if safeguard not in qa_body:
-                errors.append(f"QA-only telemetry configuration is missing from the qa build type: {safeguard}")
+    qa_blocks = re.findall(r'create\("qa"\)\s*\{(?P<body>.*?)\n\s*\}', build, re.S)
+    if not any('buildConfigField("String", "TRACER_SENTRY_DSN"' in body for body in qa_blocks):
+        errors.append("Sentry DSN BuildConfig field must be scoped to the qa build type.")
+    if not any(all(token in body for token in (
+        "appToken = tracerAppToken",
+        "pluginToken = tracerPluginToken",
+        "isDisabled = tracerAppToken.isBlank()",
+    )) for body in qa_blocks):
+        errors.append("Tracer credentials and disabled-by-default handling must be scoped to the qa plugin configuration.")
     if re.search(r'create\("defaultConfig"\)', build):
         errors.append("Tracer credentials must not be configured in the diagnostics defaultConfig plugin scope.")
     if 'providers.gradleProperty("sentryDsn")' in build:
