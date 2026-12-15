@@ -19,10 +19,10 @@ def verify(root: Path) -> list[str]:
     if 'project(":app")' in build or 'project(path = ":app")' in build:
         errors.append("Standalone diagnostics module must not depend on the production :app module.")
     import re
+    flattened_build = build.replace("\n", " ")
     sdk_declarations = re.findall(
-        r'(?P<configuration>[A-Za-z][A-Za-z0-9_]*)\\s*\\(\\s*["\\'](?:ru\\.ok\\.tracer|io\\.sentry):',
-        build,
-        re.MULTILINE,
+        r'(?P<configuration>[A-Za-z][A-Za-z0-9_]*)[ ]*[(][ ]*["](?:ru[.]ok[.]tracer|io[.]sentry):',
+        flattened_build,
     )
     if not sdk_declarations:
         errors.append("Diagnostics module must declare its Tracer and Sentry SDKs.")
