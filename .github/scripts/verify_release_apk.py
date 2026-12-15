@@ -39,7 +39,7 @@ def verify_release(apk: Path, build_tools: Path, expected: dict[str, str],
         raise SystemExit("Unexpected INTERNET permission found in the release APK.")
 
     cert_output = subprocess.check_output(["keytool", "-printcert", "-jarfile", str(apk)], text=True)
-    cert_match = re.search(r"SHA256:\\s*([0-9A-Fa-f:]+)", cert_output)
+    cert_match = re.search(r"SHA256:\s*([0-9A-Fa-f:]+)", cert_output)
     if not cert_match or cert_match.group(1).upper() != expected_cert.upper():
         raise SystemExit("Release APK signing certificate fingerprint mismatch.")
 
