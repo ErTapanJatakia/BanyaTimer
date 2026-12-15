@@ -2,6 +2,7 @@ import hashlib
 import subprocess
 import sys
 import tempfile
+import zipfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -16,7 +17,8 @@ class ReleaseVerifierTests(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
         self.apk = self.root / "app-release.apk"
-        self.apk.write_bytes(b"test-apk-bytes")
+        with zipfile.ZipFile(self.apk, "w") as archive:
+            archive.writestr("classes.dex", b"baseline-app-dex")
         self.manifest = self.root / "release-manifest.txt"
         self.tools = self.root / "build-tools"
         self.expected = {
@@ -42,11 +44,12 @@ class ReleaseVerifierTests(unittest.TestCase):
 
     def test_valid_release_writes_digest_and_manifest(self):
         digest = self.run_verifier()
-        self.assertEqual(hashlib.sha256(b"test-apk-bytes").hexdigest(), digest)
+        self.assertEqual(hashlib.sha256(self.apk.read_bytes()).hexdigest(), digest)
         content = self.manifest.read_text(encoding="utf-8")
         self.assertIn("Package: com.banyatimer.app", content)
         self.assertIn("Debuggable: false", content)
         self.assertIn("Prohibited network/diagnostic permissions: absent", content)
+        self.assertIn("QA-only DiagnosticsActivity: absent from DEX payloads", content)
         self.assertIn("Commit: test-commit", content)
 
     def test_rejects_debuggable_release(self):
@@ -71,6 +74,27 @@ class ReleaseVerifierTests(unittest.TestCase):
             with self.subTest(permission=permission):
                 with self.assertRaisesRegex(SystemExit, "network/diagnostic permissions"):
                     self.run_verifier(permissions=f"uses-permission: name='{permission}'")
+
+    def test_rejects_qa_diagnostics_activity_in_any_dex_payload(self):
+        with zipfile.ZipFile(self.apk, "w") as archive:
+            archive.writestr("classes.dex", b"normal-dex")
+            archive.writestr("classes2.dex", b"prefix DiagnosticsActivity suffix")
+        with self.assertRaisesRegex(SystemExit, "QA-only DiagnosticsActivity"):
+            self.run_verifier()
+        self.assertFalse(self.manifest.exists())
+
+    def test_rejects_apk_without_dex_payload(self):
+        with zipfile.ZipFile(self.apk, "w") as archive:
+            archive.writestr("resources.arsc", b"resources")
+        with self.assertRaisesRegex(SystemExit, "no DEX payload"):
+            self.run_verifier()
+        self.assertFalse(self.manifest.exists())
+
+    def test_rejects_malformed_apk_archive(self):
+        self.apk.write_bytes(b"not-a-zip")
+        with self.assertRaisesRegex(SystemExit, "valid ZIP/APK"):
+            self.run_verifier()
+        self.assertFalse(self.manifest.exists())
 
     def test_rejects_wrong_signing_certificate(self):
         with self.assertRaises(SystemExit):
