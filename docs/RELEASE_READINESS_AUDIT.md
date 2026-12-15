@@ -1,78 +1,92 @@
 # BanyaTimer V1.0.0 — Implementation and Release Readiness Audit
 
-**Audit branch:** `release/complete-implementation-audit`  
-**Baseline main:** `a40e9a807757045ae75597dccbf4fde958bbb47c`  
+**Audit branch:** `docs/reconcile-release-security-audit-dec-15`  
+**Audited main commit:** `e0034b50e3bd8095badf7f336a4c6c89a9a6682a`  
 **Application package:** `com.banyatimer.app`  
 **Version:** `1.0.0` / versionCode `1`  
 **Licence:** All Rights Reserved
 
 ## Executive result
 
-The source audit confirms that the 12 previously sub-100% register entries have implementation paths in the current codebase. One concrete defect was found and corrected on this branch: the all-session report used integer division for average completed rounds, truncating fractional averages. It now uses the existing locale-aware `SessionStatisticsFormatter.average` implementation.
+The 86-item feature register remains at **86/86 implemented (100%)**. This is an implementation measure, not a combined release-readiness score. It does not conflate source implementation with CI, signed-artifact verification, physical-device acceptance, accessibility acceptance, store metadata or RuStore publication.
 
-The feature register now reports 86/86 implementation items at 100%. This is an **implementation** measure only. It does not certify device interoperability, accessibility visual acceptance, owner binary review, store listing completeness, or RuStore submission/publication.
+The previously identified BT-037 fractional-average defect was corrected in the implementation-audit work and is part of the established main baseline. Its source correction uses the locale-aware `SessionStatisticsFormatter.average` implementation rather than integer division.
 
-## Source audit and correction
+## Source audit and implementation findings
 
 | Feature | Source-level finding | Outcome / remaining validation |
 |---|---|---|
-| BT-014 | Manual capture, genuine ambient-temperature sensor detection and standard BLE Environmental Sensing temperature read path exist. BLE payload parsing, permission branching, timeout and callback guards have automated coverage. | Implementation complete. Validate an actual compatible BLE thermometer and genuine ambient sensor only where hardware exists. |
-| BT-037 | All-session and per-session reports exist. All-session average completed rounds used integer division. | Corrected to locale-aware fractional formatting. Run full CI on this branch. |
-| BT-039 / BT-040 | Persistent light/dark palettes and contrast-aware filled-control foreground selection exist; palette contrast tests cover all three palettes. | Implementation complete. Full screen-by-screen visual audit remains a device acceptance activity. |
-| BT-044 | Label validation includes NFC normalization, formatting-control rejection, control-character checks and a 32-code-point limit while retaining emoji joiner sequences. | Implementation complete; automated validation already merged and CI passed. |
+| BT-014 | Manual capture, genuine ambient-temperature sensor detection and standard BLE Environmental Sensing temperature read path exist. BLE payload parsing, permission branching, timeout and callback guards have automated coverage. | Implementation complete. Device interoperability remains hardware-dependent. |
+| BT-037 | All-session and per-session reports exist; all-session average completed rounds was corrected to locale-aware fractional formatting. | Source correction is in the main baseline; current main CI is tracked below. |
+| BT-039 / BT-040 | Persistent light/dark palettes and contrast-aware filled-control foreground selection exist; palette contrast tests cover all three palettes. | Implementation complete. |
+| BT-044 | Label validation includes NFC normalization, formatting-control rejection, control-character checks and a 32-code-point limit while retaining emoji joiner sequences. | Implementation complete; automated validation is part of the main baseline. |
 | BT-054 | Storage accounting includes SQLite database/WAL/SHM, preferences, app files and cache; aggregation saturates on overflow. | Implementation complete; pure-policy regression tests exist. |
-| BT-059 | Notifications use Android's system notification-routing path. | Implementation complete; actual wearable delivery depends on paired device/OEM configuration and must be checked on a physical wearable. |
-| BT-060 | Android audio attributes allow system-managed Bluetooth routing. | Implementation complete; actual headset/car/wearable routing must be checked on physical accessories. |
-| BT-064 | Latest-two and explicit selected-session comparison exist, with planned/completed metrics, signed deltas, localized dates and validation. | Implementation complete; automated formatter coverage exists. |
-| BT-066 | AES-GCM encryption, authenticated associated data, ciphertext integrity checks and no replacement-key generation during decryption failure exist. | Implementation complete; Keystore invalidation/recovery behaviour still requires a real Android Keystore/device test. |
-| BT-075 | Package, version, SDK, permission posture and release signing certificate are checked by the release verifier; apksigner v1/v2 verification and manifest generation passed in the latest main release workflow. | Application compatibility implementation complete. Owner binary review, final store assets and owner-controlled RuStore submission/publication remain release gates. |
-| BT-076 | Local temperature summaries and optional user-defined personal reference-band comparison exist with invalid-input handling and bilingual disclaimers. | Implementation complete; no universal banya safety threshold is inferred. Sensor accuracy remains under BT-014. |
+| BT-059 | Notifications use Android's system notification-routing path. | Implementation complete; actual wearable delivery depends on paired-device/OEM configuration. |
+| BT-060 | Android audio attributes allow system-managed Bluetooth routing. | Implementation complete; physical accessory routing remains environment-dependent. |
+| BT-064 | Latest-two and explicit selected-session comparison exist, with planned/completed metrics, signed deltas, localized dates and validation. | Implementation complete; formatter coverage exists. |
+| BT-066 | AES-GCM encryption, authenticated associated data, ciphertext integrity checks and no replacement-key generation during decryption failure exist. | Implementation complete at source level; Android Keystore invalidation/recovery behaviour remains device-specific. |
+| BT-075 | Package, version, SDK, permission posture and release signing certificate are checked by the release verifier. | Engineering guardrails implemented; current post-merge signed APK and owner binary review remain release gates. |
+| BT-076 | Local temperature summaries and optional user-defined personal reference-band comparison exist with invalid-input handling and bilingual disclaimers. | Implementation complete; no universal banya safety threshold is inferred. |
 
-## Automated verification
+## QA diagnostics isolation — merged engineering controls
 
-The baseline main application workflow [#49503261698](https://github.com/ErTapanJatakia/BanyaTimer/actions/runs/49503261698) passed build/tests, advisory Android Lint, signed release APK build, metadata verification and artifact upload.
+The optional telemetry validation harness remains a separate QA Android application, not part of the production app.
 
-The fractional-average correction and audit-register changes are on this branch and **must pass a fresh branch workflow before they can be called CI-verified or merged**. Do not treat the earlier main workflow as evidence for this branch's new code.
+- PR #118 created the separate `:diagnostics` application module and QA-only source/build configuration; production `:app` remains independent.
+- PR #120 hardened Sentry privacy settings and added guards against QA harness access to user/device records.
+- PR #121 removed crash-free-session and disk-usage collection while retaining controlled QA crash/ANR/native reporting.
+- PR #122 removed public workflow artifact publication of the standalone QA APK.
+- PR #123 reduced unnecessary cancellation of main-branch builds.
+- PR #124 restricted Sentry DSN and Tracer credentials to QA-specific configuration and trusted main-branch workflow injection.
+- PR #125 restricted secret-bearing QA builds to trusted `refs/heads/main` runs.
+- PR #126 added per-event explicit confirmation, clarified synthetic-only transmission, and hardened QA manifest boundaries.
+- PR #127 added a fail-closed source-tree scanner for every Kotlin source under `diagnostics/src/qa`.
+- PR #128 extended that scanner to every Kotlin and Java source file, with regression tests for Java helpers and empty/missing source trees. It was squash-merged as `e0034b50e3bd8095badf7f336a4c6c89a9a6682a`.
 
-## Hardware-dependent acceptance — not executable by remote source/CI review
+These controls do not prove third-party SDK payload minimisation, vendor retention/access settings, live event delivery, credential rotation or fatal-handler coexistence. Those remain explicit QA runtime/privacy gates. The QA APK must not be distributed publicly or submitted to RuStore.
 
-These tests require actual devices/accessories and cannot be honestly marked passed by code inspection:
+## Automated verification and current release build
 
-1. **BT-014:** Pair and read from a compatible standard BLE thermometer; verify source label, value, timestamp, timeout and disconnect handling. Verify a built-in ambient sensor only on hardware that reports the actual ambient-temperature sensor type.
-2. **BT-059:** Confirm a paired wearable receives the timer notification and displays expected content/actions.
-3. **BT-060:** Confirm alert and TTS audio route to the intended Bluetooth output and respect Android volume, mute and Do Not Disturb.
-4. **BT-066:** Exercise Keystore key invalidation/recovery on a test device; verify encrypted data remains preserved and is not silently replaced or overwritten.
-5. **BT-039/040/046/047/071/072/078:** Complete screen-level review across themes, display sizes, font scaling and assistive technology on the intended phone/tablet configurations.
+- PR #128 validation workflow [#49578505670](https://github.com/ErTapanJatakia/BanyaTimer/actions/runs/49578505670) completed successfully. Build/tests, QA diagnostics compilation, isolation verifiers, release APK verifier tests, merged manifest checks and advisory Android Lint all passed.
+- The immediately preceding main workflow [#49578045772](https://github.com/ErTapanJatakia/BanyaTimer/actions/runs/49578045772) completed successfully, including signed APK build and release metadata/signature verification. It ran against commit `be8a594a493d6aa1a4117346cc1d015f21204ac0`, before PR #128 was merged; its artifact is therefore not the post-PR-#128 release candidate.
+- The post-merge main workflow [#49579385318](https://github.com/ErTapanJatakia/BanyaTimer/actions/runs/49579385318) was triggered for commit `e0034b50e3bd8095badf7f336a4c6c89a9a6682a`. Its final conclusion and signed release artifact must be recorded after the run completes. Do not treat a queued/in-progress run as a successful release build.
+- Android Accessibility Lint remains advisory/non-blocking. No additional CI job was introduced for the QA source-tree policy; its regression tests run in the existing test discovery path.
 
-No production app crash, destructive data test or secret-bearing telemetry test should be used as a substitute for a controlled QA environment.
+## Physical-device and accessibility acceptance
 
-## RuStore release-readiness
+The owner has reported physical-device acceptance and accessibility acceptance as passed. This is owner-reported acceptance evidence, not a fresh independent test performed by this source/CI audit.
 
-### Verified engineering assets
+Source/CI cannot independently reproduce accessory and device-specific checks such as BLE sensor pairing, wearable notification receipt, Bluetooth audio routing, Android Keystore invalidation/recovery, or screen-reader/display behaviour across physical phone/tablet configurations. Retain the owner's acceptance record separately; do not infer new test results from a successful CI build.
 
-- App icon/branding asset exists at `assets/branding/BanyaTimer_Logo.png` and is used by the launcher mipmap resources.
+## RuStore release readiness
+
+### Verified engineering baseline
+
+- App icon/branding asset: `assets/branding/BanyaTimer_Logo.png`, used by launcher mipmap resources.
 - Application package: `com.banyatimer.app`.
 - Version guard: `1.0.0`, versionCode `1`.
 - Licence: All Rights Reserved.
-- The latest baseline signed release artifact is [workflow #49503261698](https://github.com/ErTapanJatakia/BanyaTimer/actions/runs/49503261698), artifact `BanyaTimer-release-signed` (ID `16861012279`).
-- Baseline APK SHA-256: `4499251bccf42ea830762b6890b858b78b89fb51c3f456e1c8f907948d641edf`.
-- Baseline verifier confirmed package/version/SDK/permission posture and expected signing certificate; apksigner v1/v2 verification passed.
-- Listing copy draft exists at `docs/RUSTORE_LISTING_DRAFT.md`.
+- Listing copy draft: `docs/RUSTORE_LISTING_DRAFT.md`.
+- Production app remains offline-first and must not acquire telemetry SDKs or INTERNET permission through the QA harness work.
+- The QA diagnostics APK is not a release artifact and must never be submitted to RuStore.
 
 ### Remaining owner/store gates
 
-- A fresh signed APK must be generated from the merged audit branch after CI passes; the baseline APK above predates the fractional-average correction.
-- Owner must review the exact final binary and SHA-256.
-- Store screenshots are not currently present in the repository. They must be captured from the final app build/device and must not be fabricated.
-- Owner review of listing copy, category and store metadata remains required.
-- RuStore upload and publication are owner-controlled actions and have not been performed.
+- Complete and inspect the post-PR-#128 signed release artifact from workflow #49579385318, including exact package/version, manifest permissions, debuggable state, signing certificate and APK signature.
+- Record the exact APK SHA-256 and artifact ID only after that workflow succeeds and the artifact is inspected.
+- Owner review/retention of the exact final binary.
+- Genuine screenshots captured from the final app build/device; do not fabricate screenshots.
+- Owner review of listing copy, category and store metadata.
+- RuStore upload and publication remain owner-controlled actions and have not been performed.
 - Keep versionName `1.0.0` and versionCode `1` unchanged until the owner explicitly confirms both upload and publication.
 
 ## Release decision
 
-**Implementation:** source-audited; 86/86 implementation items are recorded at 100% on this branch, pending the branch CI result for the one code correction.  
-**Hardware acceptance:** pending actual device/accessory testing.  
-**Store readiness:** not yet fully closed; final branch APK, owner binary review and store screenshots/metadata remain.  
+**Feature implementation:** 86/86 (100%).  
+**QA isolation engineering:** PRs #118–#128 merged; PR #128 validation passed.  
+**Current signed release candidate:** post-merge workflow #49579385318 pending final result at the time of this audit update.  
+**Physical/accessibility acceptance:** owner-reported passed; not independently reproduced by this audit.  
+**Store readiness:** final post-merge binary review and store assets/metadata remain owner gates.  
 **RuStore publication:** not submitted and not published.
 
-This document intentionally separates engineering implementation from device acceptance and owner-controlled distribution.
+This document intentionally separates implementation, automated verification, physical acceptance and owner-controlled distribution.
