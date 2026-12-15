@@ -41,13 +41,20 @@ def verify(root: Path) -> list[str]:
         return ["Required Android Gradle or production manifest file is missing."]
 
     build_text = gradle.read_text(encoding="utf-8")
-    for line_no, line in enumerate(build_text.splitlines(), 1):
-        if any(coordinate in line for coordinate in DIAGNOSTIC_COORDINATES):
-            if not re.search(r"\bqaImplementation\s*\(", line):
-                errors.append(
-                    f"Diagnostic dependency at app/build.gradle.kts:{line_no} "
-                    "must use qaImplementation."
-                )
+    # Match dependency declarations across line breaks as well as single-line DSL.
+    dependency_pattern = re.compile(
+        r"(?P<configuration>[A-Za-z][A-Za-z0-9_]*)\s*\(\s*"
+        r"""["'](?:io\.sentry|ru\.ok\.tracer):""",
+        re.MULTILINE,
+    )
+    for match in dependency_pattern.finditer(build_text):
+        configuration = match.group("configuration")
+        if configuration != "qaImplementation":
+            line_no = build_text.count("\n", 0, match.start()) + 1
+            errors.append(
+                f"Diagnostic dependency at app/build.gradle.kts:{line_no} "
+                "must use qaImplementation."
+            )
     if re.search(r'id\s*\(\s*"ru\.ok\.tracer"\s*\)', build_text):
         errors.append("The Tracer Gradle plugin must not be applied to the production app module.")
 
