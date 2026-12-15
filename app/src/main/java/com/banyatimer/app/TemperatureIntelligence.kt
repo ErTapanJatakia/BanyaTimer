@@ -44,9 +44,9 @@ internal object TemperatureIntelligence {
             "Change from first to latest: ${formatSigned(change)} °C ($trend)"
 
         return if (russian)
-            "Анализ температуры\nПоказаний: ${samples.size}\nПоследнее: ${format(latest)} °C\nДиапазон записей: ${format(minimum)}–${format(maximum)} °C\n$trendLine\nЭто описательная сводка ваших записей, а не оценка безопасности или медицинская рекомендация."
+            "Анализ температуры\nПоказаний: ${samples.size}\nПоследнее: ${format(latest)} °C\nСреднее: ${format(average)} °C\nДиапазон записей: ${format(minimum)}–${format(maximum)} °C\n$durationLine\n$trendLine\nЭто описательная сводка ваших записей, а не оценка безопасности или медицинская рекомендация."
         else
-            "Temperature insights\nReadings: ${samples.size}\nLatest: ${format(latest)} °C\nRecorded range: ${format(minimum)}–${format(maximum)} °C\n$trendLine\nThis describes your log; it is not a safety assessment or medical advice."
+            "Temperature insights\nReadings: ${samples.size}\nLatest: ${format(latest)} °C\nAverage: ${format(average)} °C\nRecorded range: ${format(minimum)}–${format(maximum)} °C\n$durationLine\n$trendLine\nThis describes your log; it is not a safety assessment or medical advice."
     }
 
     private fun format(value: Float): String = String.format(Locale.US, "%.1f", value)
