@@ -38,7 +38,7 @@ jobs:
         if: github.event_name == 'pull_request'
         run: gradle --no-daemon :diagnostics:assembleQa
       - name: Build standalone QA diagnostics application (trusted event, secrets)
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         env:
           TRACER_APP_TOKEN: ${{ secrets.TRACER_APP_TOKEN }}
           TRACER_PLUGIN_TOKEN: ${{ secrets.TRACER_PLUGIN_TOKEN }}
