@@ -352,7 +352,7 @@ internal class SessionStore(context: android.content.Context) : SQLiteOpenHelper
         val completedRounds = scalar("SELECT COALESCE(SUM(completed_rounds),0) FROM sessions")
         val events = scalar("SELECT COUNT(*) FROM session_round_events")
         val observations = scalar("SELECT COUNT(*) FROM session_observations")
-        val plannedMinutes = scalar("SELECT COALESCE(SUM((heat_minutes + rest_minutes) * completed_rounds),0) FROM sessions")
+        val plannedMinutes = scalar("SELECT COALESCE(SUM((heat_minutes + rest_minutes) * rounds),0) FROM sessions")
         val averageRounds = if (total == 0L) 0L else completedRounds / total
         val latest = db.rawQuery("SELECT started_at,completed_rounds,rounds FROM sessions ORDER BY started_at DESC LIMIT 1", null).use { c ->
             if (c.moveToFirst()) DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, if (russian) Locale.forLanguageTag("ru") else Locale.ENGLISH).format(Date(c.getLong(0))) + " · " + c.getInt(1) + "/" + c.getInt(2) + if (russian) " заходов" else " rounds" else "—"
