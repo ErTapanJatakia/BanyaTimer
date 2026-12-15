@@ -54,6 +54,11 @@ class DiagnosticsIsolationTests(unittest.TestCase):
         )
         self.assertEqual([], verify(self.root))
 
+    def test_rejects_tracer_gradle_plugin_on_app_module(self):
+        path = self.root / "app/build.gradle.kts"
+        path.write_text('plugins { id("ru.ok.tracer") version "1.6.0" }', encoding="utf-8")
+        self.assertTrue(any("Gradle plugin" in error for error in verify(self.root)))
+
     def test_rejects_diagnostics_application_in_production_manifest(self):
         path = self.root / "app/src/main/AndroidManifest.xml"
         path.write_text(
@@ -63,9 +68,15 @@ class DiagnosticsIsolationTests(unittest.TestCase):
         )
         self.assertTrue(any("diagnostics Application" in error for error in verify(self.root)))
 
-    def test_rejects_diagnostics_class_in_production_sources(self):
+    def test_rejects_diagnostics_class_in_main_production_sources(self):
         path = self.root / "app/src/main/Diagnostics.kt"
         path.write_text("class DiagnosticsActivity", encoding="utf-8")
+        self.assertTrue(any("DiagnosticsActivity" in error for error in verify(self.root)))
+
+    def test_rejects_diagnostics_class_in_release_source_set(self):
+        path = self.root / "app/src/release"
+        path.mkdir(parents=True)
+        (path / "Diagnostics.kt").write_text("class DiagnosticsActivity", encoding="utf-8")
         self.assertTrue(any("DiagnosticsActivity" in error for error in verify(self.root)))
 
     def test_requires_qa_manifest_for_qa_diagnostics(self):
@@ -84,6 +95,18 @@ class DiagnosticsIsolationTests(unittest.TestCase):
         )
         errors = verify(self.root)
         self.assertTrue(any("INTERNET" in error for error in errors))
+
+    def test_accepts_complete_qa_manifest_overlay(self):
+        (self.root / "app/src/qa/DiagnosticsActivity.kt").write_text(
+            "class DiagnosticsActivity", encoding="utf-8"
+        )
+        (self.root / "app/src/qa/AndroidManifest.xml").write_text(
+            '<manifest xmlns:android="http://schemas.android.com/apk/res/android">'
+            '<uses-permission android:name="android.permission.INTERNET" />'
+            '<application android:name=".BanyaTimerTracerApplication" /></manifest>',
+            encoding="utf-8",
+        )
+        self.assertEqual([], verify(self.root))
 
 
 if __name__ == "__main__":
