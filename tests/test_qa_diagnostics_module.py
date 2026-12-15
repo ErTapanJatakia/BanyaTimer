@@ -2,6 +2,7 @@ import sys, tempfile, unittest
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/".github"/"scripts"))
 from verify_qa_diagnostics_module import verify
+
 class QaDiagnosticsModuleTests(unittest.TestCase):
  def setUp(self):
   self.temp=tempfile.TemporaryDirectory(); self.root=Path(self.temp.name)
@@ -9,11 +10,20 @@ class QaDiagnosticsModuleTests(unittest.TestCase):
   (self.root/"diagnostics/build.gradle.kts").write_text('plugins { id("com.android.application"); id("ru.ok.tracer") }\nandroid { defaultConfig { applicationId = "com.banyatimer.diagnostics" }; buildTypes { create("qa") { applicationIdSuffix = ".qa" } } }\ndependencies { add("qaImplementation", platform("io.sentry:sentry-bom:8.59.0")); add("qaImplementation", "ru.ok.tracer:tracer-crash-report:1.6.0") }',encoding="utf-8")
   (self.root/"diagnostics/src/qa/AndroidManifest.xml").write_text('<manifest xmlns:android="http://schemas.android.com/apk/res/android"><uses-permission android:name="android.permission.INTERNET"/><application android:name=".BanyaTimerTracerApplication"><activity android:name=".DiagnosticsActivity" android:exported="true"/></application></manifest>',encoding="utf-8")
   (self.root/"diagnostics/src/qa/java/com/banyatimer/diagnostics").mkdir(parents=True)
-  (self.root/"diagnostics/src/qa/java/com/banyatimer/diagnostics/BanyaTimerTracerApplication.kt").write_text("class BanyaTimerTracerApplication",encoding="utf-8")
-  (self.root/"diagnostics/src/qa/java/com/banyatimer/diagnostics/DiagnosticsActivity.kt").write_text("class DiagnosticsActivity",encoding="utf-8")
+  (self.root/"diagnostics/src/qa/java/com/banyatimer/diagnostics/BanyaTimerTracerApplication.kt").write_text("""class BanyaTimerTracerApplication {
+ options.isAttachScreenshot = false
+ options.isAttachViewHierarchy = false
+ options.enableAllAutoBreadcrumbs(false)
+ options.isSendDefaultPii = false
+ options.isAnrEnabled = false
+ options.isEnableNdk = false
+ options.isEnableAutoSessionTracking = false
+ }""",encoding="utf-8")
+  (self.root/"diagnostics/src/qa/java/com/banyatimer/diagnostics/DiagnosticsActivity.kt").write_text("BanyaTimer-QA-TRACER-EVENT BanyaTimer-QA-SENTRY-EVENT BanyaTimer-QA-FATAL-HANDLER-CHAIN",encoding="utf-8")
   (self.root/"app/build.gradle.kts").write_text('plugins { id("com.android.application") }',encoding="utf-8")
   (self.root/"app/src/main/AndroidManifest.xml").write_text('<manifest xmlns:android="http://schemas.android.com/apk/res/android"><application android:name=".MainApplication"/></manifest>',encoding="utf-8")
   self.addCleanup(self.temp.cleanup)
+
  def test_valid_standalone_qa_module_passes(self): self.assertEqual([],verify(self.root))
  def test_rejects_production_app_dependency(self):
   p=self.root/"diagnostics/build.gradle.kts"; p.write_text(p.read_text()+'\ndependencies { implementation(project(":app")) }',encoding="utf-8")
@@ -30,4 +40,41 @@ class QaDiagnosticsModuleTests(unittest.TestCase):
  def test_rejects_diagnostic_sdk_outside_qa_configuration(self):
   p=self.root/"diagnostics/build.gradle.kts"; p.write_text(p.read_text().replace('add("qaImplementation", "ru.ok.tracer:', 'add("implementation", "ru.ok.tracer:'),encoding="utf-8")
   self.assertTrue(any("qaImplementation" in e for e in verify(self.root)))
+ def test_rejects_sentry_default_pii_enabled(self):
+  p=self.root/"diagnostics/src/qa/java/com/banyatimer/diagnostics/BanyaTimerTracerApplication.kt"
+  p.write_text("""class BanyaTimerTracerApplication {
+ options.isAttachScreenshot = false
+ options.isAttachViewHierarchy = false
+ options.enableAllAutoBreadcrumbs(false)
+ options.isSendDefaultPii = true
+ options.isAnrEnabled = false
+ options.isEnableNdk = false
+ options.isEnableAutoSessionTracking = false
+ }""",encoding="utf-8")
+  self.assertTrue(any("must not enable PII" in e for e in verify(self.root)))
+ def test_rejects_enabled_automatic_collection(self):
+  p=self.root/"diagnostics/src/qa/java/com/banyatimer/diagnostics/BanyaTimerTracerApplication.kt"
+  safe=p.read_text(encoding="utf-8")
+  unsafe = (
+   ("options.isAttachScreenshot = false","options.isAttachScreenshot = true"),
+   ("options.isAttachViewHierarchy = false","options.isAttachViewHierarchy = true"),
+   ("options.enableAllAutoBreadcrumbs(false)","options.enableAllAutoBreadcrumbs(true)"),
+   ("options.isAnrEnabled = false","options.isAnrEnabled = true"),
+   ("options.isEnableNdk = false","options.isEnableNdk = true"),
+   ("options.isEnableAutoSessionTracking = false","options.isEnableAutoSessionTracking = true"),
+  )
+  for disabled, enabled in unsafe:
+   with self.subTest(setting=enabled):
+    p.write_text(safe.replace(disabled,enabled),encoding="utf-8")
+    self.assertTrue(any("must not enable PII" in e for e in verify(self.root)))
+  p.write_text(safe,encoding="utf-8")
+ def test_rejects_missing_synthetic_marker(self):
+  p=self.root/"diagnostics/src/qa/java/com/banyatimer/diagnostics/DiagnosticsActivity.kt"
+  p.write_text("BanyaTimer-QA-TRACER-EVENT BanyaTimer-QA-SENTRY-EVENT",encoding="utf-8")
+  self.assertTrue(any("FATAL-HANDLER-CHAIN" in e for e in verify(self.root)))
+ def test_rejects_user_data_access_in_qa_harness(self):
+  p=self.root/"diagnostics/src/qa/java/com/banyatimer/diagnostics/DiagnosticsActivity.kt"
+  p.write_text('class DiagnosticsActivity { fun read() = getSharedPreferences("sessions", 0) }',encoding="utf-8")
+  self.assertTrue(any("must not access user/device records" in e for e in verify(self.root)))
+
 if __name__=="__main__": unittest.main()
