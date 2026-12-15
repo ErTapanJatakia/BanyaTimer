@@ -9,8 +9,9 @@ This plan covers owner-led physical acceptance of the signed Android APK. CI val
 - Version code: `1`
 - Licence: All Rights Reserved
 - Distribution: private physical test only; RuStore submission remains deferred.
-- Current consolidated candidate: GitHub Actions workflow [#49491724642](https://github.com/ErTapanJatakia/BanyaTimer/actions/runs/49491724642), commit `abf10ffbfdde21f138ff5c934d1fe6f8fdd5dfc9`.
-- Artifact: `BanyaTimer-release-signed`, artifact ID `16856103373`.
+- Current baseline signed candidate: GitHub Actions workflow [#49503261698](https://github.com/ErTapanJatakia/BanyaTimer/actions/runs/49503261698), application-code commit `71695c1eaafce605cd72049933d0ac800ecbc907`.
+- Baseline artifact: `BanyaTimer-release-signed`, artifact ID `16861012279`.
+- A newer audit branch corrects fractional average formatting in the all-session report. Do not use the baseline artifact as the final candidate until that branch is merged and a fresh signed release workflow succeeds.
 
 Install only the signed release APK, not the debug APK or any QA-suffixed diagnostics build. Keep the artifact's commit, signing certificate and SHA-256 evidence with the test record.
 
