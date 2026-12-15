@@ -42,6 +42,41 @@ class MergedManifestSecurityTests(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, "Prohibited"):
             self.verify_text(bad)
 
+    def test_rejects_every_prohibited_network_permission(self):
+        prohibited = (
+            "INTERNET",
+            "ACCESS_NETWORK_STATE",
+            "CHANGE_NETWORK_STATE",
+            "ACCESS_WIFI_STATE",
+            "CHANGE_WIFI_STATE",
+            "NEARBY_WIFI_DEVICES",
+        )
+        for permission in prohibited:
+            with self.subTest(permission=permission):
+                bad = VALID.replace(
+                    '<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />',
+                    '<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />'
+                    f'<uses-permission android:name="android.permission.{permission}" />'
+                )
+                with self.assertRaisesRegex(SystemExit, "Prohibited"):
+                    self.verify_text(bad)
+
+    def test_rejects_prohibited_sdk_scoped_permission(self):
+        bad = VALID.replace(
+            '<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />',
+            '<uses-permission-sdk-23 android:name="android.permission.ACCESS_NETWORK_STATE" />'
+        )
+        with self.assertRaisesRegex(SystemExit, "Prohibited"):
+            self.verify_text(bad)
+
+    def test_rejects_prohibited_sdk_m_scoped_permission(self):
+        bad = VALID.replace(
+            '<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />',
+            '<uses-permission-sdk-m android:name="android.permission.NEARBY_WIFI_DEVICES" />'
+        )
+        with self.assertRaisesRegex(SystemExit, "Prohibited"):
+            self.verify_text(bad)
+
     def test_rejects_unexpected_exported_component(self):
         bad = VALID.replace(
             '</application>',
