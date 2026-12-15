@@ -52,6 +52,16 @@ android {
 }
 
 tracer {
+    // The plugin requires a default configuration for non-QA variants.
+    // Keep it explicitly credential-free and disabled.
+    create("defaultConfig") {
+        appToken = ""
+        pluginToken = ""
+        isDisabled = true
+        uploadMapping = false
+        uploadNativeSymbols = false
+        dontFailOnUploadFailure = true
+    }
     create("qa") {
         appToken = tracerAppToken
         pluginToken = tracerPluginToken
