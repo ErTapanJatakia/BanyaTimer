@@ -19,7 +19,7 @@
 
 ## Comprehensive register
 
-**Current verified engineering progress (register average):** 97.0% across 86 tracked items. BT-028 is merged into `main`; its blocking Android build and unit tests passed. Owner device-level audio verification is tracked separately from engineering completion.
+**Current verified engineering progress (register average):** 97.3% across 86 tracked items. PR #102 implementation is on its branch; blocking build and unit tests passed, while advisory lint is still running. These changes are not merged into main.
 
 | ID | Proposed Feature | What it will do? | Priority | Implementation Status |
 |---|---|---|---|---|
@@ -61,8 +61,8 @@
 | BT-036 | Session Export CSV/JSON | Export session history, observations and round-by-round events in portable CSV and JSON formats. | P2 | **100%** ▰▰▰▰▰▰▰▰▰▰ Owner-reported CSV/JSON export and file interoperability acceptance passed
 | BT-037 | Session Reports | Generate readable summaries of historical session activity. | P3 | **80%** ▰▰▰▰▰▰▰▰▱▱ Localized report includes session totals, average rounds, planned minutes, phase-event/journal counts and dated latest-session summary
 | BT-038 | Personal Records | Highlight user-defined or automatically calculated personal session records. | P3 | **80%** ▰▰▰▰▰▰▰▰▱▱ Personal records now identify the date associated with most completed rounds, longest configured heat/rest and most planned session time; localized output
-| BT-039 | Light Theme | Provide a light appearance option. | P2 | **80%** ▰▰▰▰▰▰▰▰▱▱ Persistent light appearance theme; UI-wide visual audit remains
-| BT-040 | Dark Theme | Provide a dark appearance option suitable for low-light environments. | P1 | **80%** ▰▰▰▰▰▰▰▰▱▱ Persistent dark appearance theme; UI-wide visual audit remains
+| BT-039 | Light Theme | Provide a light appearance option. | P2 | **90%** ▰▰▰▰▰▰▰▰▰▱ Persistent light palette with contrast-based foreground selection for primary actions and selected navigation; automated WCAG AA filled-control regression tests pass in PR #102; broader screen-level visual audit remains |
+| BT-040 | Dark Theme | Provide a dark appearance option suitable for low-light environments. | P1 | **90%** ▰▰▰▰▰▰▰▰▰▱ Persistent dark palette with dark high-contrast text on amber primary-action and selected-navigation surfaces; automated WCAG AA filled-control regression tests pass in PR #102; broader screen-level visual audit remains |
 | BT-041 | Multiple Colour Themes | Offer additional user-selectable colour schemes. | P3 | **100%** ▰▰▰▰▰▰▰▰▰▰ Three persistent, selectable built-in palettes (light, dark and forest); automated WCAG contrast regression tests cover all three. A user-defined palette editor is outside this feature's defined scope. |
 | BT-042 | English/Russian Localisation | Provide English and Russian user-interface strings. | P0 | **100%** ▰▰▰▰▰▰▰▰▰▰ Implemented baseline |
 | BT-043 | Language Persistence | Remember the user's selected language across app restarts. | P1 | **100%** ▰▰▰▰▰▰▰▰▰▰ Owner-reported English/Russian language persistence acceptance passed
