@@ -159,3 +159,16 @@ Static source scanning and successful compilation are defence-in-depth controls,
 Main workflow #49578045772 succeeded and generated signed artifacts for pre-PR-#128 commit `be8a594a493d6aa1a4117346cc1d015f21204ac0`. The post-PR-#128 main workflow is #49579385318 for commit `e0034b50e3bd8095badf7f336a4c6c89a9a6682a`; its final signed artifact must be inspected before it is named as the current release candidate.
 
 The owner has reported physical-device and accessibility acceptance as passed. This review records that as owner-reported evidence, not as an independent penetration test or fresh device assessment. No RuStore submission or publication is implied.
+
+
+## Post-PR-#128 main release verification — 15 December 2026
+
+The previous QA-isolation addendum's statement that main workflow #49579385318 was pending is superseded. Workflow [#49579385318](https://github.com/ErTapanJatakia/BanyaTimer/actions/runs/49579385318) completed successfully for commit `e0034b50e3bd8095badf7f336a4c6c89a9a6682a`. Build/tests, standalone QA diagnostics compilation, QA isolation verification, release APK verifier tests, merged debug/release manifest security checks, advisory Android Lint, signed APK build and release-manifest/signature verification all passed.
+
+The signed artifact is `BanyaTimer-release-signed`, ID `16897499633`, expires 29 December 2026. Artifact ZIP SHA-256: `b3f9eba59a10be2cc446a9fc0449a09656b386266acb39103e168490639a7246`. APK SHA-256: `8d9c132e38fff24cbc2c5c60c90042fa3142cb680718fc685abf8bc784359503`.
+
+The workflow manifest confirms package `com.banyatimer.app`, version `1.0.0` / code `1`, min SDK 23 / target SDK 35, `Debuggable: false`, absence of prohibited network/diagnostic permissions, absence of QA-only DiagnosticsActivity from DEX, and signing certificate SHA-256 `59:36:88:19:87:A0:2B:06:89:04:78:CC:15:EB:C8:4E:6B:3C:54:14:CE:65:44:55:87:13:2B:C7:28:EF:2A:05`. The workflow verifier reported APK signature verification passed, including v1 and v2 schemes.
+
+The artifact ZIP was downloaded and inspected; it contains the signed APK and release manifest. The workflow artifact inventory contains the release APK, debug APK and Android Lint report; no standalone QA diagnostics APK artifact was published.
+
+This verification does not close the separate telemetry runtime/privacy gates listed above and does not represent RuStore submission or publication. The owner has reported physical-device and accessibility acceptance as passed; this review continues to record that as owner-reported evidence.

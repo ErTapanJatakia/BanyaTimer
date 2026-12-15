@@ -90,3 +90,36 @@ Source/CI cannot independently reproduce accessory and device-specific checks su
 **RuStore publication:** not submitted and not published.
 
 This document intentionally separates implementation, automated verification, physical acceptance and owner-controlled distribution.
+
+
+## Post-merge release artifact verification — 15 December 2026
+
+The post-PR-#128 main workflow [#49579385318](https://github.com/ErTapanJatakia/BanyaTimer/actions/runs/49579385318) completed successfully for main commit `e0034b50e3bd8095badf7f336a4c6c89a9a6682a`. All build/test, QA isolation, release verifier, merged manifest and advisory Android Lint steps passed. The signed release APK was generated and the workflow's release verifier reported signature verification passed.
+
+**Signed release artifact**
+- Artifact: `BanyaTimer-release-signed`
+- Artifact ID: `16897499633`
+- Workflow: `49579385318`
+- Artifact ZIP SHA-256: `b3f9eba59a10be2cc446a9fc0449a09656b386266acb39103e168490639a7246`
+- APK filename: `app-release.apk`
+- APK size: `12,272,345` bytes
+- APK SHA-256: `8d9c132e38fff24cbc2c5c60c90042fa3142cb680718fc685abf8bc784359503`
+- Manifest SHA-256: `56900f0c0b78de6adeec8e5f3692eb8716d0d82621c455d0c319968dc63de18b`
+- Artifact retention expiry: 29 December 2026
+
+**Release manifest verification**
+- Commit: `e0034b50e3bd8095badf7f336a4c6c89a9a6682a`
+- Package: `com.banyatimer.app`
+- Version: `1.0.0`; versionCode: `1`
+- Minimum SDK: 23; target SDK: 35
+- Debuggable: `false`
+- Prohibited network/diagnostic permissions: absent
+- QA-only `DiagnosticsActivity`: absent from DEX payloads
+- Signing certificate SHA-256: `59:36:88:19:87:A0:2B:06:89:04:78:CC:15:EB:C8:4E:6B:3C:54:14:CE:65:44:55:87:13:2B:C7:28:EF:2A:05`
+- APK signature verification: passed; v1 and v2 schemes verified by the workflow verifier.
+
+The downloaded artifact archive was inspected and contains only `app-release.apk` and `release-manifest.txt`. The main workflow published no `BanyaTimer-qa-diagnostics` artifact. The QA diagnostics build ran in the trusted main workflow for validation but remained unpublished.
+
+The earlier “pending” references above describe the state at the time of the original audit and are superseded by this completed verification record.
+
+**Release handoff remains owner-controlled:** review and retain the exact binary; complete authentic store screenshots and listing metadata; submit to RuStore only when explicitly instructed. This successful build does not itself upload or publish the app.
