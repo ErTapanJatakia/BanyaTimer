@@ -8,7 +8,21 @@ class QaDiagnosticsModuleTests(unittest.TestCase):
   self.temp=tempfile.TemporaryDirectory(); self.root=Path(self.temp.name)
   (self.root/"diagnostics/src/qa").mkdir(parents=True); (self.root/"app/src/main").mkdir(parents=True)
   (self.root/".github/workflows").mkdir(parents=True)
-  (self.root/".github/workflows/android.yml").write_text("name: Android CI\\n",encoding="utf-8")
+  (self.root/".github/workflows/android.yml").write_text("""name: Android CI
+jobs:
+  build:
+    steps:
+      - name: Build standalone QA diagnostics application (pull request, no secrets)
+        if: github.event_name == 'pull_request'
+        run: gradle --no-daemon :diagnostics:assembleQa
+      - name: Build standalone QA diagnostics application (trusted event, secrets)
+        if: github.event_name != 'pull_request'
+        env:
+          TRACER_APP_TOKEN: ${{ secrets.TRACER_APP_TOKEN }}
+          TRACER_PLUGIN_TOKEN: ${{ secrets.TRACER_PLUGIN_TOKEN }}
+          TRACER_SENTRY_DSN: ${{ secrets.TRACER_SENTRY_DSN }}
+        run: gradle --no-daemon :diagnostics:assembleQa
+""",encoding="utf-8")
   (self.root/"diagnostics/build.gradle.kts").write_text('plugins { id("com.android.application"); id("ru.ok.tracer") }\nandroid { defaultConfig { applicationId = "com.banyatimer.diagnostics" }; buildTypes { create("qa") { applicationIdSuffix = ".qa"; buildConfigField("String", "TRACER_SENTRY_DSN", "\\\"$escapedSentryDsn\\\"") } } }\ndependencies { add("qaImplementation", platform("io.sentry:sentry-bom:8.59.0")); add("qaImplementation", "ru.ok.tracer:tracer-crash-report:1.6.0") }\nval sentryDsn = providers.environmentVariable("TRACER_SENTRY_DSN")\nval tracerAppToken = providers.environmentVariable("TRACER_APP_TOKEN")\nval tracerPluginToken = providers.environmentVariable("TRACER_PLUGIN_TOKEN")\ntracer { create("defaultConfig") { appToken = ""; pluginToken = ""; isDisabled = true; uploadMapping = false; uploadNativeSymbols = false; dontFailOnUploadFailure = true }; create("qa") { appToken = tracerAppToken; pluginToken = tracerPluginToken; isDisabled = tracerAppToken.isBlank(); uploadMapping = false; uploadNativeSymbols = false; dontFailOnUploadFailure = true } }',encoding="utf-8")
   (self.root/"diagnostics/src/qa/AndroidManifest.xml").write_text('<manifest xmlns:android="http://schemas.android.com/apk/res/android"><uses-permission android:name="android.permission.INTERNET"/><application android:name=".BanyaTimerTracerApplication"><activity android:name=".DiagnosticsActivity" android:exported="true"/></application></manifest>',encoding="utf-8")
   (self.root/"diagnostics/src/qa/java/com/banyatimer/diagnostics").mkdir(parents=True)
@@ -28,6 +42,12 @@ class QaDiagnosticsModuleTests(unittest.TestCase):
   self.addCleanup(self.temp.cleanup)
 
  def test_valid_standalone_qa_module_passes(self): self.assertEqual([],verify(self.root))
+ def test_rejects_telemetry_secrets_in_pull_request_step(self):
+  p=self.root/".github/workflows/android.yml"
+  content=p.read_text(encoding="utf-8")
+  content=content.replace("if: github.event_name == 'pull_request'\\n        run:", "if: github.event_name == 'pull_request'\\n        env:\\n          TRACER_APP_TOKEN: ${{ secrets.TRACER_APP_TOKEN }}\\n        run:")
+  p.write_text(content,encoding="utf-8")
+  self.assertTrue(any("must never receive telemetry secrets" in e for e in verify(self.root)))
  def test_rejects_public_qa_diagnostics_artifact_upload(self):
   p=self.root/".github/workflows/android.yml"
   p.write_text("name: Android CI\\nname: BanyaTimer-qa-diagnostics\\npath: diagnostics/build/outputs/apk/qa/*.apk",encoding="utf-8")
