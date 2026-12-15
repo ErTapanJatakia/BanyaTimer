@@ -274,3 +274,16 @@ Package remains `com.banyatimer.app`; version remains `1.0.0`, versionCode `1`; 
 - [ ] Final RuStore listing, icon and authentic device screenshots review; owner upload and publication confirmation.
 
 Package remains `com.banyatimer.app`; version remains `1.0.0`, versionCode `1`; licence remains **All Rights Reserved**. No RuStore upload or publication has been performed or authorised.
+
+
+## Engineering evidence reconciliation — 15 December 2026 (PR #124 merged)
+
+- [x] PR #124 merged by squash as `1310e93b558f9352be33f07d6a42ac1316c8136f`.
+- [x] PR validation workflow #49567969589 passed on head commit `1f50433e524c45ea37446420580c9ea0d5b7990e`. Android build/unit tests, uncredentialed standalone QA diagnostics build, QA isolation policy verifier, release APK verifier tests, production/QA isolation, debug/release merged-manifest checks and advisory Android Lint all passed.
+- [x] Pull-request QA diagnostics build received no Tracer credentials or Sentry DSN; the trusted-event secret-bearing step was skipped as intended.
+- [x] PR validation artifact inventory contains no `BanyaTimer-qa-diagnostics` artifact. The existing eight historical QA diagnostics artifacts remain listed with expiry timestamps on 22 December 2026; the current workflow did not create another.
+- [ ] Main workflow #49568535010 on merge commit `1310e93b558f9352be33f07d6a42ac1316c8136f` must complete successfully before treating the merged commit as fully validated on main.
+- [ ] Confirm previously exposed Tracer credentials have been rotated; this cannot be established from build/test evidence. Never place tokens or DSNs in source, chat, logs or committed evidence.
+- [ ] Controlled QA runtime test of synthetic Tracer/Sentry event delivery, payload contents, metadata minimisation, vendor retention/access/deletion controls and fatal-handler coexistence remains pending.
+
+The changes affect only the isolated diagnostics build configuration, GitHub Actions secret handling, verifier tests and QA documentation. Production application code, package, permissions, release signing, version and licence remain unchanged. No RuStore upload or publication has been performed or authorised.
