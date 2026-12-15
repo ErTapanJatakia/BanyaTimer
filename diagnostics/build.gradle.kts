@@ -22,7 +22,7 @@ android {
         minSdk = 23
         targetSdk = 35
         versionCode = 1
-        versionName = "1.0.0-qa"
+        versionName = "1.0.0"
         buildConfigField("String", "TRACER_SENTRY_DSN", "\"$escapedSentryDsn\"")
     }
 
@@ -74,8 +74,5 @@ dependencies {
     qaImplementation(platform("ru.ok.tracer:tracer-platform:1.6.0"))
     qaImplementation("ru.ok.tracer:tracer-crash-report")
     qaImplementation("ru.ok.tracer:tracer-crash-report-native")
-    qaImplementation("ru.ok.tracer:tracer-heap-dumps")
     qaImplementation("ru.ok.tracer:tracer-disk-usage")
-    qaImplementation("ru.ok.tracer:tracer-profiler-sampling")
-    qaImplementation("ru.ok.tracer:tracer-profiler-systrace")
 }
