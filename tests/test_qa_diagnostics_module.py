@@ -36,7 +36,7 @@ jobs:
  options.isEnableNdk = false
  options.isEnableAutoSessionTracking = false
  }""",encoding="utf-8")
-  (self.root/"diagnostics/src/qa/java/com/banyatimer/diagnostics/DiagnosticsActivity.kt").write_text("BanyaTimer-QA-TRACER-EVENT BanyaTimer-QA-SENTRY-EVENT BanyaTimer-QA-FATAL-HANDLER-CHAIN",encoding="utf-8")
+  (self.root/"diagnostics/src/qa/java/com/banyatimer/diagnostics/DiagnosticsActivity.kt").write_text("""BanyaTimer-QA-TRACER-EVENT BanyaTimer-QA-SENTRY-EVENT BanyaTimer-QA-FATAL-HANDLER-CHAIN\nfun confirmSyntheticSubmission() { setPositiveButton("Send synthetic event") }""",encoding="utf-8")
   (self.root/"app/build.gradle.kts").write_text('plugins { id("com.android.application") }',encoding="utf-8")
   (self.root/"app/src/main/AndroidManifest.xml").write_text('<manifest xmlns:android="http://schemas.android.com/apk/res/android"><application android:name=".MainApplication"/></manifest>',encoding="utf-8")
   self.addCleanup(self.temp.cleanup)
