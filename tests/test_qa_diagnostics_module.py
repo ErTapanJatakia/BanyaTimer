@@ -1,0 +1,27 @@
+import sys, tempfile, unittest
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/".github"/"scripts"))
+from verify_qa_diagnostics_module import verify
+class QaDiagnosticsModuleTests(unittest.TestCase):
+ def setUp(self):
+  self.temp=tempfile.TemporaryDirectory(); self.root=Path(self.temp.name)
+  (self.root/"diagnostics/src/main").mkdir(parents=True); (self.root/"app/src/main").mkdir(parents=True)
+  (self.root/"diagnostics/build.gradle.kts").write_text('plugins { id("com.android.application"); id("ru.ok.tracer") }\nandroid { defaultConfig { applicationId = "com.banyatimer.diagnostics" }; buildTypes { create("qa") { applicationIdSuffix = ".qa" } } }\ndependencies { implementation(platform("io.sentry:sentry-bom:8.59.0")); implementation("ru.ok.tracer:tracer-crash-report:1.6.0") }',encoding="utf-8")
+  (self.root/"diagnostics/src/main/AndroidManifest.xml").write_text('<manifest xmlns:android="http://schemas.android.com/apk/res/android"><uses-permission android:name="android.permission.INTERNET"/><application android:name=".BanyaTimerTracerApplication"><activity android:name=".DiagnosticsActivity" android:exported="true"/></application></manifest>',encoding="utf-8")
+  (self.root/"app/build.gradle.kts").write_text('plugins { id("com.android.application") }',encoding="utf-8")
+  (self.root/"app/src/main/AndroidManifest.xml").write_text('<manifest xmlns:android="http://schemas.android.com/apk/res/android"><application android:name=".MainApplication"/></manifest>',encoding="utf-8")
+  self.addCleanup(self.temp.cleanup)
+ def test_valid_standalone_qa_module_passes(self): self.assertEqual([],verify(self.root))
+ def test_rejects_production_app_dependency(self):
+  p=self.root/"diagnostics/build.gradle.kts"; p.write_text(p.read_text()+'\ndependencies { implementation(project(":app")) }',encoding="utf-8")
+  self.assertTrue(any("must not depend" in e for e in verify(self.root)))
+ def test_rejects_missing_qa_network_permission(self):
+  p=self.root/"diagnostics/src/main/AndroidManifest.xml"; p.write_text(p.read_text().replace('<uses-permission android:name="android.permission.INTERNET"/>',""),encoding="utf-8")
+  self.assertTrue(any("INTERNET" in e for e in verify(self.root)))
+ def test_rejects_network_permission_in_production_manifest(self):
+  p=self.root/"app/src/main/AndroidManifest.xml"; p.write_text('<manifest xmlns:android="http://schemas.android.com/apk/res/android"><uses-permission android:name="android.permission.INTERNET"/><application/></manifest>',encoding="utf-8")
+  self.assertTrue(any("Production app manifest" in e for e in verify(self.root)))
+ def test_rejects_tracer_sdk_in_production_app_module(self):
+  p=self.root/"app/build.gradle.kts"; p.write_text(p.read_text()+'\ndependencies { implementation("ru.ok.tracer:tracer:1.0") }',encoding="utf-8")
+  self.assertTrue(any("Production app module" in e for e in verify(self.root)))
+if __name__=="__main__": unittest.main()
