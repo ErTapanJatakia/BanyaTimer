@@ -7,18 +7,20 @@ import java.util.Locale
 internal data class SessionComparisonSnapshot(
     val startedAtEpochMs: Long,
     val completedRounds: Int,
+    val plannedRounds: Int,
     val heatMinutes: Int,
     val restMinutes: Int
 ) {
     init {
         require(startedAtEpochMs > 0L)
-        require(completedRounds >= 0)
+        require(plannedRounds in 1..12)
+        require(completedRounds in 0..plannedRounds)
         require(heatMinutes in 1..60)
         require(restMinutes in 1..60)
     }
 
     val plannedMinutes: Int
-        get() = (heatMinutes + restMinutes) * completedRounds
+        get() = (heatMinutes + restMinutes) * plannedRounds
 }
 
 internal object SessionComparisonFormatter {
@@ -50,12 +52,12 @@ internal object SessionComparisonFormatter {
             heading +
                 "Завершённые заходы: ${latest.completedRounds} против ${previous.completedRounds} (изменение ${delta(latest.completedRounds - previous.completedRounds)})\n" +
                 "Плановое время: ${latest.plannedMinutes} против ${previous.plannedMinutes} мин (изменение ${delta(latest.plannedMinutes - previous.plannedMinutes)} мин)\n" +
-                "Парная / отдых: ${latest.heatMinutes}/${latest.restMinutes} против ${previous.heatMinutes}/${previous.restMinutes} мин"
+                "Плановые заходы: ${latest.plannedRounds} против ${previous.plannedRounds}\\nПарная / отдых: ${latest.heatMinutes}/${latest.restMinutes} против ${previous.heatMinutes}/${previous.restMinutes} мин"
         } else {
             heading +
                 "Completed rounds: ${latest.completedRounds} vs ${previous.completedRounds} (change ${delta(latest.completedRounds - previous.completedRounds)})\n" +
                 "Planned time: ${latest.plannedMinutes} vs ${previous.plannedMinutes} min (change ${delta(latest.plannedMinutes - previous.plannedMinutes)} min)\n" +
-                "Heat / rest: ${latest.heatMinutes}/${latest.restMinutes} vs ${previous.heatMinutes}/${previous.restMinutes} min"
+                "Planned rounds: ${latest.plannedRounds} vs ${previous.plannedRounds}\\nHeat / rest: ${latest.heatMinutes}/${latest.restMinutes} vs ${previous.heatMinutes}/${previous.restMinutes} min"
         }
     }
 }
