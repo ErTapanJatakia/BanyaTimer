@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Verify telemetry SDKs and network access exist only in the standalone QA app."""
 from __future__ import annotations
-import argparse, sys, xml.etree.ElementTree as ET
+import argparse, re, sys, xml.etree.ElementTree as ET
 from pathlib import Path
 ANDROID = "{http://schemas.android.com/apk/res/android}"
 
@@ -18,7 +18,6 @@ def verify(root: Path) -> list[str]:
         if token not in build: errors.append(f"Diagnostics module is missing required isolation setting: {token}")
     if 'project(":app")' in build or 'project(path = ":app")' in build:
         errors.append("Standalone diagnostics module must not depend on the production :app module.")
-    import re
     flattened_build = build.replace("\n", " ")
     sdk_declarations = re.findall(
         r'(?:([A-Za-z][A-Za-z0-9_]*)[ ]*[(][ ]*|add[(]["]([A-Za-z][A-Za-z0-9_]*)["],[ ]*(?:platform[(])?)[\"\'](?:ru[.]ok[.]tracer|io[.]sentry):',
@@ -47,8 +46,17 @@ def verify(root: Path) -> list[str]:
         for guard in required_sentry_guards:
             if guard not in initializer:
                 errors.append(f"QA Sentry privacy guard is missing: {guard}")
-        if re.search(r"\bisSendDefaultPii\s*=\s*true\b|\bisAttachScreenshot\s*=\s*true\b|\bisAttachViewHierarchy\s*=\s*true\b", initializer):
-            errors.append("QA Sentry configuration must not enable PII, screenshots or view-hierarchy attachment.")
+        unsafe_sentry_settings = (
+            r"\bisSendDefaultPii\s*=\s*true\b",
+            r"\bisAttachScreenshot\s*=\s*true\b",
+            r"\bisAttachViewHierarchy\s*=\s*true\b",
+            r"\benableAllAutoBreadcrumbs\s*\(\s*true\s*\)",
+            r"\bisAnrEnabled\s*=\s*true\b",
+            r"\bisEnableNdk\s*=\s*true\b",
+            r"\bisEnableAutoSessionTracking\s*=\s*true\b",
+        )
+        if any(re.search(pattern, initializer) for pattern in unsafe_sentry_settings):
+            errors.append("QA Sentry configuration must not enable PII, screenshots, view hierarchy, automatic breadcrumbs, ANR, native reporting or automatic session tracking.")
         forbidden_data_access = (
             r"getSharedPreferences\s*\(", r"SharedPreferences", r"SQLiteDatabase",
             r"android\.database\.sqlite", r"ContentResolver", r"TelephonyManager",
@@ -65,7 +73,7 @@ def verify(root: Path) -> list[str]:
                 errors.append(f"QA diagnostics must retain the fixed synthetic marker: {marker}")
     if not initializer_path.is_file():
         errors.append("Tracer/Sentry Application initializer must exist only in the QA source set.")
-    if not (qa_sources/"java/com/banyatimer/diagnostics/DiagnosticsActivity.kt").is_file():
+    if not activity_path.is_file():
         errors.append("Diagnostics launcher must exist only in the QA source set.")
     main_sources = root/"diagnostics/src/main"
     if main_sources.exists() and any(main_sources.rglob("*.kt")):
