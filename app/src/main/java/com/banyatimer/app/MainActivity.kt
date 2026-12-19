@@ -829,6 +829,27 @@ class MainActivity : Activity() {
             isFocusable = true
             contentDescription = tr("BanyaTimer launch screen. Tap anywhere to continue.", "Экран запуска БаняТаймер. Коснитесь в любом месте, чтобы продолжить.")
             setOnClickListener { dialog.dismiss() }
+            // Dialog windows have their own decor and do not inherit the Activity's
+            // content insets. Keep the launch panel inside this window's safe area.
+            setOnApplyWindowInsetsListener { view, insets ->
+                val safeInsets = if (Build.VERSION.SDK_INT >= 30) {
+                    val bars = insets.getInsets(
+                        android.view.WindowInsets.Type.systemBars() or
+                            android.view.WindowInsets.Type.displayCutout()
+                    )
+                    intArrayOf(bars.left, bars.top, bars.right, bars.bottom)
+                } else {
+                    @Suppress("DEPRECATION")
+                    intArrayOf(
+                        insets.systemWindowInsetLeft,
+                        insets.systemWindowInsetTop,
+                        insets.systemWindowInsetRight,
+                        insets.systemWindowInsetBottom
+                    )
+                }
+                view.setPadding(safeInsets[0], safeInsets[1], safeInsets[2], safeInsets[3])
+                insets
+            }
             addView(panel, FrameLayout.LayoutParams(
                 (resources.displayMetrics.widthPixels * 0.88f).toInt().coerceAtMost(dp(440)),
                 ViewGroup.LayoutParams.WRAP_CONTENT,
