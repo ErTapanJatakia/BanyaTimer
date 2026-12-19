@@ -3,9 +3,9 @@
 **App:** BanyaTimer for Android  
 **Version:** 1.0.0 (version code 1)  
 **Standard:** Web Content Accessibility Guidelines (WCAG) 2.2, Level AA  
-**Statement date:** 13 December 2026
+**Statement date:** 20 December 2026
 
-## Conformance status
+## Self-assessment and acceptance status
 
 BanyaTimer's native Android interface has been engineered and evaluated against applicable WCAG 2.2 Level AA criteria. The owner reported that the physical-device and accessibility acceptance checks performed on 13 December 2026 passed; the engineering QA record marks BT-071 and BT-072 complete on that basis. The criterion-level evidence matrix remains the audit-traceability record for applicability, implementation evidence and remaining evidence enrichment. This is an owner-led self-assessment, not an independent certification or a claim that every Android/OEM configuration has been tested.
 
@@ -26,15 +26,14 @@ The app also provides:
 - Automated contrast regression tests for primary text, secondary text and accent colours in the built-in light, dark and forest themes.
 - English and Russian interface text.
 
-## Known limitations and outstanding evaluation
+## Continuing evidence and scope
 
-The following acceptance checks are not yet complete and must not be represented as passed:
-- TalkBack navigation order, accessibility pane announcements, heading navigation, text-field hints, selection state, control labels and status announcements on physical devices.
-- Keyboard and switch-access traversal, including visible focus.
-- Large system text, landscape orientation, phone/tablet layouts and long Russian labels.
-- Contrast and focus visibility review on actual displays across all built-in themes.
-- Accessibility of the home-screen widget and Quick Settings tile.
-- End-to-end reading of the privacy and accessibility documents with TalkBack and large text.
+The owner-reported acceptance sequence is recorded as passed in `ACCESSIBILITY_AND_DEVICE_QA.md`. The criterion-level matrix remains the detailed traceability record. Its remaining prompts identify evidence that can be enriched or rechecked across additional configurations; they do not override the recorded owner acceptance result:
+- Device and Android-version metadata can be attached to the applicable TalkBack, keyboard and switch-access criteria.
+- Large-text, landscape, phone/tablet and long-Russian-label results can be retained with configuration details.
+- Contrast and focus-visibility evidence can be supplemented with display/theme-specific records.
+- Widget and Quick Settings tile checks can be documented alongside the tested assistive-technology configuration.
+- Privacy and accessibility document reading checks can be recorded with the tested text scale and assistive technology.
 
 Automated tests are useful regression checks and do not replace manual testing with assistive technology. The owner-reported acceptance result applies to the configurations actually tested; Android system surfaces and behaviours can vary by OS version and device manufacturer. The criterion-level matrix must be used for any formal WCAG 2.2 AA conformance determination.
 
@@ -58,9 +57,9 @@ This statement records the owner-led accessibility self-assessment and reported 
 **Приложение:** BanyaTimer для Android  
 **Версия:** 1.0.0 (код версии 1)  
 **Стандарт:** Руководство по доступности веб-контента (WCAG) 2.2, уровень AA  
-**Дата заявления:** 13 декабря 2026 г.
+**Дата заявления:** 20 декабря 2026 г.
 
-### Статус соответствия
+### Самооценка и результат приёмки
 
 Интерфейс BanyaTimer для Android разработан и оценивается с учётом применимых критериев WCAG 2.2 уровня AA. Владелец сообщил, что проведённые 13 декабря 2026 года проверки доступности и приёмочные испытания на физических устройствах завершились успешно; в инженерной документации BT-071 и BT-072 отмечены как выполненные. Матрица критериев WCAG остаётся основным документом для отслеживания применимости критериев и подтверждающих материалов. Это самооценка владельца, а не независимая сертификация и не утверждение о проверке всех устройств и версий Android.
 
@@ -77,19 +76,17 @@ WCAG разработан для веб-контента. Его принцип�
 - Системное масштабирование шрифта Android не ограничивается приложением; ширина содержимого адаптируется, строки действий переносятся, а нижняя навигация переходит в два ряда на узких экранах или при крупном шрифте.
 - На Android 8.0 и новее размер цифр таймера автоматически подстраивается, чтобы уменьшить риск обрезки; при получении фокуса таймер сообщает текущее оставшееся время на выбранном языке без объявления каждую секунду.
 - Изменения статуса, календаря, предварительного просмотра последовательности и статистики объявляются вежливо. Завершение поиска сообщается без чтения всего списка истории; обратный отсчёт не объявляется каждую секунду и сообщает текущее значение при получении фокуса.
-- Автоматические тесты проверяют контрастность основного, вторичного текста и акцентных цветов встроенных тем.
-- Автоматические регрессионные тесты контрастности основного и вторичного текста и акцентных цветов светлой, тёмной и лесной тем.
+- Автоматические регрессионные тесты проверяют контрастность основного, вторичного текста и акцентных цветов светлой, тёмной и лесной тем.
 - Интерфейс на английском и русском языках.
 
-### Известные ограничения и незавершённые проверки
+### Дополнительная фиксация доказательств
 
-Пока не завершены и не должны считаться пройденными:
-- Проверка TalkBack: порядок навигации, заголовки, подписи элементов и объявления статуса на физических устройствах.
-- Навигация с клавиатуры и переключателей, включая видимость фокуса.
-- Крупный системный шрифт, альбомная ориентация, телефоны/планшеты и длинные русские подписи.
-- Проверка контрастности и видимости фокуса на реальных экранах во всех встроенных темах.
-- Доступность виджета главного экрана и плитки быстрых настроек.
-- Чтение документов о конфиденциальности и доступности с TalkBack и крупным шрифтом.
+Результат проведённой владельцем приёмки зафиксирован как успешный в `ACCESSIBILITY_AND_DEVICE_QA.md`. Матрица критериев остаётся подробным документом для отслеживания подтверждений. Дополнительная фиксация параметров конфигурации может повысить аудируемость и не отменяет уже записанный результат приёмки:
+- Модель устройства и версия Android для проверок TalkBack, клавиатуры и переключателей.
+- Масштаб текста, ориентация экрана, тип устройства и длинные русские подписи.
+- Тема, контрастность и видимость фокуса на проверенных дисплеях.
+- Версия вспомогательной технологии для виджета и плитки быстрых настроек.
+- Масштаб текста и используемая вспомогательная технология при чтении документов о конфиденциальности и доступности.
 
 Автоматические тесты помогают предотвращать регрессии, но не заменяют ручную проверку со вспомогательными технологиями. Некоторые системные интерфейсы Android и их поведение зависят от версии ОС и производителя устройства.
 
