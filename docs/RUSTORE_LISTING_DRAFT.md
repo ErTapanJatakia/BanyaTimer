@@ -49,19 +49,18 @@ BanyaTimer is a timing and session-organisation aid. It does not measure room te
 
 БаняТаймер — это инструмент для отсчёта времени и организации сеанса. Приложение не измеряет температуру помещения, не оценивает состояние здоровья и не заменяет личную оценку самочувствия. Если вы почувствовали недомогание, выйдите из парной и соблюдайте разумные меры охлаждения и питьевого режима.
 
-## Privacy and data-handling declaration — engineering draft
+## Privacy and data-handling declaration — V1.0.0 production implementation
 
-Based on the current application manifest and source:
-- No account or registration is required.
-- Core timer settings and session state are stored locally using Android preferences.
-- Completed session history is stored in a local SQLite database.
-- The application declares no Internet permission and has no cloud-sync feature.
-- The application does not intentionally transmit session history to a developer-controlled server.
-- Android boot-recovery permission is used to re-arm a locally scheduled timer after device restart.
-- Android app backup is disabled in the manifest.
-- The app has no in-app account deletion flow because it has no account system. Local app data can be cleared through Android system app settings; uninstalling removes app-private data.
+Based on the current V1.0.0 privacy notice, production source and verified Run #518 manifest/DEX checks:
 
-**Submission verification required:** re-check the final merged APK, merged manifest and all packaged SDK dependencies before making formal RuStore privacy/data-safety declarations. Store questionnaire answers must reflect the final binary, not this draft.
+- No account or registration is required. The production APK declares no INTERNET permission and contains no advertising, analytics or cloud-sync SDK.
+- Timer preferences and general settings are held in Android app-private preferences. Completed-session records, observations and round/phase events are stored in the app-private SQLite database.
+- Saved reusable profiles, custom multi-phase sequences, durable active-timer state and user-entered observation values (including notes, temperature, humidity and venik entries) are encrypted with AES-256-GCM using Android Keystore-held keys. The SQLite database as a whole, general preferences, session metadata, observation timestamps/type/source metadata and round events are not separately encrypted with an app-managed key.
+- Users can explicitly export CSV/JSON data and create or restore a local JSON backup through Android's document picker. Files the user saves or shares are outside the app's deletion control.
+- Boot-recovery, notifications and vibration support local timer operation and alerts. Optional Bluetooth thermometer discovery is user-initiated; Android 12+ may request Bluetooth Scan/Connect permissions, while Android 6–11 may require Fine Location permission for that scan flow. Scan results are not transmitted, and scanning/GATT connections stop when the app leaves the foreground.
+- Optional voice announcements send short phase/round announcement text to the Android system Text-to-Speech engine selected on the device. That engine may have its own offline, network and privacy behaviour. Voice announcements are off by default.
+- A separate internal QA diagnostics application has its own package identity, network permission and telemetry SDKs. It is not bundled into the production APK and is not intended for RuStore distribution.
+- Formal RuStore privacy/data-safety answers must be checked against the exact APK being uploaded, its merged manifest and packaged dependencies, and the current RuStore questionnaire. These notes are an engineering reference, not a substitute for the store's binary-specific declaration.
 
 ## Release candidate and owner actions — 20 December 2026 (main workflow #518)
 
@@ -77,16 +76,9 @@ Based on the current application manifest and source:
 - The APK and generated release manifest were made available to the owner for review. This does not establish that the owner has independently downloaded or retained them. The GitHub artifact expires 2 January 2027.
 - The owner reports that the Run #518 APK completed all performed phone test areas. This is owner-reported acceptance, not an independently reproduced device test.
 
-### Privacy and data-handling declaration — aligned with current V1 documentation
+### Privacy declaration reference
 
-- No account or registration is required. The production app declares no INTERNET permission and has no cloud account, cloud sync, advertising SDK or analytics SDK.
-- Timer preferences, general settings and app state are stored in Android app-private storage. Session history, observations and round/phase events are held in the app-private SQLite database.
-- Saved profiles, custom multi-phase sequences, durable active-timer state and user-entered observation values (including notes, temperature, humidity and venik entries) are encrypted with AES-256-GCM using Android Keystore-held keys. Other session metadata, general preferences and the SQLite database as a whole are not separately encrypted with an app-managed key.
-- Users can explicitly export CSV/JSON data or create/restore a local JSON backup through Android's document picker. Files saved or shared by the user are outside the app's deletion control.
-- The app uses boot-recovery, notification and vibration capabilities for local timer operation and alerts. Optional Bluetooth thermometer discovery is user-initiated; supported Android versions may request Bluetooth scan/connect permissions, while Android 6–11 may require the platform Fine Location permission for that scan flow. Scan results are not transmitted and scanning stops when the app leaves the foreground.
-- Optional voice announcements pass short phase/round announcement text to the Android system Text-to-Speech engine selected on the device; that engine's own privacy/network behaviour is governed by its provider/platform.
-- The standalone QA diagnostics application is a separate internal test utility and is not part of the production RuStore APK.
-- Formal RuStore privacy/data-safety answers must be checked against the exact APK being submitted and the current RuStore questionnaire. This draft is not a substitute for that final binary-specific declaration.
+- The production data-handling summary above has been reconciled with `docs/PRIVACY.md`. The exact submitted APK, merged manifest and packaged dependencies must still be checked against the current RuStore questionnaire before submission.
 
 ### Remaining store preparation and owner actions
 
