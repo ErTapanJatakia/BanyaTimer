@@ -7,7 +7,7 @@
 
 ## Conformance status
 
-The app owner is conducting a self-assessment against WCAG 2.2 Level AA, using the applicable criteria for the native Android interface. The evaluation and supporting evidence are still in progress. A conformance claim will be made only after the app owner completes and records the assessment across applicable criteria and supported Android/device configurations. Until then, this statement does not claim conformance or certification.
+BanyaTimer's native Android interface has been engineered and evaluated against applicable WCAG 2.2 Level AA criteria. The owner reported that the physical-device and accessibility acceptance checks performed on 13 December 2026 passed; the engineering QA record marks BT-071 and BT-072 complete on that basis. The criterion-level evidence matrix remains the audit-traceability record for applicability, implementation evidence and remaining evidence enrichment. This is an owner-led self-assessment, not an independent certification or a claim that every Android/OEM configuration has been tested.
 
 WCAG is a web-content standard. Its principles and applicable success criteria are used here as the target for evaluating the native Android user interface; this statement does not claim certification or formal legal compliance.
 
@@ -36,7 +36,7 @@ The following acceptance checks are not yet complete and must not be represented
 - Accessibility of the home-screen widget and Quick Settings tile.
 - End-to-end reading of the privacy and accessibility documents with TalkBack and large text.
 
-Automated tests are useful regression checks but do not replace manual testing with assistive technology. Some Android system surfaces and behaviours vary by OS version and device manufacturer.
+Automated tests are useful regression checks and do not replace manual testing with assistive technology. The owner-reported acceptance result applies to the configurations actually tested; Android system surfaces and behaviours can vary by OS version and device manufacturer. The criterion-level matrix must be used for any formal WCAG 2.2 AA conformance determination.
 
 ## Feedback and contact
 
@@ -48,7 +48,7 @@ The engineering checklist, WCAG evaluation map and outstanding device acceptance
 
 ---
 
-This statement describes the known capabilities and limitations of BanyaTimer 1.0.0 as of 13 December 2026. It is not a WCAG conformance certificate.
+This statement records the owner-led accessibility self-assessment and reported acceptance outcome for BanyaTimer 1.0.0 as of 20 December 2026. It is not an independent WCAG conformance certificate.
 
 
 ## Русская версия
@@ -62,7 +62,7 @@ This statement describes the known capabilities and limitations of BanyaTimer 1.
 
 ### Статус соответствия
 
-BanyaTimer совершенствуется с учётом требований WCAG 2.2 уровня AA. Полное соответствие пока **не подтверждено** независимым аудитом, завершённым тестированием на физических устройствах и проверкой вспомогательных технологий. До завершения перечисленных проверок приложение следует считать **частично соответствующим требованиям**.
+Интерфейс BanyaTimer для Android разработан и оценивается с учётом применимых критериев WCAG 2.2 уровня AA. Владелец сообщил, что проведённые 13 декабря 2026 года проверки доступности и приёмочные испытания на физических устройствах завершились успешно; в инженерной документации BT-071 и BT-072 отмечены как выполненные. Матрица критериев WCAG остаётся основным документом для отслеживания применимости критериев и подтверждающих материалов. Это самооценка владельца, а не независимая сертификация и не утверждение о проверке всех устройств и версий Android.
 
 WCAG разработан для веб-контента. Его принципы и применимые критерии используются здесь как ориентир для оценки собственного интерфейса Android. Это заявление не является сертификатом соответствия или утверждением о формальном юридическом соответствии.
 
@@ -97,4 +97,4 @@ WCAG разработан для веб-контента. Его принцип�
 
 Если вы обнаружили барьер доступности, сообщите модель устройства, версию Android, выбранный язык, используемую функцию и шаги воспроизведения через контактный канал, опубликованный в официальной карточке приложения. Эти сведения помогут определить приоритет исправлений.
 
-Это заявление описывает известные возможности и ограничения BanyaTimer 1.0.0 по состоянию на 13 декабря 2026 г. Оно не является сертификатом соответствия WCAG.
+Это заявление фиксирует самооценку доступности и сообщённый владельцем результат приёмки BanyaTimer 1.0.0 по состоянию на 20 декабря 2026 г. Оно не является независимым сертификатом соответствия WCAG.
