@@ -874,23 +874,24 @@ class MainActivity : Activity() {
             setBackgroundColor(backgroundColor)
             setOnApplyWindowInsetsListener { view, insets ->
                 val safeInsets = if (Build.VERSION.SDK_INT >= 30) {
-                    insets.getInsets(
+                    val bars = insets.getInsets(
                         android.view.WindowInsets.Type.systemBars() or
                             android.view.WindowInsets.Type.displayCutout()
                     )
+                    intArrayOf(bars.left, bars.top, bars.right, bars.bottom)
                 } else {
                     @Suppress("DEPRECATION")
-                    android.graphics.Insets.of(
+                    intArrayOf(
                         insets.systemWindowInsetLeft,
                         insets.systemWindowInsetTop,
                         insets.systemWindowInsetRight,
                         insets.systemWindowInsetBottom
                     )
                 }
-                val insetLeft = safeInsets.left
-                val insetTop = safeInsets.top
-                val insetRight = safeInsets.right
-                val insetBottom = safeInsets.bottom
+                val insetLeft = safeInsets[0]
+                val insetTop = safeInsets[1]
+                val insetRight = safeInsets[2]
+                val insetBottom = safeInsets[3]
                 // The background remains edge-to-edge; all app controls stay inside
                 // the safe area above the status bar and navigation/gesture bar.
                 view.setPadding(
