@@ -714,6 +714,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        configureSystemBars()
         store = SessionStore(this)
         val prefs = settingsPrefs
         heatMinutes = prefs.getInt("heat_minutes", 10).coerceIn(1, 60)
@@ -727,6 +728,41 @@ class MainActivity : Activity() {
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
+    /**
+     * Keep the app edge-to-edge while preserving safe, tappable content bounds.
+     * Android 15 enforces edge-to-edge for targetSdk 35, so the root view must
+     * consume system-bar and display-cutout insets rather than relying on the theme.
+     */
+    private fun configureSystemBars() {
+        window.statusBarColor = Color.TRANSPARENT
+        window.navigationBarColor = Color.TRANSPARENT
+        if (Build.VERSION.SDK_INT >= 29) {
+            window.isStatusBarContrastEnforced = false
+            window.isNavigationBarContrastEnforced = false
+        }
+        if (Build.VERSION.SDK_INT >= 30) {
+            window.setDecorFitsSystemWindows(false)
+        } else {
+            @Suppress("DEPRECATION")
+            window.decorView.systemUiVisibility =
+                View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
+                    View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
+                    View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+        }
+
+        var systemUiFlags = View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
+            View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
+            View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+        if (!darkTheme) {
+            systemUiFlags = systemUiFlags or View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+            if (Build.VERSION.SDK_INT >= 26) {
+                systemUiFlags = systemUiFlags or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+            }
+        }
+        @Suppress("DEPRECATION")
+        window.decorView.systemUiVisibility = systemUiFlags
+    }
 
     private val surfaceColor: Int
         get() = if (darkTheme) 0xFF302722.toInt() else 0xFFFFFFFF.toInt()
@@ -829,11 +865,46 @@ class MainActivity : Activity() {
 
     private fun buildScreen() {
         val largeScreen = resources.configuration.smallestScreenWidthDp >= 600
+        val baseHorizontalPadding = dp(if (largeScreen) 28 else 16)
+        val baseVerticalPadding = dp(if (largeScreen) 24 else 12)
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(if (largeScreen) 28 else 16, if (largeScreen) 24 else 12, if (largeScreen) 28 else 16, if (largeScreen) 24 else 12)
+            setPadding(baseHorizontalPadding, baseVerticalPadding, baseHorizontalPadding, baseVerticalPadding)
             setBackgroundColor(backgroundColor)
+            setOnApplyWindowInsetsListener { view, insets ->
+                val insetLeft: Int
+                val insetTop: Int
+                val insetRight: Int
+                val insetBottom: Int
+                if (Build.VERSION.SDK_INT >= 30) {
+                    val safeInsets = insets.getInsets(
+                        android.view.WindowInsets.Type.systemBars() or
+                            android.view.WindowInsets.Type.displayCutout()
+                    )
+                    insetLeft = safeInsets.left
+                    insetTop = safeInsets.top
+                    insetRight = safeInsets.right
+                    insetBottom = safeInsets.bottom
+                } else {
+                    @Suppress("DEPRECATION")
+                    run {
+                        insetLeft = insets.systemWindowInsetLeft
+                        insetTop = insets.systemWindowInsetTop
+                        insetRight = insets.systemWindowInsetRight
+                        insetBottom = insets.systemWindowInsetBottom
+                    }
+                }
+                // The background remains edge-to-edge; all app controls stay inside
+                // the safe area above the status bar and navigation/gesture bar.
+                view.setPadding(
+                    baseHorizontalPadding + insetLeft,
+                    baseVerticalPadding + insetTop,
+                    baseHorizontalPadding + insetRight,
+                    baseVerticalPadding + insetBottom
+                )
+                insets
+            }
         }
         val availableWidthDp = AdaptiveLayoutPolicy.contentWidthDp(resources.configuration.screenWidthDp, largeScreen)
         val scrollWidth = if (largeScreen || resources.configuration.screenWidthDp >= 480) availableWidthDp else ViewGroup.LayoutParams.MATCH_PARENT
