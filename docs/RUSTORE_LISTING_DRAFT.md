@@ -68,6 +68,6 @@ Based on the current application manifest and source:
 - App icon / logo: present at `assets/branding/BanyaTimer_Logo.png` and packaged through launcher mipmap resources; final store-crop/visual review remains.
 - Store screenshots: not prepared; capture from the final merged release build/device rather than fabricate screenshots.
 - Listing copy: English and Russian drafts are present; owner review of title, category, description and store metadata remains.
-- Final signed APK: regenerate from the merged implementation-audit branch after CI passes; the previous signed artifact predates the fractional-average report correction.
+- Final signed APK: the latest owner-review candidate was built and verified by main workflow #513 from commit `80d57506b065403198658b41693a50b84ce8d2c0` on 19 December 2026. APK SHA-256: `5f6f765d0b29929e52e56c8f3834cd355520189c1b4e6e22e0adaa4ba842ce5e`. Owner download/retention and final store review remain pending.
 - RuStore upload and publication: owner-controlled actions remain pending; no submission or publication has occurred.
 - Do not change version name or version code until the owner confirms both upload and publication.

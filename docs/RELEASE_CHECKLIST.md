@@ -31,7 +31,7 @@
 ## Store and ownership
 - [x] Proprietary ownership notice added: All Rights Reserved.
 - [x] Bilingual RuStore listing text and preliminary privacy/data-handling draft prepared in `docs/RUSTORE_LISTING_DRAFT.md`.
-- [ ] RuStore listing assets (icon/screenshots) and final metadata reviewed; logo work remains deferred per owner instruction.
+- [ ] RuStore listing assets (icon crop/screenshots) and final metadata reviewed; the launcher logo asset is present and packaged, with final store-crop/visual review still pending.
 - [ ] Final signed APK downloaded and retained by owner.
 - [ ] Owner uploads V1.0.0 to RuStore.
 - [ ] Owner confirms RuStore publication.
@@ -287,3 +287,44 @@ Package remains `com.banyatimer.app`; version remains `1.0.0`, versionCode `1`; 
 - [ ] Controlled QA runtime test of synthetic Tracer/Sentry event delivery, payload contents, metadata minimisation, vendor retention/access/deletion controls and fatal-handler coexistence remains pending.
 
 The changes affect only the isolated diagnostics build configuration, GitHub Actions secret handling, verifier tests and QA documentation. Production application code, package, permissions, release signing, version and licence remain unchanged. No RuStore upload or publication has been performed or authorised.
+
+
+## Current release evidence reconciliation — 20 December 2026 (main commit `80d57506b065403198658b41693a50b84ce8d2c0`)
+
+This section is the current release snapshot and supersedes older run numbers, artifact references and outstanding-work snapshots above. Historical engineering entries remain for traceability.
+
+### Main-branch build and signed production APK
+- [x] Main branch contains merged PR #131 (Activity-level edge-to-edge/system-bar inset handling) and PR #132 (launch-dialog safe-area inset handling).
+- [x] GitHub Actions Android CI workflow #513 completed successfully on 19 December 2026 at 21:06:49 UTC for commit `80d57506b065403198658b41693a50b84ce8d2c0`.
+- [x] Build and unit tests passed; standalone QA diagnostics app compiled; QA module isolation, production/QA isolation, release verifier tests, merged debug/release manifest checks and advisory Android Lint completed successfully.
+- [x] Release keystore decoded; signed production APK built; signing certificate fingerprint and release metadata verifier passed.
+- [x] Android Lint remains advisory and non-blocking. It is not a WCAG conformance assessment.
+- [x] Workflow artifact inventory contains the signed production APK, debug APK and advisory lint report. No standalone QA diagnostics APK was uploaded.
+- [x] Signed APK artifact: `BanyaTimer-release-signed`, artifact ID `17330830874`, created 19 December 2026 and expires 2 January 2027. Artifact ZIP SHA-256: `1f6c15961ff199c111300e1c668b2ba6e201e947194757aa622d7daffc37ad45`.
+- [x] APK extracted and independently inspected from that artifact. APK SHA-256: `5f6f765d0b29929e52e56c8f3834cd355520189c1b4e6e22e0adaa4ba842ce5e`; size 12,273,957 bytes.
+- [x] APK identity: package `com.banyatimer.app`, version `1.0.0`, versionCode `1`, minimum SDK 23, target SDK 35, debuggable false.
+- [x] Production manifest/DEX verification: prohibited network/diagnostic permissions absent; QA-only DiagnosticsActivity absent from DEX payloads.
+- [x] Signing certificate SHA-256 matches the pinned release certificate: `59:36:88:19:87:A0:2B:06:89:04:78:CC:15:EB:C8:4E:6B:3C:54:14:CE:65:44:55:87:13:2B:C7:28:EF:2A:05`. v1 and v2 signature verification passed. The verifier also reported that two Gradle metadata files inside META-INF are not covered by the JAR signature; overall APK signature verification passed.
+- [ ] Owner independently downloads and retains the signed APK and release manifest. The CI artifact currently expires on 2 January 2027; retain the APK and manifest outside GitHub Actions before expiry.
+
+### Accessibility and physical acceptance
+- [x] BT-071 physical-device acceptance and BT-072 accessibility QA are closed on the basis of the owner's 13 December 2026 confirmation that the tests performed passed.
+- [x] `docs/ACCESSIBILITY_AND_DEVICE_QA.md` records the owner-reported test scope and pass outcome.
+- [x] The criterion-level WCAG 2.2 A/AA evidence matrix remains the traceability record. A broad owner acceptance confirmation is not, by itself, a claim of independently certified or universally applicable WCAG conformance.
+- [ ] Optional evidence enrichment: record device models, Android versions, display scales, language/theme and assistive-technology versions against the applicable criteria.
+
+### Privacy and isolated QA diagnostics
+- [x] Production application remains offline-first and does not request INTERNET permission or package telemetry SDKs.
+- [x] QA diagnostics remain a separate application and are compiled for CI validation only; the public workflow does not publish the QA APK artifact.
+- [ ] Controlled QA runtime verification of synthetic Tracer/Sentry delivery, actual payload fields, attached metadata, vendor retention/access/deletion controls and fatal-handler coexistence.
+- [ ] Owner confirmation that previously exposed Tracer credentials have been rotated. Do not request or expose token values. Static CI checks do not establish rotation or vendor-side privacy settings.
+
+### RuStore handoff
+- [x] Bilingual listing draft exists; launcher logo asset is present and packaged.
+- [ ] Final store icon/crop and metadata review.
+- [ ] Capture authentic screenshots from the final app build/device; no screenshots are fabricated or claimed complete.
+- [ ] Owner downloads and retains the signed V1.0.0 APK and release manifest.
+- [ ] Owner uploads V1.0.0 to RuStore.
+- [ ] Owner confirms RuStore publication.
+
+Package remains `com.banyatimer.app`; version remains `1.0.0`, versionCode `1`; licence remains **All Rights Reserved**. This reconciliation does not authorise or perform a RuStore upload or publication. Do not change the version until the owner explicitly confirms both upload and publication.
