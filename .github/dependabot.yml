@@ -2,6 +2,9 @@ version: 2
 updates:
   - package-ecosystem: "gradle"
     directory: "/"
+    ignore:
+      - dependency-name: "com.android.application"
+        update-types: ["version-update:semver-major"]
     schedule:
       interval: "weekly"
       day: "monday"
