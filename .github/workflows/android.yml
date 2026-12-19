@@ -31,7 +31,7 @@ jobs:
           "$SDKMANAGER" --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.13'
+          gradle-version: '8.14'
       - name: Build and test
         run: gradle --no-daemon :app:assembleDebug :app:testDebugUnitTest
       - name: Build standalone QA diagnostics application (pull request, no secrets)
