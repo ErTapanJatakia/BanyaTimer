@@ -328,3 +328,32 @@ This section is the current release snapshot and supersedes older run numbers, a
 - [ ] Owner confirms RuStore publication.
 
 Package remains `com.banyatimer.app`; version remains `1.0.0`, versionCode `1`; licence remains **All Rights Reserved**. This reconciliation does not authorise or perform a RuStore upload or publication. Do not change the version until the owner explicitly confirms both upload and publication.
+
+
+## Current release evidence reconciliation — 20 December 2026 (main workflow #516)
+
+This section supersedes the 20 December workflow #513 snapshot above. Earlier release history remains for traceability.
+
+### Main-branch build and signed production APK
+- [x] Main workflow [#516](https://github.com/ErTapanJatakia/BanyaTimer/actions/runs/50540748133) completed successfully on 19 December 2026 at 21:20:24 UTC for commit `f79be12fed2c7510fbb76631d290f5e31028c1dd` (PR #133 documentation reconciliation).
+- [x] Android build and unit tests passed; standalone QA diagnostics app compiled; QA module isolation, production/QA isolation, release verifier tests, merged debug/release manifest checks and advisory Android Lint completed successfully.
+- [x] Release keystore decoded; signed production APK built; signed APK metadata verification passed.
+- [x] Workflow artifact inventory contains `BanyaTimer-release-signed` (artifact ID `17330703055`), `BanyaTimer-debug` (artifact ID `17330932419`) and advisory lint report (artifact ID `17330707322`). No standalone QA diagnostics APK artifact was uploaded.
+- [x] Signed artifact ZIP SHA-256: `2615a7345e5bedc59b501d12c7eaebf7899b1ed3713b387c876b500602e4b566`.
+- [x] APK extracted from the exact workflow artifact; extracted bytes and owner-review copy were compared and are byte-identical. APK SHA-256: `ffac2b678bfe630dd6f79409c214339e8196855a5992517752ce21ca76c1e78a`; size 12,273,950 bytes.
+- [x] APK identity from generated release manifest: package `com.banyatimer.app`, version `1.0.0`, version code `1`, minimum SDK 23, target SDK 35, debuggable false.
+- [x] Production manifest/DEX verification: prohibited network/diagnostic permissions absent; QA-only DiagnosticsActivity absent from DEX payloads.
+- [x] Signing certificate SHA-256 matches the pinned release certificate: `59:36:88:19:87:A0:2B:06:89:04:78:CC:15:EB:C8:4E:6B:3C:54:14:CE:65:44:55:87:13:2B:C7:28:EF:2A:05`. v1 and v2 signature verification passed; one signer reported.
+- [x] Signature verifier reported two unsigned META-INF metadata entries: `app-metadata.properties` and `version-control-info.textproto`. Overall APK signature verification passed; the warnings are retained here for transparency.
+- [ ] Owner independently retains the APK and release manifest outside GitHub Actions. Artifact expires 2 January 2027.
+
+### Remaining release and assurance gates
+- [x] Owner-review APK generated and made available separately; this does not establish that the owner has downloaded or retained it.
+- [ ] Optional accessibility evidence enrichment: device models, Android versions, display scales, language/theme and assistive-technology versions against applicable criteria.
+- [ ] Controlled QA runtime verification of synthetic Tracer/Sentry delivery, actual payload fields, attached metadata, vendor retention/access/deletion controls and fatal-handler coexistence.
+- [ ] Owner confirmation that previously exposed Tracer credentials have been rotated. Do not request or expose token values. Static CI checks do not establish rotation or vendor-side privacy settings.
+- [ ] Final RuStore icon/crop and metadata review.
+- [ ] Capture authentic screenshots from the final app build/device; no screenshots are fabricated or claimed complete.
+- [ ] Owner uploads V1.0.0 to RuStore and confirms publication.
+
+Package remains `com.banyatimer.app`; version remains `1.0.0`, versionCode `1`; licence remains **All Rights Reserved**. This reconciliation does not authorise or perform a RuStore upload or publication. Do not change the version until the owner explicitly confirms both upload and publication.
