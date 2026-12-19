@@ -873,28 +873,24 @@ class MainActivity : Activity() {
             setPadding(baseHorizontalPadding, baseVerticalPadding, baseHorizontalPadding, baseVerticalPadding)
             setBackgroundColor(backgroundColor)
             setOnApplyWindowInsetsListener { view, insets ->
-                val insetLeft: Int
-                val insetTop: Int
-                val insetRight: Int
-                val insetBottom: Int
-                if (Build.VERSION.SDK_INT >= 30) {
-                    val safeInsets = insets.getInsets(
+                val safeInsets = if (Build.VERSION.SDK_INT >= 30) {
+                    insets.getInsets(
                         android.view.WindowInsets.Type.systemBars() or
                             android.view.WindowInsets.Type.displayCutout()
                     )
-                    insetLeft = safeInsets.left
-                    insetTop = safeInsets.top
-                    insetRight = safeInsets.right
-                    insetBottom = safeInsets.bottom
                 } else {
                     @Suppress("DEPRECATION")
-                    run {
-                        insetLeft = insets.systemWindowInsetLeft
-                        insetTop = insets.systemWindowInsetTop
-                        insetRight = insets.systemWindowInsetRight
-                        insetBottom = insets.systemWindowInsetBottom
-                    }
+                    android.graphics.Insets.of(
+                        insets.systemWindowInsetLeft,
+                        insets.systemWindowInsetTop,
+                        insets.systemWindowInsetRight,
+                        insets.systemWindowInsetBottom
+                    )
                 }
+                val insetLeft = safeInsets.left
+                val insetTop = safeInsets.top
+                val insetRight = safeInsets.right
+                val insetBottom = safeInsets.bottom
                 // The background remains edge-to-edge; all app controls stay inside
                 // the safe area above the status bar and navigation/gesture bar.
                 view.setPadding(
