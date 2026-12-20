@@ -120,7 +120,7 @@ def tap_hint(hint, timeout=10):
     while time.time()<end:
         root=dump_ui()
         for node in root.iter("node"):
-            if hint.casefold() in node.attrib.get("hint","").casefold():
+            if hint.casefold() in " ".join(node.attrib.get(k,"") for k in ("hint","content-desc","text")).casefold():
                 m=re.search(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]",node.attrib.get("bounds",""))
                 if m:
                     x1,y1,x2,y2=map(int,m.groups())
@@ -191,9 +191,9 @@ def generate(device):
     nav("Условия")
     # Save a small set of clearly synthetic local observations, then leave
     # representative values visible in the input controls for the gallery.
-    enter_hint("Температура °C (вручную)","72.5")
+    enter_hint("Температура °C","72.5")
     tap_text("Сохранить температуру")
-    enter_hint("Влажность % (вручную)","48")
+    enter_hint("Влажность %","48")
     tap_text("Сохранить влажность")
     enter_hint("Заметки о сеансе","Banya%ssession%snote")
     tap_text("Сохранить заметку")
