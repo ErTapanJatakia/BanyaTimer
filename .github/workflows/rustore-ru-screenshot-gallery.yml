@@ -39,6 +39,10 @@ jobs:
         run: gradle --no-daemon :app:assembleDebug
       - name: Start Android emulator and capture the application UI
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          # GitHub-hosted Linux runners may lack KVM. Explicitly permit QEMU TCG
+          # when the emulator action falls back to software CPU emulation.
+          ANDROID_I_WANT_MY_TCG: 'yes'
         with:
           api-level: 35
           target: google_apis
