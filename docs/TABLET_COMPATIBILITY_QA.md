@@ -15,6 +15,21 @@ BanyaTimer is designed to remain usable on Android phones and Android tablets ac
 | Split-screen / freeform tablet | Narrow or changing app window | Content width constrained to actual window; no forced 280 dp overflow |
 | Foldable / large phone | Window and smallest-width vary | Layout follows Android-reported window metrics rather than model name |
 
+
+## Representative pixel-resolution coverage
+
+The following are representative Android tablet resolution classes, not hard-coded layout targets. Each should be checked in both native landscape and portrait orientation; actual available dp width depends on display density, system display scaling, taskbar and window mode.
+
+| Resolution class (pixels) | Typical device segment | Validation focus |
+|---|---|---|
+| 1280 × 800 | Entry/compact 7–8 inch tablets | Minimum-width layout, scroll, touch target spacing |
+| 1920 × 1200 | Mainstream 10–11 inch tablets | Centred content, navigation spacing, Russian labels |
+| 2000 × 1200 | Mainstream 10–11 inch high-density tablets | Density-independent sizing and portrait reflow |
+| 2560 × 1600 | Premium 11–12 inch tablets | Content max-width, whitespace and readable line length |
+| 2880 × 1800 and higher | Large premium 12–13 inch tablets | Window resizing, content cap and multi-window behaviour |
+
+Representative device families for eventual hands-on coverage include Samsung Galaxy Tab A and Tab S, Lenovo Tab M and P, Xiaomi/Redmi Pad, and OnePlus Pad. Compatibility is based on Android-reported configuration and density-independent sizing, not a model-name allowlist.
+
 ## UI and interaction checks
 
 - Home timer, phase controls, round controls and large countdown remain reachable.
