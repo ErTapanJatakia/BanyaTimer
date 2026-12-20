@@ -7,6 +7,7 @@ on:
     paths:
       - ".github/workflows/rustore-ru-screenshot-gallery.yml"
       - ".github/scripts/capture_rustore_ru_gallery.py"
+      - ".github/scripts/run_gallery_emulator.sh"
       - "app/**"
       - "build.gradle.kts"
       - "settings.gradle.kts"
