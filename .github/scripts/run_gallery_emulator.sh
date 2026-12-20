@@ -14,7 +14,7 @@ echo "Installing Android 35 emulator components..."
 # Feed license responses from a regular file. A yes|sdkmanager pipeline can
 # terminate with SIGPIPE when sdkmanager exits early, which fails under pipefail.
 LICENSE_INPUT="$RUNNER_TEMP/android-sdk-licenses.txt"
-for _ in $(seq 1 100); do printf 'y\\n'; done > "$LICENSE_INPUT"
+for _ in $(seq 1 100); do printf '%s\n' y; done > "$LICENSE_INPUT"
 if ! "$SDKMANAGER" --licenses < "$LICENSE_INPUT"; then
   echo "Android SDK license acceptance failed."
   exit 1
