@@ -267,7 +267,10 @@ def set_size(device):
     # dimensions and rotate the tablet viewport to landscape; this yields
     # 2160x3840 phone captures and 3840x2160 tablet captures.
     adb("shell","wm","size",f"{NATIVE_SIZE[0]}x{NATIVE_SIZE[1]}")
-    adb("shell","wm","density",SCREEN_DENSITY)
+    # Use a tablet density that preserves the app's >=600dp adaptive
+    # breakpoint while keeping the framebuffer at a memory-safe resolution.
+    density = "420" if device == "phone" else "240"
+    adb("shell","wm","density",density)
     adb("shell","settings","put","system","accelerometer_rotation","0")
     adb("shell","settings","put","system","user_rotation","0" if device=="phone" else "1")
     wait(2)
