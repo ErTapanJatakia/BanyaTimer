@@ -163,12 +163,11 @@ def write_prefs(theme="light", large=False, guided=True, heat=12, rest=6, rounds
 def launch(theme="light", large=False, guided=True, dismiss=True, heat=12, rest=6, rounds=3):
     write_prefs(theme, large, guided, heat, rest, rounds)
     adb("shell","am","force-stop",PKG)
-    adb("shell","am","start","-n",ACTIVITY)
-    wait(2)
-    if dismiss:
-        w,h = viewport_size()
-        adb("shell","input","tap",str(w//2),str(h//2))
-        wait(1)
+    adb("shell","am","start","-W","-n",ACTIVITY)
+    # MainActivity intentionally presents a five-second launch dialog. A
+    # centre tap can land on a child view and leave the dialog visible, so
+    # allow its own countdown to dismiss it before interacting with the UI.
+    wait(1.5 if not dismiss else 6.2)
 
 def dump_ui():
     remote = "/data/local/tmp/banyatimer-window.xml"
@@ -277,31 +276,30 @@ def swipe(direction="up"):
     wait(.6)
 
 def nav(label):
-    # Deterministic coordinate navigation avoids Android UIAutomator, which
-    # is killed with exit 137 on this hosted API 35 emulator even at native
-    # resolution. The app's four navigation buttons are laid out at the top.
-    labels = {"Главная": 0, "История": 1, "Условия": 2, "Настройки": 3}
-    if label not in labels:
+    # Navigate through the app's actual accessible controls. Fixed coordinates
+    # are unreliable across compact phone navigation, tablet navigation,
+    # density changes and Android window insets.
+    markers = {
+        "Главная": ("Старт", "Быстрый старт"),
+        "История": ("Статистика сеансов", "История по заходам"),
+        "Условия": ("Условия и журнал сеанса", "Температура °C"),
+        "Настройки": ("Внешний вид, язык и доступность", "Уведомления таймера в фоне"),
+    }
+    if label not in markers:
         raise RuntimeError(f"Unknown navigation destination: {label}")
-    index = labels[label]
-    w, h = viewport_size()
-    if current_device == "phone":
-        coords = [
-            (int(w * .275), int(h * .092)),
-            (int(w * .725), int(h * .092)),
-            (int(w * .275), int(h * .163)),
-            (int(w * .725), int(h * .163)),
-        ]
-    else:
-        coords = [
-            (int(w * .145), int(h * .11)),
-            (int(w * .38), int(h * .11)),
-            (int(w * .62), int(h * .11)),
-            (int(w * .855), int(h * .11)),
-        ]
-    x, y = coords[index]
-    adb("shell", "input", "tap", str(x), str(y))
-    wait(.8)
+    if not tap_text(label, exact=True, timeout=15):
+        raise RuntimeError(f"Could not activate the {label} navigation button")
+    wait(1.2)
+    root = dump_ui()
+    visible = " ".join(
+        (node.attrib.get("text", "") + " " + node.attrib.get("content-desc", "")).strip()
+        for node in root.iter("node")
+    )
+    if not any(marker.casefold() in visible.casefold() for marker in markers[label]):
+        raise RuntimeError(
+            f"Navigation to {label} did not expose its expected page content; "
+            f"visible UI excerpt: {visible[:1200]}"
+        )
 
 def capture(device, index, name, description):
     folder=OUT/device; folder.mkdir(parents=True,exist_ok=True)
@@ -317,6 +315,18 @@ def capture(device, index, name, description):
             raise RuntimeError(
                 f"Emulator framebuffer mismatch: {shot.width}x{shot.height}, "
                 f"expected {expected_viewport[0]}x{expected_viewport[1]}"
+            )
+        # Fail closed on black/empty captures. Dimension-only validation had
+        # previously accepted screenshots taken while the launch dialog still
+        # covered the app or when navigation taps missed their target.
+        probe = shot.convert("RGB").resize((80, 80), Image.Resampling.BILINEAR)
+        colors = probe.getcolors(maxcolors=6400) or []
+        unique_colors = len(colors)
+        dominant_fraction = max((count for count, _ in colors), default=6400) / 6400
+        if unique_colors < 24 or dominant_fraction > 0.985:
+            raise RuntimeError(
+                f"Capture appears blank or nearly monochrome: {path.name}; "
+                f"unique_colors={unique_colors}, dominant_fraction={dominant_fraction:.4f}"
             )
         # Capture the real running app at a resource-safe framebuffer size,
         # then upscale the complete screenshot (not a mockup) to RuStore's
@@ -352,11 +362,10 @@ def set_size(device):
 
 def generate(device):
     set_size(device)
-    # Splash screen is the real launch dialog rendered by the app.
+    # Capture the real five-second launch dialog, then let its countdown close.
     launch("light", dismiss=False)
     capture(device,1,"launch","Экран запуска БаняТаймер")
-    adb("shell","input","tap",str(viewport_size()[0]//2),str(viewport_size()[1]//2))
-    wait(1)
+    wait(6.2)
     nav("Главная")
     capture(device,2,"home-light","Главный экран · светлая тема · 12/6 минут · 3 захода")
     launch("dark")
@@ -366,11 +375,16 @@ def generate(device):
     nav("Главная")
     capture(device,4,"home-forest","Главный экран · лесная тема")
     launch("light")
-    # Different timer presentation and session modes.
-    capture(device,5,"timer-session","Таймер · парная и отдых · три захода")
+    nav("Главная")
+    if not tap_text("Старт", exact=True, timeout=10):
+        raise RuntimeError("Could not start the demonstration timer")
+    wait(1.2)
+    capture(device,5,"timer-session","Таймер · активный этап парной и отдых · три захода")
     launch("light", heat=6, rest=4, rounds=2)
+    nav("Главная")
     capture(device,6,"gentle-preset","Мягкий профиль сеанса · 6/4 минуты · 2 захода")
     launch("light", heat=15, rest=8, rounds=4)
+    nav("Главная")
     capture(device,7,"extended-preset","Расширенный профиль сеанса · 15/8 минут · 4 захода")
     nav("История")
     capture(device,8,"history-overview","История сеансов · демонстрационные записи")
@@ -379,10 +393,6 @@ def generate(device):
     swipe("up")
     capture(device,10,"history-statistics","История · статистика и сводные показатели")
     nav("Условия")
-    # Save a small set of clearly synthetic local observations, then leave
-    # representative values visible in the input controls for the gallery.
-    # The disposable database was seeded with clearly synthetic temperature,
-    # humidity, venik and note observations; no UI text injection is needed.
     capture(device,11,"environment-overview","Условия сеанса · заполненные поля температуры и влажности")
     swipe("up")
     capture(device,12,"environment-readings","Условия · температура, влажность и личный диапазон")
@@ -400,8 +410,18 @@ def generate(device):
     capture(device,18,"settings-data-tools","Настройки · экспорт, резервное копирование и хранение")
     launch("dark",large=True)
     nav("Главная")
+    if not tap_text("Старт", exact=True, timeout=10):
+        raise RuntimeError("Could not start the large-countdown demonstration")
+    wait(1.2)
     capture(device,19,"large-countdown","Крупный таймер · тёмная тема")
-    capture(device,20,"guided-session","Режим сопровождения · подсказки и настройки сеанса")
+    # Guided mode is enabled in the seeded preferences; show its active
+    # status after a fresh launch rather than duplicating the same frame.
+    launch("dark",large=False,guided=True)
+    nav("Главная")
+    if not tap_text("Старт", exact=True, timeout=10):
+        raise RuntimeError("Could not start the guided-session demonstration")
+    wait(1.2)
+    capture(device,20,"guided-session","Режим сопровождения · подсказки и активный сеанс")
 
 records=[]
 current_device="phone"
