@@ -37,6 +37,8 @@ jobs:
           gradle-version: '8.14'
       - name: Build the actual BanyaTimer debug application
         run: gradle --no-daemon :app:assembleDebug
+      - name: Install lossless screenshot optimizer
+        run: python3 -m pip install --user Pillow
       - name: Start Android emulator and capture the application UI
         uses: reactivecircus/android-emulator-runner@v2
         env:
