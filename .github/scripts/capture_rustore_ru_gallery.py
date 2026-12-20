@@ -1,0 +1,223 @@
+#!/usr/bin/env python3
+"""Capture the real BanyaTimer Android UI in a clean, seeded emulator.
+
+The database and preferences are synthetic demo content, installed only in the
+debug emulator. No production source, APK, signing material or user data changes.
+"""
+from __future__ import annotations
+import argparse, base64, json, os, re, sqlite3, subprocess, tempfile, time, xml.etree.ElementTree as ET
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+OUT = ROOT / "artifacts/rustore-ru-RU-gallery"
+PKG = "com.banyatimer.app.debug"
+ACTIVITY = f"{PKG}/com.banyatimer.app.MainActivity"
+PHONE = (432, 768)
+TABLET = (1280, 800)
+LIMIT = 3 * 1024 * 1024
+
+def run(*args, check=True, capture=False):
+    p = subprocess.run([str(x) for x in args], check=check, text=True,
+                       stdout=subprocess.PIPE if capture else None,
+                       stderr=subprocess.PIPE if capture else None)
+    return p.stdout.strip() if capture else ""
+
+def adb(*args, **kw):
+    return run("adb", *args, **kw)
+
+def wait(seconds=1.2):
+    time.sleep(seconds)
+
+def seed_database():
+    now = int(time.time() * 1000)
+    fd, name = tempfile.mkstemp(suffix=".db"); os.close(fd)
+    db = sqlite3.connect(name)
+    db.executescript("""
+      CREATE TABLE sessions(id INTEGER PRIMARY KEY AUTOINCREMENT, started_at INTEGER NOT NULL,
+        heat_minutes INTEGER NOT NULL, rest_minutes INTEGER NOT NULL, rounds INTEGER NOT NULL,
+        completed_rounds INTEGER NOT NULL, completion_key TEXT);
+      CREATE UNIQUE INDEX idx_sessions_completion_key ON sessions(completion_key);
+      CREATE TABLE session_observations(id INTEGER PRIMARY KEY AUTOINCREMENT, session_started_at INTEGER,
+        recorded_at INTEGER NOT NULL, kind TEXT NOT NULL, value_text TEXT NOT NULL, source TEXT NOT NULL);
+      CREATE INDEX idx_observations_session_time ON session_observations(session_started_at, recorded_at DESC);
+      CREATE TABLE session_round_events(id INTEGER PRIMARY KEY AUTOINCREMENT, event_key TEXT NOT NULL UNIQUE,
+        session_started_at INTEGER NOT NULL, round_number INTEGER NOT NULL, phase TEXT NOT NULL,
+        outcome TEXT NOT NULL, occurred_at INTEGER NOT NULL);
+      CREATE INDEX idx_round_events_session_time ON session_round_events(session_started_at, occurred_at);
+    """)
+    for i, (heat, rest, rounds, completed) in enumerate([(10,5,3,3),(8,4,3,3),(12,6,2,2),(6,4,2,2),(15,8,3,3),(10,5,4,3)]):
+        started = now - (i * 86400000 + 3 * 3600000)
+        db.execute("INSERT INTO sessions(started_at,heat_minutes,rest_minutes,rounds,completed_rounds,completion_key) VALUES(?,?,?,?,?,?)",
+                   (started,heat,rest,rounds,completed,f"demo-{i+1}"))
+        for r in range(1, completed+1):
+            for phase in ("heat","rest"):
+                db.execute("INSERT INTO session_round_events(event_key,session_started_at,round_number,phase,outcome,occurred_at) VALUES(?,?,?,?,?,?)",
+                           (f"{started}:{r}:{phase}",started,r,phase,"completed",started+(r-1)*(heat+rest)*60000+(heat*60000 if phase=="rest" else 0)))
+    samples = [("temperature","72.5 °C"),("humidity","48 %"),("temperature","74.0 °C"),
+               ("humidity","51 %"),("venik","used"),("note","Комфортный прогрев, спокойный отдых и достаточно воды.")]
+    for i,(kind,value) in enumerate(samples):
+        db.execute("INSERT INTO session_observations(session_started_at,recorded_at,kind,value_text,source) VALUES(?,?,?,?,?)",
+                   (now-2*86400000, now-i*3600000, kind, value, "demo"))
+    db.execute("PRAGMA user_version=5")
+    db.commit(); db.close()
+    data = Path(name).read_bytes(); os.unlink(name)
+    encoded = base64.b64encode(data).decode()
+    adb("shell","run-as",PKG,"sh","-c",f"mkdir -p databases && echo {encoded} | base64 -d > databases/banyatimer.db")
+
+def write_prefs(theme="light", large=False, guided=True):
+    import xml.sax.saxutils as xu
+    values = {
+      "language": "ru", "theme": theme, "heat_minutes": 12, "rest_minutes": 6,
+      "rounds": 3, "large_countdown": large, "guided_mode": guided,
+      "haptics_enabled": True, "keep_awake": True,
+      "temperature_reference_lower_c": 60.0, "temperature_reference_upper_c": 80.0
+    }
+    body = "<map>" + "".join(
+      f'<{"boolean" if isinstance(v,bool) else "int" if isinstance(v,int) else "float" if isinstance(v,float) else "string"} name="{k}" value="{str(v).lower() if isinstance(v,bool) else v}"/>'
+      if isinstance(v,(bool,int,float)) else f'<string name="{k}">{xu.escape(v)}</string>'
+      for k,v in values.items()) + "</map>"
+    encoded = base64.b64encode(body.encode()).decode()
+    adb("shell","run-as",PKG,"sh","-c",f"mkdir -p shared_prefs && echo {encoded} | base64 -d > shared_prefs/banyatimer_settings.xml")
+    alert = '<map><boolean name="notifications_enabled" value="true"/><boolean name="reminders_enabled" value="true"/><boolean name="cooling_reminders_enabled" value="true"/></map>'
+    encoded = base64.b64encode(alert.encode()).decode()
+    adb("shell","run-as",PKG,"sh","-c",f"echo {encoded} | base64 -d > shared_prefs/banyatimer_alerts.xml")
+
+def launch(theme="light", large=False, guided=True):
+    write_prefs(theme, large, guided)
+    adb("shell","am","force-stop",PKG)
+    adb("shell","am","start","-n",ACTIVITY)
+    wait(2)
+    adb("shell","input","tap","215","384")
+    wait(1)
+
+def dump_ui():
+    adb("shell","uiautomator","dump","/sdcard/window.xml")
+    with tempfile.NamedTemporaryFile() as f:
+        adb("pull","/sdcard/window.xml",f.name)
+        return ET.parse(f.name).getroot()
+
+def tap_text(text, exact=False, timeout=8):
+    end = time.time()+timeout
+    while time.time()<end:
+        root=dump_ui()
+        for node in root.iter("node"):
+            label=(node.attrib.get("text","")+" "+node.attrib.get("content-desc","")).strip()
+            match = label == text if exact else text.casefold() in label.casefold()
+            if match and node.attrib.get("clickable")=="true":
+                m=re.search(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]",node.attrib.get("bounds",""))
+                if m:
+                    x1,y1,x2,y2=map(int,m.groups()); adb("shell","input","tap",str((x1+x2)//2),str((y1+y2)//2)); wait(); return True
+        wait(.4)
+    return False
+
+def swipe(direction="up"):
+    w,h=PHONE if current_device=="phone" else TABLET
+    x=w//2
+    if direction=="up": adb("shell","input","swipe",str(x),str(int(h*.78)),str(x),str(int(h*.30)),"450")
+    else: adb("shell","input","swipe",str(x),str(int(h*.28)),str(x),str(int(h*.78)),"450")
+    wait(.6)
+
+def nav(label):
+    if not tap_text(label, exact=True):
+        raise RuntimeError(f"Navigation control not found: {label}")
+
+def capture(device, index, name, description):
+    folder=OUT/device; folder.mkdir(parents=True,exist_ok=True)
+    path=folder/f"{index:02d}-{name}.png"
+    data=subprocess.check_output(["adb","exec-out","screencap","-p"])
+    path.write_bytes(data)
+    records.append({"device":device,"filename":f"{device}/{path.name}","description":description,
+                    "locale":"ru-RU","format":"PNG"})
+
+def set_size(device):
+    global current_device
+    current_device=device
+    w,h=PHONE if device=="phone" else TABLET
+    adb("shell","wm","size",f"{w}x{h}")
+    adb("shell","wm","density","160")
+    wait(1)
+
+def generate(device):
+    set_size(device)
+    # Splash screen is the real launch dialog rendered by the app.
+    launch("light")
+    capture(device,1,"launch","Экран запуска БаняТаймер")
+    nav("Главная")
+    capture(device,2,"home-light","Главный экран · светлая тема · 12/6 минут · 3 захода")
+    launch("dark")
+    nav("Главная")
+    capture(device,3,"home-dark","Главный экран · тёмная тема")
+    launch("forest")
+    nav("Главная")
+    capture(device,4,"home-forest","Главный экран · лесная тема")
+    launch("light")
+    # Different timer presentation and session modes.
+    capture(device,5,"timer-session","Таймер · парная и отдых · три захода")
+    tap_text("Мягкий"); wait()
+    capture(device,6,"gentle-preset","Мягкий профиль сеанса")
+    tap_text("Расширенный"); wait()
+    capture(device,7,"extended-preset","Расширенный профиль сеанса")
+    nav("История")
+    capture(device,8,"history-overview","История сеансов · демонстрационные записи")
+    swipe("up")
+    capture(device,9,"history-details","История · подробные записи и наблюдения")
+    swipe("up")
+    capture(device,10,"history-statistics","История · статистика и сводные показатели")
+    nav("Условия")
+    capture(device,11,"environment-overview","Условия сеанса · температура и влажность")
+    swipe("up")
+    capture(device,12,"environment-readings","Условия · записи температуры и влажности")
+    swipe("up")
+    capture(device,13,"environment-journal","Журнал · заметки и использование веника")
+    nav("Настройки")
+    capture(device,14,"settings-appearance","Настройки · внешний вид, язык и доступность")
+    swipe("up")
+    capture(device,15,"settings-alerts","Настройки · сигналы и напоминания")
+    swipe("up")
+    capture(device,16,"settings-session-builder","Настройки · конструктор многоэтапного сеанса")
+    swipe("up")
+    capture(device,17,"settings-profiles","Настройки · сохранённые профили")
+    swipe("up")
+    capture(device,18,"settings-data-tools","Настройки · экспорт, резервное копирование и хранение")
+    launch("dark",large=True)
+    nav("Главная")
+    capture(device,19,"large-countdown","Крупный таймер · тёмная тема")
+    tap_text("Быстрый старт")
+    capture(device,20,"guided-session","Быстрый старт · подсказки по ходу сеанса")
+
+records=[]
+current_device="phone"
+
+def validate():
+    manifest=json.loads((OUT/"gallery-manifest.json").read_text(encoding="utf-8"))
+    if len(manifest["screenshots"])!=40: raise RuntimeError("Expected 40 screenshots")
+    for device,count,dimensions in [("phone",20,(432,768)),("tablet",20,(1280,800))]:
+        items=[x for x in manifest["screenshots"] if x["device"]==device]
+        if len(items)!=count: raise RuntimeError(f"{device}: expected 20, got {len(items)}")
+        for item in items:
+            path=OUT/item["filename"]
+            data=path.read_bytes()
+            if not data.startswith(b"\x89PNG\r\n\x1a\n"): raise RuntimeError(f"Not PNG: {path}")
+            w=int.from_bytes(data[16:20],"big"); h=int.from_bytes(data[20:24],"big")
+            if (w,h)!=dimensions: raise RuntimeError(f"Wrong dimensions {path}: {w}x{h}")
+            if len(data)>LIMIT: raise RuntimeError(f"Over 3 MB: {path}")
+    print("Validated 20 phone portrait + 20 tablet landscape PNGs; each is within 3 MB.")
+
+def main():
+    global records
+    parser=argparse.ArgumentParser(); parser.add_argument("--validate-only",action="store_true"); args=parser.parse_args()
+    if args.validate_only: validate(); return
+    OUT.mkdir(parents=True,exist_ok=True)
+    adb("install","-r",str(ROOT/"app/build/outputs/apk/debug/app-debug.apk"))
+    seed_database()
+    records=[]
+    for device in ("phone","tablet"): generate(device)
+    manifest={"generatedAt":datetime.now(timezone.utc).isoformat(),"locale":"ru-RU",
+      "source":"BanyaTimer Android debug application running in Android Emulator",
+      "demoData":"Synthetic local demonstration sessions and environment observations; no real sensor readings or user records.",
+      "counts":{"phonePortrait":20,"tabletLandscape":20,"total":40},"screenshots":records}
+    (OUT/"gallery-manifest.json").write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+    validate()
+
+if __name__=="__main__": main()
