@@ -1,0 +1,37 @@
+name: Prepare RuStore Store Icon
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: banyatimer-rustore-store-icon
+  cancel-in-progress: false
+
+jobs:
+  prepare-icon:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install image-processing dependency
+        run: python -m pip install --disable-pip-version-check Pillow
+      - name: Generate and validate 512x512 store icon
+        run: python .github/scripts/prepare_rustore_store_icon.py
+      - name: Commit the derived store icon without changing the original
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/branding/BanyaTimer_RuStore_Icon_512.png
+          if git diff --cached --quiet; then
+            echo "The store icon is already current; no commit is needed."
+            exit 0
+          fi
+          git commit -m "Add validated 512px RuStore store icon"
+          git push origin HEAD:main
