@@ -334,17 +334,21 @@ def capture(device, index, name, description):
 def set_size(device):
     global current_device
     current_device=device
-    # The emulator's natural orientation is portrait. Keep its natural pixel
-    # dimensions and rotate the tablet viewport to landscape; this yields
-    # 2160x3840 phone captures and 3840x2160 tablet captures.
-    adb("shell","wm","size",f"{NATIVE_SIZE[0]}x{NATIVE_SIZE[1]}")
+    # Apply the target viewport dimensions directly instead of relying on
+    # emulator sensor/user rotation. The latter can be ignored by headless
+    # AVD builds, leaving a portrait framebuffer for tablet captures.
+    viewport = (1080, 1920) if device == "phone" else (1920, 1080)
+    adb("shell","wm","size",f"{viewport[0]}x{viewport[1]}")
     # Use a tablet density that preserves the app's >=600dp adaptive
     # breakpoint while keeping the framebuffer at a memory-safe resolution.
     density = "420" if device == "phone" else "240"
     adb("shell","wm","density",density)
     adb("shell","settings","put","system","accelerometer_rotation","0")
-    adb("shell","settings","put","system","user_rotation","0" if device=="phone" else "1")
+    adb("shell","settings","put","system","user_rotation","0")
     wait(2)
+    actual = viewport_size()
+    if actual != viewport:
+        raise RuntimeError(f"Unable to apply {device} emulator viewport: {actual}, expected {viewport}")
 
 def generate(device):
     set_size(device)
