@@ -83,13 +83,14 @@ def write_prefs(theme="light", large=False, guided=True):
     encoded = base64.b64encode(alert.encode()).decode()
     adb("shell","run-as",PKG,"sh","-c",f"echo {encoded} | base64 -d > shared_prefs/banyatimer_alerts.xml")
 
-def launch(theme="light", large=False, guided=True):
+def launch(theme="light", large=False, guided=True, dismiss=True):
     write_prefs(theme, large, guided)
     adb("shell","am","force-stop",PKG)
     adb("shell","am","start","-n",ACTIVITY)
     wait(2)
-    adb("shell","input","tap","215","384")
-    wait(1)
+    if dismiss:
+        adb("shell","input","tap","215","384")
+        wait(1)
 
 def dump_ui():
     adb("shell","uiautomator","dump","/sdcard/window.xml")
@@ -141,8 +142,10 @@ def set_size(device):
 def generate(device):
     set_size(device)
     # Splash screen is the real launch dialog rendered by the app.
-    launch("light")
+    launch("light", dismiss=False)
     capture(device,1,"launch","Экран запуска БаняТаймер")
+    adb("shell","input","tap",str((PHONE if device=="phone" else TABLET)[0]//2),str((PHONE if device=="phone" else TABLET)[1]//2))
+    wait(1)
     nav("Главная")
     capture(device,2,"home-light","Главный экран · светлая тема · 12/6 минут · 3 захода")
     launch("dark")
