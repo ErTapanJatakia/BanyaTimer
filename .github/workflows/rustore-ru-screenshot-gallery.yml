@@ -25,7 +25,9 @@ permissions:
   contents: read
 
 concurrency:
-  group: banyatimer-rustore-ru-gallery
+  # Keep push and pull_request verification independent; otherwise a new
+  # branch push can cancel the PR gallery capture (or vice versa).
+  group: banyatimer-rustore-ru-gallery-${{ github.event_name }}
   cancel-in-progress: true
 
 jobs:
