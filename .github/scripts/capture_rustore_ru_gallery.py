@@ -41,21 +41,40 @@ def adb(*args, **kw):
         last = RuntimeError(
             f"adb {' '.join(map(str,args))} failed rc={p.returncode}: {detail}"
         )
-        transient = any(token in detail.casefold() for token in (
+        input_service_missing = "can't find service: input" in detail.casefold()
+        transient = input_service_missing or any(token in detail.casefold() for token in (
             "broken pipe", "device offline", "no devices", "device not found",
             "connection reset", "closed", "transport error", "failed to read"
         ))
         if not transient or attempt == 3:
             if kw.get("check", True):
+                if input_service_missing:
+                    checks = []
+                    for service in ("input", "package", "activity"):
+                        q = subprocess.run(["adb", "-s", "emulator-5554", "shell", "service", "check", service],
+                                           text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=15)
+                        checks.append(f"{service}: {(q.stdout or q.stderr).strip()}")
+                    boot = subprocess.run(["adb", "-s", "emulator-5554", "shell", "getprop", "sys.boot_completed"],
+                                          text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=15)
+                    checks.append(f"sys.boot_completed: {(boot.stdout or boot.stderr).strip()}")
+                    last = RuntimeError(f"{last}; framework diagnostics: {'; '.join(checks)}")
                 raise last
             return p.stdout.strip() if kw.get("capture") else ""
-        # ADB server/transport can briefly disappear under the software
-        # emulator. Re-establish the transport before retrying the same action.
+        # Recover the ADB transport and wait for InputManager if Android's
+        # system service registry temporarily loses the input service.
         subprocess.run(["adb", "reconnect", "offline"], text=True,
                        stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=15)
         subprocess.run(["adb", "start-server"], text=True,
                        stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=15)
-        time.sleep(2 + attempt)
+        if input_service_missing:
+            for _ in range(20):
+                q = subprocess.run(["adb", "-s", "emulator-5554", "shell", "service", "check", "input"],
+                                   text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=15)
+                if "found" in (q.stdout or "").casefold():
+                    break
+                time.sleep(3)
+        else:
+            time.sleep(2 + attempt)
     raise last
 
 def wait(seconds=1.2):
@@ -310,6 +329,7 @@ def capture(device, index, name, description):
     records.append({"device":device,"filename":f"{device}/{path.name}","description":description,
                     "locale":"ru-RU","orientation":"portrait" if device=="phone" else "landscape",
                     "width":width,"height":height,"format":"PNG"})
+    print(f"Captured {device} {index:02d}/20: {path.name} ({width}x{height}, {len(path.read_bytes())} bytes)", flush=True)
 
 def set_size(device):
     global current_device
