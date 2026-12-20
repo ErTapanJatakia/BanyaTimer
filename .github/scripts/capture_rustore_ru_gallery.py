@@ -149,8 +149,14 @@ def tap_text(text, exact=False, timeout=8):
         last_labels=[(n.attrib.get("text","")+" "+n.attrib.get("content-desc","")).strip()
                      for n in nodes if (n.attrib.get("text") or n.attrib.get("content-desc"))]
         for node in nodes:
-            label=(node.attrib.get("text","")+" "+node.attrib.get("content-desc","")).strip()
-            match = label == text if exact else text.casefold() in label.casefold()
+            # UIAutomator may expose a selected tab as text="Главная" and
+            # content-desc="Выбрано: Главная". Comparing their concatenation
+            # to the exact tab label incorrectly rejects the selected tab.
+            node_text=node.attrib.get("text","").strip()
+            node_desc=node.attrib.get("content-desc","").strip()
+            match = (node_text == text or node_desc == text) if exact else (
+                text.casefold() in node_text.casefold() or text.casefold() in node_desc.casefold()
+            )
             if match:
                 # Android UIAutomator sometimes marks the child TextView as
                 # non-clickable even though its enclosing Button is clickable.
