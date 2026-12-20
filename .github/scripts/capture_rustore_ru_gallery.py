@@ -13,10 +13,12 @@ ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "artifacts/rustore-ru-RU-gallery"
 PKG = "com.banyatimer.app.debug"
 ACTIVITY = f"{PKG}/com.banyatimer.app.MainActivity"
-PHONE = (2160, 3840)       # portrait output pixels
-TABLET = (3840, 2160)      # landscape output pixels
-NATIVE_SIZE = (2160, 3840) # Pixel emulator natural portrait mode
-SCREEN_DENSITY = "560"
+PHONE = (2160, 3840)       # final portrait PNG dimensions
+TABLET = (3840, 2160)      # final landscape PNG dimensions
+DISPLAY_PHONE = (1080, 1920)   # emulator render size; avoids UIAutomator OOM
+DISPLAY_TABLET = (1920, 1080)  # rotated emulator render size
+NATIVE_SIZE = (1080, 1920)     # Pixel 2 AVD native portrait resolution
+SCREEN_DENSITY = "420"
 LIMIT = 3 * 1024 * 1024
 
 def run(*args, check=True, capture=False):
