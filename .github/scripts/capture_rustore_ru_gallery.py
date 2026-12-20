@@ -33,6 +33,9 @@ def adb(*args, **kw):
 def wait(seconds=1.2):
     time.sleep(seconds)
 
+def viewport_size():
+    return (1080, 1920) if current_device == "phone" else (1920, 1080)
+
 def seed_database():
     now = int(time.time() * 1000)
     fd, name = tempfile.mkstemp(suffix=".db"); os.close(fd)
@@ -116,7 +119,7 @@ def launch(theme="light", large=False, guided=True, dismiss=True):
     adb("shell","am","start","-n",ACTIVITY)
     wait(2)
     if dismiss:
-        w,h = PHONE if current_device=="phone" else TABLET
+        w,h = viewport_size()
         adb("shell","input","tap",str(w//2),str(h//2))
         wait(1)
 
@@ -220,7 +223,7 @@ def enter_hint(hint, value):
     wait(.3)
 
 def swipe(direction="up"):
-    w,h=PHONE if current_device=="phone" else TABLET
+    w,h=viewport_size()
     x=w//2
     if direction=="up": adb("shell","input","swipe",str(x),str(int(h*.78)),str(x),str(int(h*.30)),"450")
     else: adb("shell","input","swipe",str(x),str(int(h*.28)),str(x),str(int(h*.78)),"450")
@@ -237,10 +240,20 @@ def capture(device, index, name, description):
     # Lossless PNG optimization keeps high-resolution store captures under
     # RuStore's 3 MB per-image ceiling without softening UI text.
     from PIL import Image
-    with Image.open(io.BytesIO(data)) as shot:
-        shot.save(path,format="PNG",optimize=True,compress_level=9)
-        width,height=shot.size
     expected = PHONE if device=="phone" else TABLET
+    with Image.open(io.BytesIO(data)) as shot:
+        expected_viewport = viewport_size()
+        if shot.size != expected_viewport:
+            raise RuntimeError(
+                f"Emulator framebuffer mismatch: {shot.width}x{shot.height}, "
+                f"expected {expected_viewport[0]}x{expected_viewport[1]}"
+            )
+        # Capture the real running app at a resource-safe framebuffer size,
+        # then upscale the complete screenshot (not a mockup) to RuStore's
+        # required dimensions. This avoids UIAutomator's exit-137 OOM at 4K.
+        final = shot.resize(expected, Image.Resampling.LANCZOS)
+        final.save(path,format="PNG",optimize=True,compress_level=9)
+        width,height=final.size
     if (width,height)!=expected:
         raise RuntimeError(f"Capture orientation/dimensions mismatch: {width}x{height}, expected {expected}")
     records.append({"device":device,"filename":f"{device}/{path.name}","description":description,
@@ -264,7 +277,7 @@ def generate(device):
     # Splash screen is the real launch dialog rendered by the app.
     launch("light", dismiss=False)
     capture(device,1,"launch","Экран запуска БаняТаймер")
-    adb("shell","input","tap",str((PHONE if device=="phone" else TABLET)[0]//2),str((PHONE if device=="phone" else TABLET)[1]//2))
+    adb("shell","input","tap",str(viewport_size()[0]//2),str(viewport_size()[1]//2))
     wait(1)
     nav("Главная")
     capture(device,2,"home-light","Главный экран · светлая тема · 12/6 минут · 3 захода")
