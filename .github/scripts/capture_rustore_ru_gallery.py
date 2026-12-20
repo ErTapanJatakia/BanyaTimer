@@ -110,6 +110,9 @@ def tap_text(text, exact=False, timeout=8):
                 if m:
                     x1,y1,x2,y2=map(int,m.groups()); adb("shell","input","tap",str((x1+x2)//2),str((y1+y2)//2)); wait(); return True
         wait(.4)
+        # Some home/settings controls sit below the fold on portrait screens.
+        if int((time.time() - (end-timeout)) * 10) % 20 == 0:
+            swipe("up")
     return False
 
 def swipe(direction="up"):
