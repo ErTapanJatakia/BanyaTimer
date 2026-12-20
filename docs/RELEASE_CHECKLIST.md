@@ -399,3 +399,32 @@ This section supersedes the previous 20 December workflow #516 snapshot above. E
 - [ ] Owner confirms RuStore publication.
 
 Package remains `com.banyatimer.app`; version remains `1.0.0`, versionCode `1`; licence remains **All Rights Reserved**. This reconciliation does not authorise or perform a RuStore upload or publication. Do not change the version until the owner explicitly confirms both upload and publication.
+
+
+## Current release evidence reconciliation — 20 December 2026 (post-PR #147)
+
+This section supersedes earlier CI snapshots above. Historical entries remain for traceability.
+
+### Main-branch build and signed production APK
+- [x] PR [#147](https://github.com/ErTapanJatakia/BanyaTimer/pull/147) was squash-merged into `main`; merge commit: `1394fc04ac157d34d2ccd3adc66e84d4bfbb5129`.
+- [x] Post-merge Android CI [run 50557872430](https://github.com/ErTapanJatakia/BanyaTimer/actions/runs/50557872430) completed successfully for the merge commit. Android build/tests, QA diagnostics compilation and isolation, release verifier tests, production/QA separation, merged debug/release manifest checks, advisory Android Lint, release signing and APK metadata verification all passed.
+- [x] Signed production artifact `BanyaTimer-release-signed` uploaded; artifact ID `17337239940`. The artifact contains the signed APK and generated release manifest.
+- [x] Release APK verifier reported SHA-256: `4234293d520ebf22e857a2092939aed67f03bdfc98245165909060d0c1ea27eb`.
+- [x] Verified release identity: package `com.banyatimer.app`, version `1.0.0`, versionCode `1`, minimum SDK 23, target SDK 35, and debuggable=false.
+- [x] APK signing certificate SHA-256 matched the pinned release certificate: `59:36:88:19:87:A0:2B:06:89:04:78:CC:15:EB:C8:4E:6B:3C:54:14:CE:65:44:55:87:13:2B:C7:28:EF:2A:05`.
+- [x] Gradle dependency submission [run 50557871699](https://github.com/ErTapanJatakia/BanyaTimer/actions/runs/50557871699) completed successfully.
+- [ ] Owner independently downloads and retains the APK and release manifest outside GitHub Actions. The artifact uses the workflow's 14-day retention setting; retain it before expiry.
+
+### Store preparation and owner-controlled gates
+- [x] English and Russian listing drafts and the privacy/data-handling engineering reference are present.
+- [x] Proprietary licence remains All Rights Reserved; application version remains 1.0.0 / versionCode 1.
+- [x] BanyaTimer logo and WCAG branding assets are present in `assets/branding`; launcher mipmap resources are present in the Android app.
+- [ ] Confirm the listing icon is a 512 × 512 px PNG/JPG, no larger than 3 MB, with a fully filled background and composition matching the installed app icon.
+- [ ] Capture at least three genuine phone screenshots from the final tested app build. Each must be PNG/JPG, no larger than 3 MB, within 2160 × 3840 px maximum resolution; do not fabricate or simulate app screens. Tablet screenshots are optional, but if supplied, provide at least three.
+- [ ] Finalise app name (maximum 30 characters), category, age rating, up to five optional search tags, short description (maximum 80 characters), full description (maximum 4,000 characters), and at least one developer contact field in the RuStore Console.
+- [ ] Review the Russian privacy notice and complete RuStore's data-safety/permission questionnaire against the exact APK, merged manifest and packaged dependencies being uploaded.
+- [ ] Owner downloads and retains the signed V1.0.0 APK and release manifest outside GitHub Actions.
+- [ ] Owner completes final submission-package review and explicitly authorises upload.
+- [ ] Owner uploads V1.0.0 to RuStore and separately confirms publication.
+
+RuStore upload and publication have not occurred. This checklist does not authorise either action. Do not change versionName or versionCode until the owner explicitly confirms both upload and publication.
