@@ -90,3 +90,29 @@ Based on the current V1.0.0 privacy notice, production source and verified Run #
 - Do not change version name or version code until the owner confirms both upload and publication.
 
 **Release state:** Run #518 is the owner-tested V1.0.0 release candidate. Store assets, final metadata review, genuine screenshots and owner retention remain outstanding. This document does not authorise or perform RuStore submission.
+
+
+## Latest signed release candidate — 20 December 2026 (post-PR #147)
+
+This section supersedes the older Run #518 candidate details above. Earlier candidate records are retained as history.
+
+- Main-branch Android CI [run 50557872430](https://github.com/ErTapanJatakia/BanyaTimer/actions/runs/50557872430) completed successfully for merge commit `1394fc04ac157d34d2ccd3adc66e84d4bfbb5129`.
+- Signed production artifact: `BanyaTimer-release-signed`, artifact ID `17337239940`; it contains the APK and generated release manifest.
+- Release APK SHA-256: `4234293d520ebf22e857a2092939aed67f03bdfc98245165909060d0c1ea27eb`.
+- Verified identity: `com.banyatimer.app`, version `1.0.0`, versionCode `1`, minimum SDK 23, target SDK 35, debuggable=false.
+- Release signing certificate SHA-256 matched the pinned certificate: `59:36:88:19:87:A0:2B:06:89:04:78:CC:15:EB:C8:4E:6B:3C:54:14:CE:65:44:55:87:13:2B:C7:28:EF:2A:05`.
+- The APK metadata/signature verifier passed. This is automated release verification, not a new physical-device test.
+- Owner-reported Run #518 device acceptance remains the recorded physical acceptance evidence; the latest build was not independently re-tested on physical hardware by this CI run.
+
+### RuStore listing requirements to complete
+
+The current RuStore developer instructions specify a unique app name of no more than 30 characters; a short description of no more than 80 characters; a detailed description of no more than 4,000 characters; a category and age rating; up to five optional search tags; and at least one developer contact field (email, VK group, website or MAX). The mobile listing requires at least three genuine screenshots. The mobile icon must be PNG/JPG, 512 × 512 px, no more than 3 MB, and have a fully filled background. Phone screenshots must be PNG/JPG, no more than 3 MB each, maximum 2160 × 3840 px; at least three are required. See [RuStore's official publication instructions](https://www.rustore.ru/help/en/developers/publishing-and-verifying-apps/app-publication).
+
+- [ ] Verify the store icon's exact dimensions, file size and crop against the 512 × 512 px requirement and ensure it matches the installed launcher icon.
+- [ ] Capture at least three authentic phone screenshots from the tested app; do not create mock screenshots. Tablet screenshots are optional; if supplied, at least three are required.
+- [ ] Confirm category, age rating, optional tags, contact details and final bilingual descriptions in the RuStore Console.
+- [ ] Complete the RuStore data-safety and sensitive-permission declarations against the exact APK being submitted. The production app's offline posture and local-only data handling do not remove the need to answer the store's questionnaire accurately.
+- [ ] Owner retains the signed APK and release manifest outside GitHub Actions before artifact expiry.
+- [ ] Explicit owner approval and RuStore upload; publication confirmation remains a separate later event.
+
+**Current state:** signed V1.0.0 candidate verified by CI; listing and store package are not yet complete. No RuStore upload or submission has been performed. Keep versionName `1.0.0` and versionCode `1` until the owner confirms both upload and publication.
