@@ -121,7 +121,7 @@ def tap_hint(hint, timeout=10):
         root=dump_ui()
         for node in root.iter("node"):
             if hint.casefold() in node.attrib.get("hint","").casefold():
-                m=re.search(r"\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]",node.attrib.get("bounds",""))
+                m=re.search(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]",node.attrib.get("bounds",""))
                 if m:
                     x1,y1,x2,y2=map(int,m.groups())
                     adb("shell","input","tap",str((x1+x2)//2),str((y1+y2)//2)); wait(.3); return True
@@ -195,7 +195,7 @@ def generate(device):
     tap_text("Сохранить температуру")
     enter_hint("Влажность % (вручную)","48")
     tap_text("Сохранить влажность")
-    enter_hint("Заметки о сеансе","Komfortnyy%sp прогрев".replace("%p",""))
+    enter_hint("Заметки о сеансе","Banya%ssession%snote")
     tap_text("Сохранить заметку")
     tap_text("Отметить использование веника")
     enter_hint("Температура °C (вручную)","73.5")
