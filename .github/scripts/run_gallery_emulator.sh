@@ -76,6 +76,10 @@ if [[ "$booted" != "1" ]]; then
   exit 1
 fi
 
+# The Python capture utility invokes adb by executable name; expose the exact
+# platform-tools installation used by this launcher to every child process.
+export PATH="$SDK_ROOT/platform-tools:$PATH"
+
 echo "Emulator boot complete; waiting for Android framework services..."
 for attempt in $(seq 1 30); do
   if "$ADB" -s emulator-5554 shell service check package 2>/dev/null | grep -q found; then
