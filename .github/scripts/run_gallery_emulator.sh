@@ -81,16 +81,37 @@ fi
 export PATH="$SDK_ROOT/platform-tools:$PATH"
 
 echo "Emulator boot complete; waiting for Android framework services..."
-for attempt in $(seq 1 30); do
-  if "$ADB" -s emulator-5554 shell service check package 2>/dev/null | grep -q found; then
+# sys.boot_completed can become 1 before all system_server services are
+# registered. Earlier runs hit transient Broken pipe / missing settings
+# service errors immediately after boot. Wait for the exact services and
+# verify each shell operation before launching the capture utility.
+framework_ready=0
+for attempt in $(seq 1 90); do
+  package_ok=0
+  input_ok=0
+  settings_ok=0
+  "$ADB" -s emulator-5554 shell service check package 2>/dev/null | grep -q found && package_ok=1 || true
+  "$ADB" -s emulator-5554 shell service check input 2>/dev/null | grep -q found && input_ok=1 || true
+  "$ADB" -s emulator-5554 shell service check settings 2>/dev/null | grep -q found && settings_ok=1 || true
+  if [[ "$package_ok" == "1" && "$input_ok" == "1" && "$settings_ok" == "1" ]] &&
+     "$ADB" -s emulator-5554 shell settings get global window_animation_scale >/dev/null 2>&1; then
+    framework_ready=1
     break
   fi
+  "$ADB" reconnect offline >/dev/null 2>&1 || true
+  "$ADB" start-server >/dev/null 2>&1 || true
   sleep 2
 done
+if [[ "$framework_ready" != "1" ]]; then
+  echo "Android framework services did not become ready (package/input/settings)."
+  "$ADB" -s emulator-5554 shell service list 2>&1 | tail -n 80 || true
+  tail -n 120 "$LOG" || true
+  exit 20
+fi
 
-"$ADB" -s emulator-5554 shell input keyevent 82 || true
-"$ADB" -s emulator-5554 shell settings put global window_animation_scale 0.0
-"$ADB" -s emulator-5554 shell settings put global transition_animation_scale 0.0
-"$ADB" -s emulator-5554 shell settings put global animator_duration_scale 0.0
+for key in window_animation_scale transition_animation_scale animator_duration_scale; do
+  "$ADB" -s emulator-5554 shell settings put global "$key" 0.0
+done
+"$ADB" -s emulator-5554 shell input keyevent 82
 
 python3 .github/scripts/capture_rustore_ru_gallery.py
