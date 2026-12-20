@@ -87,12 +87,25 @@ def write_prefs(theme="light", large=False, guided=True):
       f'<{"boolean" if isinstance(v,bool) else "int" if isinstance(v,int) else "float" if isinstance(v,float) else "string"} name="{k}" value="{str(v).lower() if isinstance(v,bool) else v}"/>'
       if isinstance(v,(bool,int,float)) else f'<string name="{k}">{xu.escape(v)}</string>'
       for k,v in values.items()) + "</map>"
-    encoded = base64.b64encode(body.encode()).decode()
-    adb("shell","run-as",PKG,"sh","-c",f"mkdir -p shared_prefs && echo {encoded} | base64 -d > shared_prefs/banyatimer_settings.xml")
     alert = '<map><boolean name="notifications_enabled" value="true"/><boolean name="reminders_enabled" value="true"/><boolean name="cooling_reminders_enabled" value="true"/></map>'
-    encoded = base64.b64encode(alert.encode()).decode()
-    adb("shell","run-as",PKG,"sh","-c",f"echo {encoded} | base64 -d > shared_prefs/banyatimer_alerts.xml")
 
+    # Transfer preferences as files; never embed large Base64 payloads in a
+    # nested adb/run-as shell command (which breaks argument parsing).
+    with tempfile.TemporaryDirectory() as temp_dir:
+        for filename, content in (
+            ("banyatimer_settings.xml", body),
+            ("banyatimer_alerts.xml", alert),
+        ):
+            local_path = Path(temp_dir) / filename
+            local_path.write_text(content, encoding="utf-8")
+            remote_path = f"/data/local/tmp/{filename}"
+            adb("push", str(local_path), remote_path)
+            adb("shell", "run-as", PKG, "mkdir", "-p", "shared_prefs")
+            adb("shell", "run-as", PKG, "cp", remote_path, f"shared_prefs/{filename}")
+            adb("shell", "rm", "-f", remote_path)
+    # Read back the installed files so a failed transfer stops before capture.
+    for filename in ("banyatimer_settings.xml", "banyatimer_alerts.xml"):
+        adb("shell", "run-as", PKG, "test", "-s", f"shared_prefs/{filename}")
 def launch(theme="light", large=False, guided=True, dismiss=True):
     write_prefs(theme, large, guided)
     adb("shell","am","force-stop",PKG)
