@@ -142,19 +142,32 @@ def dump_ui():
 
 def tap_text(text, exact=False, timeout=8):
     end = time.time()+timeout
+    last_labels = []
     while time.time()<end:
         root=dump_ui()
-        for node in root.iter("node"):
+        nodes=list(root.iter("node"))
+        last_labels=[(n.attrib.get("text","")+" "+n.attrib.get("content-desc","")).strip()
+                     for n in nodes if (n.attrib.get("text") or n.attrib.get("content-desc"))]
+        for node in nodes:
             label=(node.attrib.get("text","")+" "+node.attrib.get("content-desc","")).strip()
             match = label == text if exact else text.casefold() in label.casefold()
-            if match and node.attrib.get("clickable")=="true":
+            if match:
+                # Android UIAutomator sometimes marks the child TextView as
+                # non-clickable even though its enclosing Button is clickable.
+                # Tapping the centre of the matched visible text bounds works
+                # for both cases and avoids depending on accessibility flags.
                 m=re.search(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]",node.attrib.get("bounds",""))
                 if m:
-                    x1,y1,x2,y2=map(int,m.groups()); adb("shell","input","tap",str((x1+x2)//2),str((y1+y2)//2)); wait(); return True
+                    x1,y1,x2,y2=map(int,m.groups())
+                    if x2>x1 and y2>y1:
+                        adb("shell","input","tap",str((x1+x2)//2),str((y1+y2)//2))
+                        wait(.5)
+                        return True
         wait(.4)
         # Some home/settings controls sit below the fold on portrait screens.
         if int((time.time() - (end-timeout)) * 10) % 20 == 0:
             swipe("up")
+    print("UI labels observed while searching for",repr(text),":",last_labels[:100])
     return False
 
 def tap_hint(hint, timeout=10):
