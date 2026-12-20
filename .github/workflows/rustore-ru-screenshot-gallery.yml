@@ -1,0 +1,50 @@
+name: BanyaTimer RuStore Russian Screenshot Gallery
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: banyatimer-rustore-ru-gallery
+  cancel-in-progress: true
+
+jobs:
+  gallery:
+    name: Capture 20 phone and 20 tablet screens
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14'
+      - name: Build the actual BanyaTimer debug application
+        run: gradle --no-daemon :app:assembleDebug
+      - name: Start Android emulator and capture the application UI
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          emulator-options: -no-window -no-audio -no-boot-anim
+          disable-animations: true
+          script: python3 .github/scripts/capture_rustore_ru_gallery.py
+      - name: Validate gallery inventory and image specifications
+        run: python3 .github/scripts/capture_rustore_ru_gallery.py --validate-only
+      - name: Upload Russian RuStore screenshot gallery
+        uses: actions/upload-artifact@v4
+        with:
+          name: BanyaTimer-RuStore-ru-RU-40-Screenshots
+          path: artifacts/rustore-ru-RU-gallery/
+          if-no-files-found: error
+          retention-days: 14
