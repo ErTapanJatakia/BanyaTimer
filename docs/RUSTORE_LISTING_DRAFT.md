@@ -116,3 +116,8 @@ The current RuStore developer instructions specify a unique app name of no more 
 - [ ] Explicit owner approval and RuStore upload; publication confirmation remains a separate later event.
 
 **Current state:** signed V1.0.0 candidate verified by CI; listing and store package are not yet complete. No RuStore upload or submission has been performed. Keep versionName `1.0.0` and versionCode `1` until the owner confirms both upload and publication.
+
+
+### Confirmed preflight findings
+- The current committed logo `assets/branding/BanyaTimer_Logo.png` is a 1254 × 1254 PNG, 2,363,605 bytes. Its size is below RuStore's 3 MB ceiling, but its dimensions do not meet the required 512 × 512 px listing-icon specification. A store-sized derivative must be prepared and checked against the installed launcher icon.
+- The current `docs/PRIVACY.md` contains English text only. Prepare a Russian-language privacy notice and make it available from the store card and in-product where required. RuStore's moderation guidance states that a Russian privacy policy must be posted when an app collects personal data.
