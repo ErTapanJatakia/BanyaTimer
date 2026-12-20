@@ -22,7 +22,18 @@ fi
 "$SDKMANAGER" --install "platform-tools" "emulator" "$IMAGE"
 
 echo "Creating disposable AVD..."
+# Pin both the AVD metadata directory and Android user home so avdmanager
+# and emulator resolve the same device location on hosted runners.
+export ANDROID_USER_HOME="$HOME/.android"
+export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+export ANDROID_SDK_HOME="$HOME"
+mkdir -p "$ANDROID_AVD_HOME"
 printf 'no\n' | "$AVDMANAGER" create avd --name "$AVD_NAME" --package "$IMAGE" --device "pixel_2" --force
+if [[ ! -s "$ANDROID_AVD_HOME/$AVD_NAME.ini" ]] || ! "$EMULATOR" -list-avds | grep -Fxq "$AVD_NAME"; then
+  echo "AVD creation did not produce a discoverable device in $ANDROID_AVD_HOME."
+  find "$ANDROID_USER_HOME" -maxdepth 4 -type f -name "$AVD_NAME.ini" -o -type d -name "$AVD_NAME.avd" || true
+  exit 1
+fi
 
 echo "Starting emulator with explicit software rendering and no snapshot/multi-display setup..."
 export ANDROID_I_WANT_MY_TCG=yes
