@@ -82,11 +82,11 @@ def seed_database():
         if os.path.exists(name):
             os.unlink(name)
 
-def write_prefs(theme="light", large=False, guided=True):
+def write_prefs(theme="light", large=False, guided=True, heat=12, rest=6, rounds=3):
     import xml.sax.saxutils as xu
     values = {
-      "language": "ru", "theme": theme, "heat_minutes": 12, "rest_minutes": 6,
-      "rounds": 3, "large_countdown": large, "guided_mode": guided,
+      "language": "ru", "theme": theme, "heat_minutes": heat, "rest_minutes": rest,
+      "rounds": rounds, "large_countdown": large, "guided_mode": guided,
       "haptics_enabled": True, "keep_awake": True,
       "temperature_reference_lower_c": 60.0, "temperature_reference_upper_c": 80.0
     }
@@ -113,8 +113,8 @@ def write_prefs(theme="light", large=False, guided=True):
     # Read back the installed files so a failed transfer stops before capture.
     for filename in ("banyatimer_settings.xml", "banyatimer_alerts.xml"):
         adb("shell", "run-as", PKG, "test", "-s", f"shared_prefs/{filename}")
-def launch(theme="light", large=False, guided=True, dismiss=True):
-    write_prefs(theme, large, guided)
+def launch(theme="light", large=False, guided=True, dismiss=True, heat=12, rest=6, rounds=3):
+    write_prefs(theme, large, guided, heat, rest, rounds)
     adb("shell","am","force-stop",PKG)
     adb("shell","am","start","-n",ACTIVITY)
     wait(2)
@@ -230,8 +230,31 @@ def swipe(direction="up"):
     wait(.6)
 
 def nav(label):
-    if not tap_text(label, exact=True):
-        raise RuntimeError(f"Navigation control not found: {label}")
+    # Deterministic coordinate navigation avoids Android UIAutomator, which
+    # is killed with exit 137 on this hosted API 35 emulator even at native
+    # resolution. The app's four navigation buttons are laid out at the top.
+    labels = {"Главная": 0, "История": 1, "Условия": 2, "Настройки": 3}
+    if label not in labels:
+        raise RuntimeError(f"Unknown navigation destination: {label}")
+    index = labels[label]
+    w, h = viewport_size()
+    if current_device == "phone":
+        coords = [
+            (int(w * .275), int(h * .092)),
+            (int(w * .725), int(h * .092)),
+            (int(w * .275), int(h * .163)),
+            (int(w * .725), int(h * .163)),
+        ]
+    else:
+        coords = [
+            (int(w * .145), int(h * .11)),
+            (int(w * .38), int(h * .11)),
+            (int(w * .62), int(h * .11)),
+            (int(w * .855), int(h * .11)),
+        ]
+    x, y = coords[index]
+    adb("shell", "input", "tap", str(x), str(y))
+    wait(.8)
 
 def capture(device, index, name, description):
     folder=OUT/device; folder.mkdir(parents=True,exist_ok=True)
@@ -293,10 +316,10 @@ def generate(device):
     launch("light")
     # Different timer presentation and session modes.
     capture(device,5,"timer-session","Таймер · парная и отдых · три захода")
-    tap_text("Мягкий"); wait()
-    capture(device,6,"gentle-preset","Мягкий профиль сеанса")
-    tap_text("Расширенный"); wait()
-    capture(device,7,"extended-preset","Расширенный профиль сеанса")
+    launch("light", heat=6, rest=4, rounds=2)
+    capture(device,6,"gentle-preset","Мягкий профиль сеанса · 6/4 минуты · 2 захода")
+    launch("light", heat=15, rest=8, rounds=4)
+    capture(device,7,"extended-preset","Расширенный профиль сеанса · 15/8 минут · 4 захода")
     nav("История")
     capture(device,8,"history-overview","История сеансов · демонстрационные записи")
     swipe("up")
@@ -306,15 +329,8 @@ def generate(device):
     nav("Условия")
     # Save a small set of clearly synthetic local observations, then leave
     # representative values visible in the input controls for the gallery.
-    enter_hint("Температура °C","72.5")
-    tap_text("Сохранить температуру")
-    enter_hint("Влажность %","48")
-    tap_text("Сохранить влажность")
-    enter_hint("Заметки о сеансе","Banya%ssession%snote")
-    tap_text("Сохранить заметку")
-    tap_text("Отметить использование веника")
-    enter_hint("Температура °C (вручную)","73.5")
-    enter_hint("Влажность % (вручную)","50")
+    # The disposable database was seeded with clearly synthetic temperature,
+    # humidity, venik and note observations; no UI text injection is needed.
     capture(device,11,"environment-overview","Условия сеанса · заполненные поля температуры и влажности")
     swipe("up")
     capture(device,12,"environment-readings","Условия · температура, влажность и личный диапазон")
@@ -333,8 +349,7 @@ def generate(device):
     launch("dark",large=True)
     nav("Главная")
     capture(device,19,"large-countdown","Крупный таймер · тёмная тема")
-    tap_text("Быстрый старт")
-    capture(device,20,"guided-session","Быстрый старт · подсказки по ходу сеанса")
+    capture(device,20,"guided-session","Режим сопровождения · подсказки и настройки сеанса")
 
 records=[]
 current_device="phone"
