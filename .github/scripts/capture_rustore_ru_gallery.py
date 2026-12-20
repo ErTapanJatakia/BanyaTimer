@@ -28,7 +28,35 @@ def run(*args, check=True, capture=False):
     return p.stdout.strip() if capture else ""
 
 def adb(*args, **kw):
-    return run("adb", *args, **kw)
+    """Run an emulator command with bounded recovery for transient ADB drops."""
+    last = None
+    for attempt in range(4):
+        p = subprocess.run(["adb", "-s", "emulator-5554", *[str(x) for x in args]],
+                           text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        if p.returncode == 0:
+            if kw.get("capture"):
+                return p.stdout.strip()
+            return ""
+        detail = ((p.stderr or "") + " " + (p.stdout or "")).strip()
+        last = RuntimeError(
+            f"adb {' '.join(map(str,args))} failed rc={p.returncode}: {detail}"
+        )
+        transient = any(token in detail.casefold() for token in (
+            "broken pipe", "device offline", "no devices", "device not found",
+            "connection reset", "closed", "transport error", "failed to read"
+        ))
+        if not transient or attempt == 3:
+            if kw.get("check", True):
+                raise last
+            return p.stdout.strip() if kw.get("capture") else ""
+        # ADB server/transport can briefly disappear under the software
+        # emulator. Re-establish the transport before retrying the same action.
+        subprocess.run(["adb", "reconnect", "offline"], text=True,
+                       stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=15)
+        subprocess.run(["adb", "start-server"], text=True,
+                       stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=15)
+        time.sleep(2 + attempt)
+    raise last
 
 def wait(seconds=1.2):
     time.sleep(seconds)
