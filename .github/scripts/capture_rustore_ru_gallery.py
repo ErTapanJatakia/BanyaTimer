@@ -32,38 +32,48 @@ def wait(seconds=1.2):
 def seed_database():
     now = int(time.time() * 1000)
     fd, name = tempfile.mkstemp(suffix=".db"); os.close(fd)
-    db = sqlite3.connect(name)
-    db.executescript("""
-      CREATE TABLE sessions(id INTEGER PRIMARY KEY AUTOINCREMENT, started_at INTEGER NOT NULL,
-        heat_minutes INTEGER NOT NULL, rest_minutes INTEGER NOT NULL, rounds INTEGER NOT NULL,
-        completed_rounds INTEGER NOT NULL, completion_key TEXT);
-      CREATE UNIQUE INDEX idx_sessions_completion_key ON sessions(completion_key);
-      CREATE TABLE session_observations(id INTEGER PRIMARY KEY AUTOINCREMENT, session_started_at INTEGER,
-        recorded_at INTEGER NOT NULL, kind TEXT NOT NULL, value_text TEXT NOT NULL, source TEXT NOT NULL);
-      CREATE INDEX idx_observations_session_time ON session_observations(session_started_at, recorded_at DESC);
-      CREATE TABLE session_round_events(id INTEGER PRIMARY KEY AUTOINCREMENT, event_key TEXT NOT NULL UNIQUE,
-        session_started_at INTEGER NOT NULL, round_number INTEGER NOT NULL, phase TEXT NOT NULL,
-        outcome TEXT NOT NULL, occurred_at INTEGER NOT NULL);
-      CREATE INDEX idx_round_events_session_time ON session_round_events(session_started_at, occurred_at);
-    """)
-    for i, (heat, rest, rounds, completed) in enumerate([(10,5,3,3),(8,4,3,3),(12,6,2,2),(6,4,2,2),(15,8,3,3),(10,5,4,3)]):
-        started = now - (i * 86400000 + 3 * 3600000)
-        db.execute("INSERT INTO sessions(started_at,heat_minutes,rest_minutes,rounds,completed_rounds,completion_key) VALUES(?,?,?,?,?,?)",
-                   (started,heat,rest,rounds,completed,f"demo-{i+1}"))
-        for r in range(1, completed+1):
-            for phase in ("heat","rest"):
-                db.execute("INSERT INTO session_round_events(event_key,session_started_at,round_number,phase,outcome,occurred_at) VALUES(?,?,?,?,?,?)",
-                           (f"{started}:{r}:{phase}",started,r,phase,"completed",started+(r-1)*(heat+rest)*60000+(heat*60000 if phase=="rest" else 0)))
-    samples = [("temperature","72.5 °C"),("humidity","48 %"),("temperature","74.0 °C"),
-               ("humidity","51 %"),("venik","used"),("note","Комфортный прогрев, спокойный отдых и достаточно воды.")]
-    for i,(kind,value) in enumerate(samples):
-        db.execute("INSERT INTO session_observations(session_started_at,recorded_at,kind,value_text,source) VALUES(?,?,?,?,?)",
-                   (now-2*86400000, now-i*3600000, kind, value, "demo"))
-    db.execute("PRAGMA user_version=5")
-    db.commit(); db.close()
-    data = Path(name).read_bytes(); os.unlink(name)
-    encoded = base64.b64encode(data).decode()
-    adb("shell","run-as",PKG,"sh","-c",f"mkdir -p databases && echo {encoded} | base64 -d > databases/banyatimer.db")
+    try:
+        db = sqlite3.connect(name)
+        db.executescript("""
+          CREATE TABLE sessions(id INTEGER PRIMARY KEY AUTOINCREMENT, started_at INTEGER NOT NULL,
+            heat_minutes INTEGER NOT NULL, rest_minutes INTEGER NOT NULL, rounds INTEGER NOT NULL,
+            completed_rounds INTEGER NOT NULL, completion_key TEXT);
+          CREATE UNIQUE INDEX idx_sessions_completion_key ON sessions(completion_key);
+          CREATE TABLE session_observations(id INTEGER PRIMARY KEY AUTOINCREMENT, session_started_at INTEGER,
+            recorded_at INTEGER NOT NULL, kind TEXT NOT NULL, value_text TEXT NOT NULL, source TEXT NOT NULL);
+          CREATE INDEX idx_observations_session_time ON session_observations(session_started_at, recorded_at DESC);
+          CREATE TABLE session_round_events(id INTEGER PRIMARY KEY AUTOINCREMENT, event_key TEXT NOT NULL UNIQUE,
+            session_started_at INTEGER NOT NULL, round_number INTEGER NOT NULL, phase TEXT NOT NULL,
+            outcome TEXT NOT NULL, occurred_at INTEGER NOT NULL);
+          CREATE INDEX idx_round_events_session_time ON session_round_events(session_started_at, occurred_at);
+        """)
+        for i, (heat, rest, rounds, completed) in enumerate([(10,5,3,3),(8,4,3,3),(12,6,2,2),(6,4,2,2),(15,8,3,3),(10,5,4,3)]):
+            started = now - (i * 86400000 + 3 * 3600000)
+            db.execute("INSERT INTO sessions(started_at,heat_minutes,rest_minutes,rounds,completed_rounds,completion_key) VALUES(?,?,?,?,?,?)",
+                       (started,heat,rest,rounds,completed,f"demo-{i+1}"))
+            for r in range(1, completed+1):
+                for phase in ("heat","rest"):
+                    db.execute("INSERT INTO session_round_events(event_key,session_started_at,round_number,phase,outcome,occurred_at) VALUES(?,?,?,?,?,?)",
+                               (f"{started}:{r}:{phase}",started,r,phase,"completed",started+(r-1)*(heat+rest)*60000+(heat*60000 if phase=="rest" else 0)))
+        samples = [("temperature","72.5 °C"),("humidity","48 %"),("temperature","74.0 °C"),
+                   ("humidity","51 %"),("venik","used"),("note","Комфортный прогрев, спокойный отдых и достаточно воды.")]
+        for i,(kind,value) in enumerate(samples):
+            db.execute("INSERT INTO session_observations(session_started_at,recorded_at,kind,value_text,source) VALUES(?,?,?,?,?)",
+                       (now-2*86400000, now-i*3600000, kind, value, "demo"))
+        db.execute("PRAGMA user_version=5")
+        db.commit()
+        db.close()
+
+        # Avoid passing the database's Base64 payload through a remote shell
+        # command line. Push a temporary file, then copy it into run-as storage.
+        remote_tmp = "/data/local/tmp/banyatimer-demo.db"
+        adb("push", name, remote_tmp)
+        adb("shell", "run-as", PKG, "mkdir", "-p", "databases")
+        adb("shell", "run-as", PKG, "cp", remote_tmp, "databases/banyatimer.db")
+        adb("shell", "rm", "-f", remote_tmp)
+    finally:
+        if os.path.exists(name):
+            os.unlink(name)
 
 def write_prefs(theme="light", large=False, guided=True):
     import xml.sax.saxutils as xu
