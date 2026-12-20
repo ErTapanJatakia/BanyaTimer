@@ -2,6 +2,15 @@ name: BanyaTimer RuStore Russian Screenshot Gallery
 
 on:
   workflow_dispatch:
+  push:
+    branches: [release/rustore-ru-screenshot-gallery]
+    paths:
+      - ".github/workflows/rustore-ru-screenshot-gallery.yml"
+      - ".github/scripts/capture_rustore_ru_gallery.py"
+      - ".github/scripts/run_gallery_emulator.sh"
+      - "app/**"
+      - "build.gradle.kts"
+      - "settings.gradle.kts"
   pull_request:
     branches: [main]
     paths:
