@@ -120,25 +120,48 @@ def launch(theme="light", large=False, guided=True, dismiss=True):
 
 def dump_ui():
     remote = "/data/local/tmp/banyatimer-window.xml"
-    # /sdcard is not reliably readable by adb pull on recent Android images.
-    # Use the shell-owned temporary directory and retry transient null roots.
+    # Capture hierarchy in the shell-owned temporary directory, then stream
+    # it over exec-out. This avoids adb pull permission/transport quirks on
+    # recent emulator images. Keep explicit diagnostics for every failure.
     last_error = None
-    for _ in range(4):
-        p = subprocess.run(["adb","shell","uiautomator","dump","--compressed",remote],
-                           text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
-        if p.returncode == 0:
-            with tempfile.NamedTemporaryFile() as f:
-                pull = subprocess.run(["adb","pull",remote,f.name],text=True,
-                                      stdout=subprocess.PIPE,stderr=subprocess.PIPE)
-                if pull.returncode == 0:
+    for _ in range(5):
+        try:
+            p = subprocess.run(["adb","shell","uiautomator","dump","--compressed",remote],
+                               text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE,
+                               timeout=45)
+            if p.returncode != 0:
+                last_error = RuntimeError(
+                    f"uiautomator dump rc={p.returncode}: {(p.stdout or '')} {(p.stderr or '')}"
+                )
+            else:
+                streamed = subprocess.run(["adb","exec-out","cat",remote],
+                                          stdout=subprocess.PIPE,stderr=subprocess.PIPE,
+                                          timeout=20)
+                if streamed.returncode == 0 and streamed.stdout.strip():
                     try:
-                        return ET.parse(f.name).getroot()
+                        return ET.fromstring(streamed.stdout)
                     except ET.ParseError as exc:
-                        last_error = exc
-        else:
-            last_error = RuntimeError((p.stdout or "") + (p.stderr or ""))
-        wait(1.0)
-    raise RuntimeError(f"Unable to obtain Android UI hierarchy: {last_error}")
+                        last_error = RuntimeError(f"Invalid streamed UI XML: {exc}")
+                else:
+                    # Fallback to adb pull, preserving the actual failure.
+                    with tempfile.NamedTemporaryFile() as f:
+                        pull = subprocess.run(["adb","pull",remote,f.name],text=True,
+                                               stdout=subprocess.PIPE,stderr=subprocess.PIPE,
+                                               timeout=20)
+                        if pull.returncode == 0:
+                            try:
+                                return ET.parse(f.name).getroot()
+                            except ET.ParseError as exc:
+                                last_error = RuntimeError(f"Invalid pulled UI XML: {exc}")
+                        else:
+                            last_error = RuntimeError(
+                                f"adb exec-out cat rc={streamed.returncode}; "
+                                f"adb pull rc={pull.returncode}: {pull.stderr}"
+                            )
+        except (subprocess.TimeoutExpired, OSError) as exc:
+            last_error = exc
+        wait(1.5)
+    raise RuntimeError(f"Unable to obtain Android UI hierarchy after retries: {last_error}")
 
 def tap_text(text, exact=False, timeout=8):
     end = time.time()+timeout
