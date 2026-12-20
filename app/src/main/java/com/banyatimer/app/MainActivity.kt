@@ -885,7 +885,7 @@ class MainActivity : Activity() {
     }
 
     private fun buildScreen() {
-        val largeScreen = resources.configuration.smallestScreenWidthDp >= 600
+        val largeScreen = AdaptiveLayoutPolicy.isTabletWindow(resources.configuration.smallestScreenWidthDp)
         val baseHorizontalPadding = dp(if (largeScreen) 28 else 16)
         val baseVerticalPadding = dp(if (largeScreen) 24 else 12)
         val root = LinearLayout(this).apply {
