@@ -115,6 +115,24 @@ def tap_text(text, exact=False, timeout=8):
             swipe("up")
     return False
 
+def tap_hint(hint, timeout=10):
+    end=time.time()+timeout
+    while time.time()<end:
+        root=dump_ui()
+        for node in root.iter("node"):
+            if hint.casefold() in node.attrib.get("hint","").casefold():
+                m=re.search(r"\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]",node.attrib.get("bounds",""))
+                if m:
+                    x1,y1,x2,y2=map(int,m.groups())
+                    adb("shell","input","tap",str((x1+x2)//2),str((y1+y2)//2)); wait(.3); return True
+        swipe("up")
+    raise RuntimeError(f"Input field not found: {hint}")
+
+def enter_hint(hint, value):
+    if not tap_hint(hint): raise RuntimeError(f"Could not focus field: {hint}")
+    adb("shell","input","text",value.replace(" ","%s"))
+    wait(.3)
+
 def swipe(direction="up"):
     w,h=PHONE if current_device=="phone" else TABLET
     x=w//2
@@ -171,9 +189,20 @@ def generate(device):
     swipe("up")
     capture(device,10,"history-statistics","История · статистика и сводные показатели")
     nav("Условия")
-    capture(device,11,"environment-overview","Условия сеанса · температура и влажность")
+    # Save a small set of clearly synthetic local observations, then leave
+    # representative values visible in the input controls for the gallery.
+    enter_hint("Температура °C (вручную)","72.5")
+    tap_text("Сохранить температуру")
+    enter_hint("Влажность % (вручную)","48")
+    tap_text("Сохранить влажность")
+    enter_hint("Заметки о сеансе","Komfortnyy%sp прогрев".replace("%p",""))
+    tap_text("Сохранить заметку")
+    tap_text("Отметить использование веника")
+    enter_hint("Температура °C (вручную)","73.5")
+    enter_hint("Влажность % (вручную)","50")
+    capture(device,11,"environment-overview","Условия сеанса · заполненные поля температуры и влажности")
     swipe("up")
-    capture(device,12,"environment-readings","Условия · записи температуры и влажности")
+    capture(device,12,"environment-readings","Условия · температура, влажность и личный диапазон")
     swipe("up")
     capture(device,13,"environment-journal","Журнал · заметки и использование веника")
     nav("Настройки")
