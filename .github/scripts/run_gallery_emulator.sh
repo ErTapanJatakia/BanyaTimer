@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+AVDMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/avdmanager"
+EMULATOR="$SDK_ROOT/emulator/emulator"
+ADB="$SDK_ROOT/platform-tools/adb"
+AVD_NAME="banyatimer-api35"
+IMAGE="system-images;android-35;google_apis;x86_64"
+LOG="$RUNNER_TEMP/banyatimer-emulator.log"
+
+echo "Installing Android 35 emulator components..."
+yes | "$SDKMANAGER" --licenses >/dev/null
+"$SDKMANAGER" --install "platform-tools" "emulator" "$IMAGE"
+
+echo "Creating disposable AVD..."
+printf 'no\n' | "$AVDMANAGER" create avd --name "$AVD_NAME" --package "$IMAGE" --device "pixel_2" --force
+
+echo "Starting emulator with explicit software rendering and no snapshot/multi-display setup..."
+export ANDROID_I_WANT_MY_TCG=yes
+"$EMULATOR" -avd "$AVD_NAME" \
+  -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics \
+  -gpu swiftshader_indirect -memory 4096 -cores 2 -accel off \
+  >"$LOG" 2>&1 &
+EMU_PID=$!
+cleanup() {
+  "$ADB" -s emulator-5554 emu kill >/dev/null 2>&1 || true
+  wait "$EMU_PID" 2>/dev/null || true
+}
+trap cleanup EXIT
+
+"$ADB" start-server
+deadline=$((SECONDS + 1200))
+booted=0
+while (( SECONDS < deadline )); do
+  if ! kill -0 "$EMU_PID" 2>/dev/null; then
+    echo "Emulator process exited unexpectedly."
+    tail -n 160 "$LOG" || true
+    exit 1
+  fi
+  if "$ADB" -s emulator-5554 get-state >/dev/null 2>&1; then
+    value=$("$ADB" -s emulator-5554 shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)
+    if [[ "$value" == "1" ]]; then
+      booted=1
+      break
+    fi
+  else
+    "$ADB" reconnect offline >/dev/null 2>&1 || true
+    "$ADB" start-server >/dev/null 2>&1 || true
+  fi
+  sleep 5
+done
+
+if [[ "$booted" != "1" ]]; then
+  echo "Emulator did not finish booting within 20 minutes."
+  tail -n 200 "$LOG" || true
+  exit 1
+fi
+
+echo "Emulator boot complete; waiting for Android framework services..."
+for attempt in $(seq 1 30); do
+  if "$ADB" -s emulator-5554 shell service check package 2>/dev/null | grep -q found; then
+    break
+  fi
+  sleep 2
+done
+
+"$ADB" -s emulator-5554 shell input keyevent 82 || true
+"$ADB" -s emulator-5554 shell settings put global window_animation_scale 0.0
+"$ADB" -s emulator-5554 shell settings put global transition_animation_scale 0.0
+"$ADB" -s emulator-5554 shell settings put global animator_duration_scale 0.0
+
+python3 .github/scripts/capture_rustore_ru_gallery.py
