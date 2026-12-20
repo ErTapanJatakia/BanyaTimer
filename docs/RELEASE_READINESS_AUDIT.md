@@ -123,3 +123,28 @@ The downloaded artifact archive was inspected and contains only `app-release.apk
 The earlier “pending” references above describe the state at the time of the original audit and are superseded by this completed verification record.
 
 **Release handoff remains owner-controlled:** review and retain the exact binary; complete authentic store screenshots and listing metadata; submit to RuStore only when explicitly instructed. This successful build does not itself upload or publish the app.
+
+
+## Current main-branch release evidence — 20 December 2026 (post-PR #147)
+
+This update supersedes earlier CI-run references in this audit. The historical source review remains useful for design context but does not replace current artifact evidence.
+
+- PR [#147](https://github.com/ErTapanJatakia/BanyaTimer/pull/147) merged as `1394fc04ac157d34d2ccd3adc66e84d4bfbb5129`.
+- Android CI [run 50557872430](https://github.com/ErTapanJatakia/BanyaTimer/actions/runs/50557872430) completed successfully on the merge commit. Build/tests, QA diagnostics isolation, production/QA separation, release verifier tests, merged debug/release manifest checks, advisory Lint, signed APK build and release metadata verification passed.
+- Signed artifact `BanyaTimer-release-signed`, artifact ID `17337239940`, was uploaded with the APK and release manifest.
+- APK SHA-256: `4234293d520ebf22e857a2092939aed67f03bdfc98245165909060d0c1ea27eb`.
+- Verified identity: `com.banyatimer.app`, version `1.0.0`, versionCode `1`, minimum SDK 23, target SDK 35, debuggable=false.
+- Pinned signing certificate SHA-256 matched: `59:36:88:19:87:A0:2B:06:89:04:78:CC:15:EB:C8:4E:6B:3C:54:14:CE:65:44:55:87:13:2B:C7:28:EF:2A:05`.
+- Gradle dependency submission [run 50557871699](https://github.com/ErTapanJatakia/BanyaTimer/actions/runs/50557871699) completed successfully.
+- The owner-reported Run #518 physical acceptance remains the available device-acceptance record; CI run 50557872430 did not perform a new physical-device test.
+
+### Remaining release gates
+
+- Owner downloads and retains the signed APK and release manifest outside GitHub Actions.
+- Verify the final RuStore icon's dimensions (512 × 512 px), format, size (≤3 MB), filled background and visual match with the installed launcher icon.
+- Capture at least three authentic phone screenshots meeting RuStore's current format, size and resolution requirements.
+- Finalise listing metadata and developer contact details in the RuStore Console.
+- Complete the Russian privacy notice and binary-specific data-safety/permission questionnaire against the exact APK being uploaded.
+- Complete owner sign-off and explicit RuStore upload; publication confirmation remains separate.
+
+The feature register remains 86/86 implemented (100%); this is not a release-readiness percentage. The release is not submitted or published. Keep version 1.0.0 / versionCode 1 until the owner explicitly confirms both upload and publication.
