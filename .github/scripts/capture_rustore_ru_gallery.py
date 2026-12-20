@@ -5,7 +5,7 @@ The database and preferences are synthetic demo content, installed only in the
 debug emulator. No production source, APK, signing material or user data changes.
 """
 from __future__ import annotations
-import argparse, base64, json, os, re, sqlite3, subprocess, tempfile, time, xml.etree.ElementTree as ET
+import argparse, base64, io, json, os, re, sqlite3, subprocess, tempfile, time, xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -13,8 +13,10 @@ ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "artifacts/rustore-ru-RU-gallery"
 PKG = "com.banyatimer.app.debug"
 ACTIVITY = f"{PKG}/com.banyatimer.app.MainActivity"
-PHONE = (432, 768)
-TABLET = (1280, 800)
+PHONE = (2160, 3840)       # portrait output pixels
+TABLET = (3840, 2160)      # landscape output pixels
+NATIVE_SIZE = (2160, 3840) # Pixel emulator natural portrait mode
+SCREEN_DENSITY = "560"
 LIMIT = 3 * 1024 * 1024
 
 def run(*args, check=True, capture=False):
@@ -112,14 +114,31 @@ def launch(theme="light", large=False, guided=True, dismiss=True):
     adb("shell","am","start","-n",ACTIVITY)
     wait(2)
     if dismiss:
-        adb("shell","input","tap","215","384")
+        w,h = PHONE if current_device=="phone" else TABLET
+        adb("shell","input","tap",str(w//2),str(h//2))
         wait(1)
 
 def dump_ui():
-    adb("shell","uiautomator","dump","/sdcard/window.xml")
-    with tempfile.NamedTemporaryFile() as f:
-        adb("pull","/sdcard/window.xml",f.name)
-        return ET.parse(f.name).getroot()
+    remote = "/data/local/tmp/banyatimer-window.xml"
+    # /sdcard is not reliably readable by adb pull on recent Android images.
+    # Use the shell-owned temporary directory and retry transient null roots.
+    last_error = None
+    for _ in range(4):
+        p = subprocess.run(["adb","shell","uiautomator","dump","--compressed",remote],
+                           text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+        if p.returncode == 0:
+            with tempfile.NamedTemporaryFile() as f:
+                pull = subprocess.run(["adb","pull",remote,f.name],text=True,
+                                      stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+                if pull.returncode == 0:
+                    try:
+                        return ET.parse(f.name).getroot()
+                    except ET.ParseError as exc:
+                        last_error = exc
+        else:
+            last_error = RuntimeError((p.stdout or "") + (p.stderr or ""))
+        wait(1.0)
+    raise RuntimeError(f"Unable to obtain Android UI hierarchy: {last_error}")
 
 def tap_text(text, exact=False, timeout=8):
     end = time.time()+timeout
@@ -171,17 +190,30 @@ def capture(device, index, name, description):
     folder=OUT/device; folder.mkdir(parents=True,exist_ok=True)
     path=folder/f"{index:02d}-{name}.png"
     data=subprocess.check_output(["adb","exec-out","screencap","-p"])
-    path.write_bytes(data)
+    # Lossless PNG optimization keeps high-resolution store captures under
+    # RuStore's 3 MB per-image ceiling without softening UI text.
+    from PIL import Image
+    with Image.open(io.BytesIO(data)) as shot:
+        shot.save(path,format="PNG",optimize=True,compress_level=9)
+        width,height=shot.size
+    expected = PHONE if device=="phone" else TABLET
+    if (width,height)!=expected:
+        raise RuntimeError(f"Capture orientation/dimensions mismatch: {width}x{height}, expected {expected}")
     records.append({"device":device,"filename":f"{device}/{path.name}","description":description,
-                    "locale":"ru-RU","format":"PNG"})
+                    "locale":"ru-RU","orientation":"portrait" if device=="phone" else "landscape",
+                    "width":width,"height":height,"format":"PNG"})
 
 def set_size(device):
     global current_device
     current_device=device
-    w,h=PHONE if device=="phone" else TABLET
-    adb("shell","wm","size",f"{w}x{h}")
-    adb("shell","wm","density","160")
-    wait(1)
+    # The emulator's natural orientation is portrait. Keep its natural pixel
+    # dimensions and rotate the tablet viewport to landscape; this yields
+    # 2160x3840 phone captures and 3840x2160 tablet captures.
+    adb("shell","wm","size",f"{NATIVE_SIZE[0]}x{NATIVE_SIZE[1]}")
+    adb("shell","wm","density",SCREEN_DENSITY)
+    adb("shell","settings","put","system","accelerometer_rotation","0")
+    adb("shell","settings","put","system","user_rotation","0" if device=="phone" else "1")
+    wait(2)
 
 def generate(device):
     set_size(device)
@@ -250,7 +282,7 @@ current_device="phone"
 def validate():
     manifest=json.loads((OUT/"gallery-manifest.json").read_text(encoding="utf-8"))
     if len(manifest["screenshots"])!=40: raise RuntimeError("Expected 40 screenshots")
-    for device,count,dimensions in [("phone",20,(432,768)),("tablet",20,(1280,800))]:
+    for device,count,dimensions in [("phone",20,(2160,3840)),("tablet",20,(3840,2160))]:
         items=[x for x in manifest["screenshots"] if x["device"]==device]
         if len(items)!=count: raise RuntimeError(f"{device}: expected 20, got {len(items)}")
         for item in items:
@@ -260,7 +292,9 @@ def validate():
             w=int.from_bytes(data[16:20],"big"); h=int.from_bytes(data[20:24],"big")
             if (w,h)!=dimensions: raise RuntimeError(f"Wrong dimensions {path}: {w}x{h}")
             if len(data)>LIMIT: raise RuntimeError(f"Over 3 MB: {path}")
-    print("Validated 20 phone portrait + 20 tablet landscape PNGs; each is within 3 MB.")
+            if item.get("orientation") != ("portrait" if device=="phone" else "landscape"):
+                raise RuntimeError(f"Incorrect orientation metadata: {path}")
+    print("Validated 20 phone portrait 2160x3840 + 20 tablet landscape 3840x2160 PNGs; each is within 3 MB.")
 
 def main():
     global records
