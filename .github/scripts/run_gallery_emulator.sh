@@ -138,4 +138,4 @@ for key in window_animation_scale transition_animation_scale animator_duration_s
 done
 "$ADB" -s emulator-5554 shell input keyevent 82
 
-python3 .github/scripts/capture_rustore_ru_gallery.py
+python3 .github/scripts/capture_rustore_ru_gallery.py --pilot
