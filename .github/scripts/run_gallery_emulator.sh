@@ -19,7 +19,28 @@ if ! "$SDKMANAGER" --licenses < "$LICENSE_INPUT"; then
   echo "Android SDK license acceptance failed."
   exit 1
 fi
-"$SDKMANAGER" --install "platform-tools" "emulator" "$IMAGE"
+# Install the small tools separately, then retry the large system-image archive.
+# Hosted-runner SDK downloads occasionally return a truncated ZIP; a clean
+# retry avoids treating that transient repository/CDN response as a code failure.
+"$SDKMANAGER" --install "platform-tools" "emulator"
+installed=0
+for attempt in 1 2 3 4; do
+  echo "Installing $IMAGE (attempt $attempt/4)..."
+  if "$SDKMANAGER" --install "$IMAGE"; then
+    installed=1
+    break
+  fi
+  echo "System-image installation failed on attempt $attempt."
+  if (( attempt < 4 )); then
+    # Remove only SDK manager's incomplete download staging data before retry.
+    rm -rf "$SDK_ROOT/.temp/"*
+    sleep $((attempt * 10))
+  fi
+done
+if [[ "$installed" != "1" ]]; then
+  echo "Unable to install $IMAGE after four attempts."
+  exit 1
+fi
 
 echo "Creating disposable AVD..."
 # Pin both the AVD metadata directory and Android user home so avdmanager
