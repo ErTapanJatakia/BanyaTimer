@@ -1,13 +1,6 @@
 name: BanyaTimer RuStore Russian Screenshot Gallery
 
 on:
-  push:
-    branches: [release/rustore-ru-screenshot-gallery]
-    paths:
-      - ".github/workflows/rustore-ru-screenshot-gallery.yml"
-      - ".github/scripts/capture_rustore_ru_gallery.py"
-      - ".github/scripts/run_gallery_emulator.sh"
-      - "app/**"
   workflow_dispatch:
   pull_request:
     branches: [main]
@@ -23,9 +16,9 @@ permissions:
   contents: read
 
 concurrency:
-  # PR updates are the sole automatic trigger; avoid duplicate emulator runs.
-  group: banyatimer-rustore-ru-gallery
-  cancel-in-progress: true
+  # Keep the single PR gallery run alive; do not cancel it on related workflow events.
+  group: banyatimer-rustore-ru-gallery-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
 
 jobs:
   gallery:
