@@ -56,11 +56,14 @@ if [[ ! -s "$ANDROID_AVD_HOME/$AVD_NAME.ini" ]] || ! "$EMULATOR" -list-avds | gr
   exit 1
 fi
 
-echo "Starting emulator with 3 GiB guest RAM, reduced framebuffer capture, software rendering and no snapshot/multi-display setup..."
-export ANDROID_I_WANT_MY_TCG=yes
+echo "Starting emulator with 3 GiB guest RAM, reduced framebuffer capture, KVM CPU acceleration, software GPU rendering and no snapshot/multi-display setup..."
+if [[ ! -r /dev/kvm || ! -w /dev/kvm ]]; then
+  echo 'KVM acceleration unavailable; refusing software-emulated capture.'
+  exit 21
+fi
 "$EMULATOR" -avd "$AVD_NAME" \
   -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics \
-  -gpu swiftshader_indirect -memory 3072 -cores 2 -accel off \
+  -gpu swiftshader_indirect -memory 3072 -cores 2 -accel on \
   >"$LOG" 2>&1 &
 EMU_PID=$!
 cleanup() {
