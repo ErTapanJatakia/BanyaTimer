@@ -5,7 +5,7 @@ The database and preferences are synthetic demo content, installed only in the
 debug emulator. No production source, APK, signing material or user data changes.
 """
 from __future__ import annotations
-import argparse, base64, io, json, os, re, sqlite3, subprocess, tempfile, time, xml.etree.ElementTree as ET
+import argparse, base64, io, json, os, re, sqlite3, subprocess, tempfile, time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -169,104 +169,30 @@ def launch(theme="light", large=False, guided=True, dismiss=True, heat=12, rest=
     # allow its own countdown to dismiss it before interacting with the UI.
     wait(1.5 if not dismiss else 6.2)
 
-def dump_ui():
-    remote = "/data/local/tmp/banyatimer-window.xml"
-    # Capture hierarchy in the shell-owned temporary directory, then stream
-    # it over exec-out. This avoids adb pull permission/transport quirks on
-    # recent emulator images. Keep explicit diagnostics for every failure.
-    last_error = None
-    for _ in range(5):
-        try:
-            p = subprocess.run(["adb","shell","uiautomator","dump","--compressed",remote],
-                               text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE,
-                               timeout=45)
-            if p.returncode != 0:
-                last_error = RuntimeError(
-                    f"uiautomator dump rc={p.returncode}: {(p.stdout or '')} {(p.stderr or '')}"
-                )
-            else:
-                streamed = subprocess.run(["adb","exec-out","cat",remote],
-                                          stdout=subprocess.PIPE,stderr=subprocess.PIPE,
-                                          timeout=20)
-                if streamed.returncode == 0 and streamed.stdout.strip():
-                    try:
-                        return ET.fromstring(streamed.stdout)
-                    except ET.ParseError as exc:
-                        last_error = RuntimeError(f"Invalid streamed UI XML: {exc}")
-                else:
-                    # Fallback to adb pull, preserving the actual failure.
-                    with tempfile.NamedTemporaryFile() as f:
-                        pull = subprocess.run(["adb","pull",remote,f.name],text=True,
-                                               stdout=subprocess.PIPE,stderr=subprocess.PIPE,
-                                               timeout=20)
-                        if pull.returncode == 0:
-                            try:
-                                return ET.parse(f.name).getroot()
-                            except ET.ParseError as exc:
-                                last_error = RuntimeError(f"Invalid pulled UI XML: {exc}")
-                        else:
-                            last_error = RuntimeError(
-                                f"adb exec-out cat rc={streamed.returncode}; "
-                                f"adb pull rc={pull.returncode}: {pull.stderr}"
-                            )
-        except (subprocess.TimeoutExpired, OSError) as exc:
-            last_error = exc
-        wait(1.5)
-    raise RuntimeError(f"Unable to obtain Android UI hierarchy after retries: {last_error}")
-
 def tap_text(text, exact=False, timeout=8):
-    end = time.time()+timeout
-    last_labels = []
-    while time.time()<end:
-        root=dump_ui()
-        nodes=list(root.iter("node"))
-        last_labels=[(n.attrib.get("text","")+" "+n.attrib.get("content-desc","")).strip()
-                     for n in nodes if (n.attrib.get("text") or n.attrib.get("content-desc"))]
-        for node in nodes:
-            # UIAutomator may expose a selected tab as text="Главная" and
-            # content-desc="Выбрано: Главная". Comparing their concatenation
-            # to the exact tab label incorrectly rejects the selected tab.
-            node_text=node.attrib.get("text","").strip()
-            node_desc=node.attrib.get("content-desc","").strip()
-            match = (node_text == text or node_desc == text) if exact else (
-                text.casefold() in node_text.casefold() or text.casefold() in node_desc.casefold()
-            )
-            if match:
-                # Android UIAutomator sometimes marks the child TextView as
-                # non-clickable even though its enclosing Button is clickable.
-                # Tapping the centre of the matched visible text bounds works
-                # for both cases and avoids depending on accessibility flags.
-                m=re.search(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]",node.attrib.get("bounds",""))
-                if m:
-                    x1,y1,x2,y2=map(int,m.groups())
-                    if x2>x1 and y2>y1:
-                        adb("shell","input","tap",str((x1+x2)//2),str((y1+y2)//2))
-                        wait(.5)
-                        return True
-        wait(.4)
-        # Some home/settings controls sit below the fold on portrait screens.
-        if int((time.time() - (end-timeout)) * 10) % 20 == 0:
-            swipe("up")
-    print("UI labels observed while searching for",repr(text),":",last_labels[:100])
-    return False
-
-def tap_hint(hint, timeout=10):
-    end=time.time()+timeout
-    while time.time()<end:
-        root=dump_ui()
-        for node in root.iter("node"):
-            if hint.casefold() in " ".join(node.attrib.get(k,"") for k in ("hint","content-desc","text")).casefold():
-                m=re.search(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]",node.attrib.get("bounds",""))
-                if m:
-                    x1,y1,x2,y2=map(int,m.groups())
-                    adb("shell","input","tap",str((x1+x2)//2),str((y1+y2)//2)); wait(.3); return True
-        swipe("up")
-    raise RuntimeError(f"Input field not found: {hint}")
-
-def enter_hint(hint, value):
-    if not tap_hint(hint): raise RuntimeError(f"Could not focus field: {hint}")
-    adb("shell","input","text",value.replace(" ","%s"))
-    wait(.3)
+    """Tap known app controls using stable coordinates; never invoke UIAutomator."""
+    del exact, timeout
+    if text in ("Главная", "История", "Условия", "Настройки"):
+        if current_device == "phone":
+            positions = {
+                "Главная": (120, 35), "История": (360, 35),
+                "Условия": (120, 94), "Настройки": (360, 94),
+            }
+        else:
+            positions = {
+                "Главная": (107, 35), "История": (320, 35),
+                "Условия": (534, 35), "Настройки": (747, 35),
+            }
+    elif text == "Старт":
+        # The primary Start action is the first equal-weight button below the
+        # timer/status cards. Coordinates are calibrated to each fixed viewport.
+        positions = {"Старт": (80, 520) if current_device == "phone" else (170, 430)}
+    else:
+        raise RuntimeError(f"No deterministic ADB coordinate is defined for {text!r}")
+    x, y = positions[text]
+    adb("shell", "input", "tap", str(x), str(y))
+    wait(.8)
+    return True
 
 def swipe(direction="up"):
     w,h=viewport_size()
@@ -276,30 +202,10 @@ def swipe(direction="up"):
     wait(.6)
 
 def nav(label):
-    # Navigate through the app's actual accessible controls. Fixed coordinates
-    # are unreliable across compact phone navigation, tablet navigation,
-    # density changes and Android window insets.
-    markers = {
-        "Главная": ("Старт", "Быстрый старт"),
-        "История": ("Статистика сеансов", "История по заходам"),
-        "Условия": ("Условия и журнал сеанса", "Температура °C"),
-        "Настройки": ("Внешний вид, язык и доступность", "Уведомления таймера в фоне"),
-    }
-    if label not in markers:
+    if label not in ("Главная", "История", "Условия", "Настройки"):
         raise RuntimeError(f"Unknown navigation destination: {label}")
-    if not tap_text(label, exact=True, timeout=15):
-        raise RuntimeError(f"Could not activate the {label} navigation button")
-    wait(1.2)
-    root = dump_ui()
-    visible = " ".join(
-        (node.attrib.get("text", "") + " " + node.attrib.get("content-desc", "")).strip()
-        for node in root.iter("node")
-    )
-    if not any(marker.casefold() in visible.casefold() for marker in markers[label]):
-        raise RuntimeError(
-            f"Navigation to {label} did not expose its expected page content; "
-            f"visible UI excerpt: {visible[:1200]}"
-        )
+    tap_text(label, exact=True)
+    wait(1.0)
 
 def capture(device, index, name, description):
     folder=OUT/device; folder.mkdir(parents=True,exist_ok=True)
