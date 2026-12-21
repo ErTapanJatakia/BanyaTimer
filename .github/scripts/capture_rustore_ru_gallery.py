@@ -15,8 +15,8 @@ PKG = "com.banyatimer.app.debug"
 ACTIVITY = f"{PKG}/com.banyatimer.app.MainActivity"
 PHONE = (2160, 3840)       # final portrait PNG dimensions
 TABLET = (3840, 2160)      # final landscape PNG dimensions
-DISPLAY_PHONE = (720, 1280)   # emulator render size; avoids UIAutomator OOM
-DISPLAY_TABLET = (1280, 720)  # rotated emulator render size
+DISPLAY_PHONE = (480, 854)   # emulator render size; avoids UIAutomator OOM
+DISPLAY_TABLET = (854, 480)  # rotated emulator render size
 NATIVE_SIZE = (1080, 1920)     # Pixel 2 AVD native portrait resolution
 SCREEN_DENSITY = "420"
 LIMIT = 3 * 1024 * 1024
@@ -328,7 +328,7 @@ def capture(device, index, name, description):
                 f"Capture appears blank or nearly monochrome: {path.name}; "
                 f"unique_colors={unique_colors}, dominant_fraction={dominant_fraction:.4f}"
             )
-        # Capture the real running app at a resource-safe framebuffer size,
+        # Capture the real running app at a lower-memory framebuffer size,
         # then upscale the complete screenshot (not a mockup) to RuStore's
         # required dimensions. This avoids UIAutomator's exit-137 OOM at 4K.
         final = shot.resize(expected, Image.Resampling.LANCZOS)
@@ -351,7 +351,7 @@ def set_size(device):
     adb("shell","wm","size",f"{viewport[0]}x{viewport[1]}")
     # Use a tablet density that preserves the app's >=600dp adaptive
     # breakpoint while keeping the framebuffer at a memory-safe resolution.
-    density = "280" if device == "phone" else "160"
+    density = "180" if device == "phone" else "120"
     adb("shell","wm","density",density)
     adb("shell","settings","put","system","accelerometer_rotation","0")
     adb("shell","settings","put","system","user_rotation","0")
