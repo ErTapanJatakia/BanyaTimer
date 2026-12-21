@@ -15,8 +15,8 @@ PKG = "com.banyatimer.app.debug"
 ACTIVITY = f"{PKG}/com.banyatimer.app.MainActivity"
 PHONE = (2160, 3840)       # final portrait PNG dimensions
 TABLET = (3840, 2160)      # final landscape PNG dimensions
-DISPLAY_PHONE = (1080, 1920)   # emulator render size; avoids UIAutomator OOM
-DISPLAY_TABLET = (1920, 1080)  # rotated emulator render size
+DISPLAY_PHONE = (720, 1280)   # emulator render size; avoids UIAutomator OOM
+DISPLAY_TABLET = (1280, 720)  # rotated emulator render size
 NATIVE_SIZE = (1080, 1920)     # Pixel 2 AVD native portrait resolution
 SCREEN_DENSITY = "420"
 LIMIT = 3 * 1024 * 1024
@@ -81,7 +81,7 @@ def wait(seconds=1.2):
     time.sleep(seconds)
 
 def viewport_size():
-    return (1080, 1920) if current_device == "phone" else (1920, 1080)
+    return DISPLAY_PHONE if current_device == "phone" else DISPLAY_TABLET
 
 def seed_database():
     now = int(time.time() * 1000)
@@ -347,11 +347,11 @@ def set_size(device):
     # Apply the target viewport dimensions directly instead of relying on
     # emulator sensor/user rotation. The latter can be ignored by headless
     # AVD builds, leaving a portrait framebuffer for tablet captures.
-    viewport = (1080, 1920) if device == "phone" else (1920, 1080)
+    viewport = DISPLAY_PHONE if device == "phone" else DISPLAY_TABLET
     adb("shell","wm","size",f"{viewport[0]}x{viewport[1]}")
     # Use a tablet density that preserves the app's >=600dp adaptive
     # breakpoint while keeping the framebuffer at a memory-safe resolution.
-    density = "420" if device == "phone" else "240"
+    density = "280" if device == "phone" else "160"
     adb("shell","wm","density",density)
     adb("shell","settings","put","system","accelerometer_rotation","0")
     adb("shell","settings","put","system","user_rotation","0")
