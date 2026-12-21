@@ -39,7 +39,7 @@ echo "Starting emulator with explicit software rendering and no snapshot/multi-d
 export ANDROID_I_WANT_MY_TCG=yes
 "$EMULATOR" -avd "$AVD_NAME" \
   -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics \
-  -gpu swiftshader_indirect -memory 4096 -cores 2 -accel off \
+  -gpu swiftshader_indirect -memory 2048 -cores 2 -accel off \
   >"$LOG" 2>&1 &
 EMU_PID=$!
 cleanup() {
