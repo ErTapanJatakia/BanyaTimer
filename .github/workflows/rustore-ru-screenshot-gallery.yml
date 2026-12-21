@@ -22,7 +22,7 @@ concurrency:
 
 jobs:
   gallery:
-    name: Capture 20 phone and 20 tablet screens
+    name: Native-resolution four-screen pilot
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
@@ -41,17 +41,17 @@ jobs:
         run: gradle --no-daemon :app:assembleDebug
       - name: Install lossless screenshot optimizer
         run: python3 -m pip install --user Pillow
+      - name: Enable runner KVM access
+        run: |
+          test -c /dev/kvm
+          sudo chmod a+rw /dev/kvm
       - name: Start Android emulator and capture the application UI
         timeout-minutes: 65
-        env:
-          ANDROID_I_WANT_MY_TCG: 'yes'
         run: bash .github/scripts/run_gallery_emulator.sh
-      - name: Validate gallery inventory and image specifications
-        run: python3 .github/scripts/capture_rustore_ru_gallery.py --validate-only
       - name: Upload Russian RuStore screenshot gallery
         uses: actions/upload-artifact@v4
         with:
-          name: BanyaTimer-RuStore-ru-RU-40-Screenshots
+          name: BanyaTimer-RuStore-ru-RU-Native-Pilot
           path: artifacts/rustore-ru-RU-gallery/
           if-no-files-found: error
           retention-days: 14
