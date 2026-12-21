@@ -15,8 +15,8 @@ PKG = "com.banyatimer.app.debug"
 ACTIVITY = f"{PKG}/com.banyatimer.app.MainActivity"
 PHONE = (2160, 3840)       # final portrait PNG dimensions
 TABLET = (3840, 2160)      # final landscape PNG dimensions
-DISPLAY_PHONE = (480, 854)   # emulator render size; avoids UIAutomator OOM
-DISPLAY_TABLET = (854, 480)  # rotated emulator render size
+DISPLAY_PHONE = PHONE  # native capture; never upscale
+DISPLAY_TABLET = TABLET  # native capture; never upscale
 NATIVE_SIZE = (1080, 1920)     # Pixel 2 AVD native portrait resolution
 SCREEN_DENSITY = "420"
 LIMIT = 3 * 1024 * 1024
@@ -234,10 +234,10 @@ def capture(device, index, name, description):
                 f"Capture appears blank or nearly monochrome: {path.name}; "
                 f"unique_colors={unique_colors}, dominant_fraction={dominant_fraction:.4f}"
             )
-        # Capture the real running app at a lower-memory framebuffer size,
-        # then upscale the complete screenshot (not a mockup) to RuStore's
-        # required dimensions. This avoids UIAutomator's exit-137 OOM at 4K.
-        final = shot.resize(expected, Image.Resampling.LANCZOS)
+        # Preserve native pixels; reject mismatches instead of resampling.
+        if shot.size != expected:
+            raise RuntimeError(f"Native capture required: {shot.size} != {expected}")
+        final = shot.copy()
         final.save(path,format="PNG",optimize=True,compress_level=9)
         width,height=final.size
     if (width,height)!=expected:
@@ -257,7 +257,7 @@ def set_size(device):
     adb("shell","wm","size",f"{viewport[0]}x{viewport[1]}")
     # Use a tablet density that preserves the app's >=600dp adaptive
     # breakpoint while keeping the framebuffer at a memory-safe resolution.
-    density = "180" if device == "phone" else "120"
+    density = "720" if device == "phone" else "480"
     adb("shell","wm","density",density)
     adb("shell","settings","put","system","accelerometer_rotation","0")
     adb("shell","settings","put","system","user_rotation","0")
@@ -351,18 +351,24 @@ def validate():
 
 def main():
     global records
-    parser=argparse.ArgumentParser(); parser.add_argument("--validate-only",action="store_true"); args=parser.parse_args()
+    parser=argparse.ArgumentParser(); parser.add_argument("--validate-only",action="store_true"); parser.add_argument("--pilot",action="store_true"); args=parser.parse_args()
     if args.validate_only: validate(); return
+    if not args.pilot:
+        raise RuntimeError("Full gallery disabled pending pilot visual approval and navigation redesign")
     OUT.mkdir(parents=True,exist_ok=True)
     adb("install","-r",str(ROOT/"app/build/outputs/apk/debug/app-debug.apk"))
     seed_database()
     records=[]
-    for device in ("phone","tablet"): generate(device)
+    for device in ("phone","tablet"):
+        set_size(device)
+        for index, theme in enumerate(("light","dark"), 1):
+            launch(theme)
+            capture(device,index,f"pilot-{theme}",f"Пилот · {theme}")
     manifest={"generatedAt":datetime.now(timezone.utc).isoformat(),"locale":"ru-RU",
       "source":"BanyaTimer Android debug application running in Android Emulator",
       "demoData":"Synthetic local demonstration sessions and environment observations; no real sensor readings or user records.",
-      "counts":{"phonePortrait":20,"tabletLandscape":20,"total":40},"screenshots":records}
+      "counts":{"phonePortrait":2,"tabletLandscape":2,"total":4},"screenshots":records}
     (OUT/"gallery-manifest.json").write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
-    validate()
+    # Pilot is not a production gallery; visual review is required.
 
 if __name__=="__main__": main()
