@@ -364,10 +364,16 @@ def main():
         for index, theme in enumerate(("light","dark"), 1):
             launch(theme)
             capture(device,index,f"pilot-{theme}",f"Пилот · {theme}")
+        # Navigation probe only: capture each destination for visual inspection.
+        # These captures do not establish that a tap reached the intended screen.
+        launch("light")
+        for index, label in enumerate(("История", "Условия", "Настройки"), 3):
+            nav(label)
+            capture(device,index,f"navigation-{index}",f"Проверка перехода · {label}")
     manifest={"generatedAt":datetime.now(timezone.utc).isoformat(),"locale":"ru-RU",
       "source":"BanyaTimer Android debug application running in Android Emulator",
       "demoData":"Synthetic local demonstration sessions and environment observations; no real sensor readings or user records.",
-      "counts":{"phonePortrait":2,"tabletLandscape":2,"total":4},"screenshots":records}
+      "counts":{"phonePortrait":5,"tabletLandscape":5,"total":10},"screenshots":records}
     (OUT/"gallery-manifest.json").write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     # Pilot is not a production gallery; visual review is required.
 
