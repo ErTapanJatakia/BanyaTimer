@@ -1,0 +1,57 @@
+name: BanyaTimer RuStore Russian Screenshot Gallery
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/rustore-ru-screenshot-gallery.yml"
+      - ".github/scripts/capture_rustore_ru_gallery.py"
+      - ".github/scripts/run_gallery_emulator.sh"
+      - "app/**"
+      - "build.gradle.kts"
+      - "settings.gradle.kts"
+
+permissions:
+  contents: read
+
+concurrency:
+  # Keep the single PR gallery run alive; do not cancel it on related workflow events.
+  group: banyatimer-rustore-ru-gallery-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  gallery:
+    name: Native-resolution 40-screenshot gallery
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14'
+      - name: Build the actual BanyaTimer debug application
+        run: gradle --no-daemon :app:assembleDebug
+      - name: Install lossless screenshot optimizer
+        run: python3 -m pip install --user Pillow
+      - name: Enable runner KVM access
+        run: |
+          test -c /dev/kvm
+          sudo chmod a+rw /dev/kvm
+      - name: Start Android emulator and capture the application UI
+        timeout-minutes: 65
+        run: bash .github/scripts/run_gallery_emulator.sh
+      - name: Upload Russian RuStore screenshot gallery
+        uses: actions/upload-artifact@v4
+        with:
+          name: BanyaTimer-RuStore-ru-RU-Full-Gallery
+          path: artifacts/rustore-ru-RU-gallery/
+          if-no-files-found: error
+          retention-days: 14
