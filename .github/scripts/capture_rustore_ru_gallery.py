@@ -351,30 +351,44 @@ def validate():
 
 def main():
     global records
-    parser=argparse.ArgumentParser(); parser.add_argument("--validate-only",action="store_true"); parser.add_argument("--pilot",action="store_true"); args=parser.parse_args()
+    parser=argparse.ArgumentParser(); parser.add_argument("--validate-only",action="store_true"); mode=parser.add_mutually_exclusive_group(); mode.add_argument("--pilot",action="store_true"); mode.add_argument("--full",action="store_true"); args=parser.parse_args()
     if args.validate_only: validate(); return
-    if not args.pilot:
-        raise RuntimeError("Full gallery disabled pending pilot visual approval and navigation redesign")
+    if not (args.pilot or args.full):
+        raise RuntimeError("Select --pilot or --full explicitly; no implicit gallery generation")
     OUT.mkdir(parents=True,exist_ok=True)
+    # Start from a clean output directory so stale pilot images cannot be
+    # mistaken for part of the final 40-image gallery.
+    import shutil
+    if OUT.exists():
+        for child in OUT.iterdir():
+            if child.is_dir(): shutil.rmtree(child)
+            else: child.unlink()
     adb("install","-r",str(ROOT/"app/build/outputs/apk/debug/app-debug.apk"))
     seed_database()
     records=[]
     for device in ("phone","tablet"):
-        set_size(device)
-        for index, theme in enumerate(("light","dark"), 1):
-            launch(theme)
-            capture(device,index,f"pilot-{theme}",f"Пилот · {theme}")
-        # Navigation probe only: capture each destination for visual inspection.
-        # These captures do not establish that a tap reached the intended screen.
-        launch("light")
-        for index, label in enumerate(("История", "Условия", "Настройки"), 3):
-            nav(label)
-            capture(device,index,f"navigation-{index}",f"Проверка перехода · {label}")
+        if args.full:
+            generate(device)
+        else:
+            set_size(device)
+            for index, theme in enumerate(("light","dark"), 1):
+                launch(theme)
+                capture(device,index,f"pilot-{theme}",f"Пилот · {theme}")
+            launch("light")
+            for index, label in enumerate(("История", "Условия", "Настройки"), 3):
+                nav(label)
+                capture(device,index,f"navigation-{index}",f"Проверка перехода · {label}")
+    count=20 if args.full else 5
+    total=count*2
     manifest={"generatedAt":datetime.now(timezone.utc).isoformat(),"locale":"ru-RU",
       "source":"BanyaTimer Android debug application running in Android Emulator",
       "demoData":"Synthetic local demonstration sessions and environment observations; no real sensor readings or user records.",
-      "counts":{"phonePortrait":5,"tabletLandscape":5,"total":10},"screenshots":records}
+      "counts":{"phonePortrait":count,"tabletLandscape":count,"total":total},"screenshots":records}
     (OUT/"gallery-manifest.json").write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
-    # Pilot is not a production gallery; visual review is required.
+    if args.full:
+        validate()
+        print("Full 40-image gallery generated and structurally validated; visual QA remains required.")
+    else:
+        print("10-image navigation pilot generated; visual QA remains required.")
 
 if __name__=="__main__": main()
