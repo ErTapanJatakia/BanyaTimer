@@ -22,7 +22,7 @@ concurrency:
 
 jobs:
   gallery:
-    name: Native-resolution four-screen pilot
+    name: Native-resolution 40-screenshot gallery
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
@@ -51,7 +51,7 @@ jobs:
       - name: Upload Russian RuStore screenshot gallery
         uses: actions/upload-artifact@v4
         with:
-          name: BanyaTimer-RuStore-ru-RU-Native-Pilot
+          name: BanyaTimer-RuStore-ru-RU-Full-Gallery
           path: artifacts/rustore-ru-RU-gallery/
           if-no-files-found: error
           retention-days: 14
