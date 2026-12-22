@@ -170,26 +170,26 @@ def launch(theme="light", large=False, guided=True, dismiss=True, heat=12, rest=
     wait(1.5 if not dismiss else 6.2)
 
 def tap_text(text, exact=False, timeout=8):
-    """Tap known app controls using stable coordinates; never invoke UIAutomator."""
+    """Tap calibrated controls using the current native framebuffer dimensions."""
     del exact, timeout
+    width, height = viewport_size()
     if text in ("Главная", "История", "Условия", "Настройки"):
-        if current_device == "phone":
-            positions = {
-                "Главная": (120, 35), "История": (360, 35),
-                "Условия": (120, 94), "Настройки": (360, 94),
-            }
-        else:
-            positions = {
-                "Главная": (107, 35), "История": (320, 35),
-                "Условия": (534, 35), "Настройки": (747, 35),
-            }
+        # The four navigation tabs are equal-width. Coordinates are expressed
+        # as viewport fractions so the 2160x3840 phone and 3840x2160 tablet
+        # targets cannot accidentally reuse the old 480x854/854x480 positions.
+        centers = {
+            "Главная": .125, "История": .375,
+            "Условия": .625, "Настройки": .875,
+        }
+        y_fraction = .079 if current_device == "phone" else .108
+        x, y = round(width * centers[text]), round(height * y_fraction)
     elif text == "Старт":
-        # The primary Start action is the first equal-weight button below the
-        # timer/status cards. Coordinates are calibrated to each fixed viewport.
-        positions = {"Старт": (80, 520) if current_device == "phone" else (170, 430)}
+        # Center of the primary Start control in the current responsive layout.
+        x, y = ((round(width * .19), round(height * .54))
+                if current_device == "phone"
+                else (round(width * .30), round(height * .81)))
     else:
         raise RuntimeError(f"No deterministic ADB coordinate is defined for {text!r}")
-    x, y = positions[text]
     adb("shell", "input", "tap", str(x), str(y))
     wait(.8)
     return True
