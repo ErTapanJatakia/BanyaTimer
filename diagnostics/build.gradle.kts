@@ -1,7 +1,7 @@
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
-    id("ru.ok.tracer") version "1.6.1"
+    id("ru.ok.tracer") version "1.7.0"
 }
 
 val sentryDsn = providers.environmentVariable("TRACER_SENTRY_DSN").getOrElse("")
@@ -76,9 +76,9 @@ tracer {
 }
 
 dependencies {
-    add("qaImplementation", platform("io.sentry:sentry-bom:8.69.0"))
+    add("qaImplementation", platform("io.sentry:sentry-bom:8.69.1"))
     add("qaImplementation", "io.sentry:sentry-android")
-    add("qaImplementation", platform("ru.ok.tracer:tracer-platform:1.6.1"))
+    add("qaImplementation", platform("ru.ok.tracer:tracer-platform:1.7.0"))
     add("qaImplementation", "ru.ok.tracer:tracer-crash-report")
     add("qaImplementation", "ru.ok.tracer:tracer-crash-report-native")
 }
